@@ -126,6 +126,18 @@ KTT.validasi = function (s) {
   if (jumlahIntensitas3 > 1) tambah('peringatan', 0, `Intensitas 3 dipakai ${jumlahIntensitas3} kali; aturan seri hanya sekali per post.`);
   s.asetDiminta.forEach(a => tambah('info', a.no, `Aset diminta: ${a.nama}.`));
 
+  // kata ganti Dodo: gue/lo hanya ke teman kos, tidak ke keluarga
+  const pem = s.header.pemeran || {};
+  const aliasDodo = Object.keys(pem).find(a => pem[a] === 'dodo');
+  const keluarga = Object.values(pem).filter(id => ['pipit', 'bu_sigap', 'mbah_kapan'].includes(id));
+  if (aliasDodo && keluarga.length) {
+    s.slides.forEach(sl => sl.panels.forEach(p => p.dialog.forEach(d => {
+      if (d.alias === aliasDodo && /\b(gue|gua|gw|lo|lu|elo|elu)\b/i.test(d.teks)) {
+        tambah('peringatan', d.no, `Slide ${sl.n}: Dodo memakai "gue/lo" di episode keluarga; ke Pipit pakai "Kakak/aku", ke Ibu dan Mbah pakai "aku".`);
+      }
+    })));
+  }
+
   const urut = { error: 0, peringatan: 1, info: 2 };
   out.sort((a, b) => urut[a.tingkat] - urut[b.tingkat] || a.no - b.no);
   return out;

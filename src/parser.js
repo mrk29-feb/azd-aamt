@@ -66,6 +66,19 @@ KTT.parse = function (teks) {
       panel = null;
       return;
     }
+    // atribut slide yang ditulis di baris tersendiri setelah [SLIDE n]
+    // (mis. "MODE=adegan | GAMBAR=01 | TIPE=cover | BEAT=hook")
+    if (slide && /^(MODE|GAMBAR|TIPE|BEAT|SHOT|LAYOUT)\s*=/i.test(line)) {
+      const a = pecahAtribut(line);
+      if (a.tipe) slide.tipe = norm(a.tipe);
+      if (a.mode) slide.mode = norm(a.mode);
+      if (a.gambar) slide.gambar = String(a.gambar).replace(/\D/g, '').padStart(2, '0');
+      if (a.beat) slide.beat = norm(a.beat);
+      if (a.shot) slide.shot = norm(a.shot);
+      if (a.layout) slide.layout = norm(a.layout);
+      Object.assign(slide.atributLain, a);
+      return;
+    }
     m = line.match(/^\[\s*PANEL\s+(\d+)\s*\]\s*(.*)$/i);
     if (m) {
       if (!slide) { hasil.masalahParse.push({ no, pesan: '[PANEL] muncul sebelum [SLIDE].' }); return; }

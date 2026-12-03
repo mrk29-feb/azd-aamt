@@ -259,7 +259,17 @@ KTT.katalog = {
       "ngomong": "bicara",
       "mikir": "pikir",
       "telepon": "suara_hp",
-      "hp": "suara_hp"
+      "hp": "suara_hp",
+      "video_call": "suara_hp",
+      "vc": "suara_hp",
+      "kaget": "teriak",
+      "terkejut": "teriak",
+      "panik": "teriak",
+      "marah": "teriak",
+      "berteriak": "teriak",
+      "berbisik": "bisik",
+      "berpikir": "pikir",
+      "batin": "pikir"
     },
     "latar": {
       "gang": "jalan_gang",
