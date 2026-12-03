@@ -1,0 +1,32 @@
+#KOMIK v1
+KATALOG: v1
+JUDUL: Payung Cuma Pajangan
+PEMERAN: A=dodo, B=tata, C=pak_rt
+MUSIM: musim_hujan
+CAPTION: Sudah bela-belain terobos hujan demi jemuran, eh ujungnya malah bikin malu sendiri. Kamu pernah nyari barang padahal ada di depan mata kayak Dodo?
+HASHTAG: #kostanggaltua #komikstrip #anakkos #musimhujan #relatable
+
+[SLIDE 1] MODE=adegan | GAMBAR=01 | TIPE=cover | BEAT=hook
+JUDUL_SLIDE: Payung Cuma Pajangan
+A (teriak): "Waduh, jemuran di kos belum diangkat!"
+
+[SLIDE 2] MODE=adegan | GAMBAR=02 | TIPE=cerita | BEAT=setup
+NARASI: "Pulang kerja, hujan langsung deras."
+A (pikir): "Duh, payung ketinggalan di kantor lagi!"
+
+[SLIDE 3] MODE=adegan | GAMBAR=03 | TIPE=cerita | BEAT=build
+SFX: "BYURR!" @A
+A (teriak): "Dingin banget, ya ampun!"
+
+[SLIDE 4] MODE=adegan | GAMBAR=04 | TIPE=cerita | BEAT=build
+A (bicara): "Ta, apes banget gue. Payung ketinggalan!"
+B (bicara): "Kamu lari hujan-hujanan dari kantor, Do?"
+
+[SLIDE 5] MODE=adegan | GAMBAR=05 | TIPE=cerita | BEAT=twist
+B (bicara): "Do... coba tengok saku samping tasmu."
+A (bicara): "Kenapa? Bolong ya?"
+
+[SLIDE 6] MODE=adegan | GAMBAR=06 | TIPE=cerita | BEAT=punchline
+SFX: "JENG!" @A
+A (teriak): "LAH?! PAYUNG GUE DI SINI DARI TADI?!"
+B (bicara): "Udah kuduga."

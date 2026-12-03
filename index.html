@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kos Tanggal Tua · Studio Komik</title>
+<link rel="icon" href="data:,">
+<style>
+  @font-face { font-family: "Patrick Hand"; src: url("fonts/PatrickHand.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne.woff2") format("woff2"); font-display: block; }
+  :root { --garis:#3A222E; --tinta:#2E1F28; --kertas:#FFF8EE; --panel:#FFFFFF; --aksen:#489496; --kuning:#E9A137; --merah:#C2412D; --amber:#B7791F; --abu:#7A6E73; --batas:#E7DCCB; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); background:var(--kertas); }
+  header { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 16px; background:var(--garis); color:#fff; }
+  header h1 { font-family:"Lilita One", sans-serif; font-weight:400; font-size:22px; margin:0 12px 0 0; letter-spacing:.3px; }
+  header h1 span { color:var(--kuning); }
+  button, .tombol { font:inherit; font-size:14px; border:1.5px solid var(--garis); background:#fff; color:var(--tinta); border-radius:10px; padding:7px 12px; cursor:pointer; }
+  header button, header .tombol { border-color:#fff3; background:#ffffff14; color:#fff; }
+  header button.utama { background:var(--kuning); color:var(--tinta); border-color:var(--kuning); font-weight:600; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  main { display:grid; grid-template-columns: 400px 1fr; gap:16px; padding:16px; align-items:start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section.kartu { background:var(--panel); border:1.5px solid var(--batas); border-radius:14px; padding:12px 14px; margin-bottom:14px; }
+  section.kartu h2 { font-size:15px; margin:0 0 8px; display:flex; justify-content:space-between; align-items:center; }
+  textarea#skrip { width:100%; height:46vh; min-height:280px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size:12.5px; line-height:1.45; border:1.5px solid var(--batas); border-radius:10px; padding:10px; resize:vertical; color:var(--tinta); background:#FFFDF8; }
+  ul.validasi { list-style:none; margin:0; padding:0; max-height:28vh; overflow:auto; font-size:13px; }
+  ul.validasi li { padding:5px 8px; border-radius:8px; margin-bottom:4px; cursor:pointer; display:flex; gap:8px; }
+  ul.validasi li .lv { font-weight:700; min-width:22px; text-align:center; }
+  li.error { background:#FBE5E1; } li.error .lv { color:var(--merah); }
+  li.peringatan { background:#FCF1DC; } li.peringatan .lv { color:var(--amber); }
+  li.info { background:#EEF4F4; } li.info .lv { color:var(--aksen); }
+  .ringkas { font-size:12.5px; color:var(--abu); }
+  .zona-drop { border:2px dashed var(--batas); border-radius:12px; padding:12px; text-align:center; font-size:13px; color:var(--abu); cursor:pointer; }
+  .zona-drop.aktif { border-color:var(--aksen); background:#EEF6F6; }
+  .daftar-gambar { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .item-gambar { display:grid; grid-template-columns: 56px 1fr auto; gap:8px; align-items:center; font-size:12.5px; }
+  .item-gambar img { width:56px; height:70px; object-fit:cover; border-radius:6px; border:1px solid var(--batas); }
+  .item-gambar select { font:inherit; padding:3px; border-radius:6px; }
+  .item-gambar .pr { color:var(--amber); font-size:11.5px; }
+  .grid-slide { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:14px; }
+  .kartu-slide { background:#fff; border:1.5px solid var(--batas); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .kartu-slide canvas { width:100%; aspect-ratio: 4/5; display:block; background:#eee; cursor:pointer; }
+  .kartu-slide .ket { padding:8px 10px; font-size:12.5px; display:flex; justify-content:space-between; gap:6px; align-items:center; }
+  .chip { font-size:11px; padding:2px 7px; border-radius:20px; background:#EEF4F4; color:var(--aksen); white-space:nowrap; }
+  .chip.kurang { background:#FCF1DC; color:var(--amber); }
+  .kosong { padding:40px; text-align:center; color:var(--abu); border:2px dashed var(--batas); border-radius:14px; }
+  /* editor slide */
+  dialog#editor { width:min(1200px, 96vw); max-height:96vh; border:none; border-radius:16px; padding:0; }
+  dialog#editor::backdrop { background:#1b111699; }
+  .editor-isi { display:grid; grid-template-columns: 1fr 300px; gap:0; }
+  @media (max-width: 900px) { .editor-isi { grid-template-columns: 1fr; } }
+  .editor-kanvas { background:#2b2228; display:flex; justify-content:center; align-items:center; padding:12px; }
+  #kanvasEditor { height:min(84vh, 1350px); max-width:100%; aspect-ratio:4/5; touch-action:none; background:#fff; border-radius:6px; }
+  .editor-alat { padding:16px; display:flex; flex-direction:column; gap:12px; font-size:14px; overflow:auto; max-height:96vh; }
+  .editor-alat h3 { margin:0; font-size:16px; }
+  .editor-alat label { display:flex; gap:8px; align-items:center; }
+  .editor-alat select { font:inherit; padding:5px; border-radius:8px; width:100%; }
+  .petunjuk { font-size:12.5px; color:var(--abu); line-height:1.45; background:#FFF8EE; border-radius:10px; padding:10px; }
+  .progres { font-size:13px; }
+  footer { padding:10px 16px 30px; font-size:12px; color:var(--abu); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kos Tanggal Tua <span>Studio</span></h1>
+  <button id="btnContoh" title="Muat skrip contoh">Contoh skrip</button>
+  <label class="tombol" title="Buka file .komik.json">Buka proyek<input type="file" id="inBuka" accept=".json,application/json" hidden></label>
+  <button id="btnSimpan">Simpan proyek</button>
+  <button id="btnBaru">Proyek baru</button>
+  <span style="flex:1"></span>
+  <span class="progres" id="progres"></span>
+  <button id="btnBagikan" hidden>Bagikan</button>
+  <button id="btnZip" class="utama">Ekspor ZIP</button>
+</header>
+
+<main>
+  <div>
+    <section class="kartu">
+      <h2>Skrip KOMIK v1 <span class="ringkas" id="infoSkrip"></span></h2>
+      <textarea id="skrip" spellcheck="false" placeholder="Tempel skrip dari skill penulis-kos-tanggal-tua di sini..."></textarea>
+    </section>
+    <section class="kartu">
+      <h2>Validasi <span class="ringkas" id="ringkasValidasi"></span></h2>
+      <ul class="validasi" id="daftarValidasi"></ul>
+    </section>
+    <section class="kartu">
+      <h2>Gambar adegan <span class="ringkas" id="infoGambar"></span></h2>
+      <div class="zona-drop" id="zonaDrop">Seret gambar dari Gemini ke sini atau klik untuk memilih.<br>Margin dan bingkai dipotong otomatis.</div>
+      <input type="file" id="inGambar" accept="image/*" multiple hidden>
+      <div class="daftar-gambar" id="daftarGambar"></div>
+    </section>
+  </div>
+  <div>
+    <div class="grid-slide" id="gridSlide"></div>
+  </div>
+</main>
+<footer>Semua data tersimpan di browser ini. Pakai "Simpan proyek" untuk cadangan atau pindah perangkat. Tanpa AI, tanpa server.</footer>
+
+<dialog id="editor">
+  <div class="editor-isi">
+    <div class="editor-kanvas"><canvas id="kanvasEditor" width="1080" height="1350"></canvas></div>
+    <div class="editor-alat">
+      <h3 id="judulEditor">Slide</h3>
+      <div>
+        <div class="ringkas" style="margin-bottom:4px">Mode</div>
+        <label><input type="radio" name="mode" value="geser" checked> Geser teks</label>
+        <label><input type="radio" name="mode" value="wajah"> Tandai wajah (tarik kotak)</label>
+        <label><input type="radio" name="mode" value="mulut"> Klik mulut</label>
+      </div>
+      <div>
+        <div class="ringkas" style="margin-bottom:4px">Pembicara yang ditandai</div>
+        <select id="pilihAlias"></select>
+      </div>
+      <div id="statusTanda" class="ringkas"></div>
+      <button id="btnHapusTanda">Hapus tanda pembicara ini</button>
+      <button id="btnResetGeser">Kembalikan posisi teks otomatis</button>
+      <button id="btnPngSlide">Unduh PNG slide ini</button>
+      <div class="petunjuk">
+        1. Pilih pembicara, pilih mode <b>Tandai wajah</b>, tarik kotak di wajahnya.<br>
+        2. Pilih <b>Klik mulut</b>, klik mulutnya. Ekor balon akan menunjuk ke sana dan balon menghindari wajah.<br>
+        3. Ulangi untuk pembicara lain. Bila posisi balon kurang pas, pakai <b>Geser teks</b>.
+      </div>
+      <div style="display:flex; gap:8px">
+        <button id="btnSebelum">&larr; Sebelumnya</button>
+        <button id="btnBerikut">Berikutnya &rarr;</button>
+      </div>
+      <button id="btnTutup" class="utama" style="background:var(--kuning);border-color:var(--kuning)">Selesai</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="data/katalog_v1.js"></script>
+<script src="data/gaya.js"></script>
+<script src="src/parser.js"></script>
+<script src="src/validator.js"></script>
+<script src="src/balloons.js"></script>
+<script src="src/adegan.js"></script>
+<script src="src/renderer.js"></script>
+<script src="src/ekspor.js"></script>
+<script src="src/proyek.js"></script>
+<script src="src/contoh.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

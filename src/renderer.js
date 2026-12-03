@@ -1,0 +1,239 @@
+/* Renderer: menyusun satu slide 1080x1350 di Canvas. Mengembalikan daftar elemen yang bisa digeser. */
+window.KTT = window.KTT || {};
+KTT.cacheGambar = KTT.cacheGambar || {};
+
+KTT.teksturGrain = (function () {
+  let c = null;
+  return function () {
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    const d = g.createImageData(256, 256);
+    let s = 12345;
+    for (let i = 0; i < d.data.length; i += 4) {
+      s = (s * 1103515245 + 12345) & 0x7fffffff;
+      const v = (s >> 16) & 255;
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    return c;
+  };
+})();
+
+KTT.gambarCover = function (ctx, img, W, H) {
+  const s = Math.max(W / img.width, H / img.height);
+  const w = img.width * s, h = img.height * s;
+  ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+};
+
+KTT.gambarGrainDanTanda = function (ctx, tanpaTanda) {
+  const G = KTT.gaya;
+  ctx.save();
+  ctx.globalAlpha = G.grain;
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.fillStyle = ctx.createPattern(KTT.teksturGrain(), 'repeat');
+  ctx.fillRect(0, 0, G.W, G.H);
+  ctx.restore();
+  if (tanpaTanda) return;
+  ctx.save();
+  ctx.font = `30px ${G.fontBalon}`;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(46,31,40,0.75)';
+  ctx.strokeText(G.tandaAkun, G.W - 28, G.H - 26);
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillText(G.tandaAkun, G.W - 28, G.H - 26);
+  ctx.restore();
+};
+
+KTT.semuaDialog = function (slide) {
+  const out = [];
+  slide.panels.forEach(p => p.dialog.forEach(d => out.push(d)));
+  return out;
+};
+
+KTT.targetDefault = function (alias, skrip) {
+  const G = KTT.gaya;
+  const urut = Object.keys(skrip.header.pemeran);
+  const i = Math.max(0, urut.indexOf(alias));
+  const xs = [0.32, 0.68, 0.5, 0.2, 0.8];
+  return { x: G.W * xs[i % xs.length], y: G.H * 0.58 };
+};
+
+/* opsi: { slide, skrip, proyek, overlay:boolean } */
+KTT.renderSlide = function (ctx, opsi) {
+  const G = KTT.gaya, W = G.W, H = G.H;
+  const { slide, skrip, proyek } = opsi;
+  const geser = (proyek.geser && proyek.geser[slide.n]) || {};
+  const tanda = (proyek.tanda && proyek.tanda[slide.n]) || {};
+  const elemen = [];
+  const pakaiGeser = (kunci, r) => { const g = geser[kunci]; return g ? { ...r, x: r.x + g.dx, y: r.y + g.dy } : r; };
+
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = G.kertas;
+  ctx.fillRect(0, 0, W, H);
+
+  // --- slide CTA (template modular) ---
+  if (slide.tipe === 'cta' && slide.mode !== 'adegan') {
+    KTT.renderCta(ctx, slide, skrip, pakaiGeser, elemen);
+    KTT.gambarGrainDanTanda(ctx, true);
+    ctx.restore();
+    return elemen;
+  }
+
+  // --- dasar gambar ---
+  let adaGambar = false;
+  if (slide.mode === 'adegan') {
+    const img = KTT.cacheGambar[slide.gambar];
+    if (img) { KTT.gambarCover(ctx, img, W, H); adaGambar = true; }
+    else {
+      ctx.fillStyle = '#D8D2C8'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = G.tinta; ctx.font = `48px ${G.fontBalon}`; ctx.textAlign = 'center';
+      ctx.fillText(`Gambar ${slide.gambar || '??'} belum diimpor`, W / 2, H / 2);
+    }
+  } else {
+    ctx.fillStyle = '#EDE6DA'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(46,31,40,0.55)'; ctx.font = `40px ${G.fontBalon}`; ctx.textAlign = 'center';
+    const p0 = slide.panels[0] || {};
+    ctx.fillText('Slide modular: renderer modular menyusul', W / 2, H * 0.62);
+    ctx.fillText('setelah pustaka aset siap.', W / 2, H * 0.62 + 50);
+    if (p0.latar) ctx.fillText(`Latar: ${p0.latar.id}`, W / 2, H * 0.62 + 120);
+  }
+
+  // --- zona terlarang: wajah yang ditandai ---
+  const terlarang = [];
+  Object.values(tanda).forEach(t => { if (t.wajah) terlarang.push({ x: t.wajah.x - 12, y: t.wajah.y - 12, w: t.wajah.w + 24, h: t.wajah.h + 24 }); });
+  const terpakai = [];
+  let atasTersedia = 28;
+
+  // --- judul cover ---
+  if (slide.judulSlide) {
+    const uk = KTT.ukurJudul(ctx, slide.judulSlide);
+    let r = { x: (W - uk.w) / 2, y: 36, w: uk.w, h: uk.h };
+    r = pakaiGeser('judul', r);
+    terpakai.push(r);
+    atasTersedia = Math.max(atasTersedia, r.y + r.h + 10);
+    elemen.push({ kunci: 'judul', r, gambar: () => KTT.gambarJudul(ctx, r, uk) });
+  }
+
+  // --- narasi ---
+  let iNarasi = 0;
+  slide.panels.forEach(p => p.narasi.forEach(n => {
+    const uk = KTT.ukurNarasi(ctx, n.teks);
+    let r = { x: 32, y: atasTersedia, w: uk.w, h: uk.h };
+    r = pakaiGeser('narasi-' + iNarasi, r);
+    terpakai.push(r);
+    atasTersedia = r.y + r.h + 12;
+    const k = 'narasi-' + iNarasi++;
+    elemen.push({ kunci: k, r, gambar: () => KTT.gambarNarasi(ctx, r, uk) });
+  }));
+
+  // --- balon ---
+  let sebelumnya = null;
+  const targetDari = alias => {
+    const t = tanda[alias];
+    return (t && t.mulut) ? t.mulut : (t && t.wajah) ? { x: t.wajah.x + t.wajah.w / 2, y: t.wajah.y + t.wajah.h * 0.7 } : KTT.targetDefault(alias, skrip);
+  };
+  const pembicara = [...new Set(KTT.semuaDialog(slide).map(d => d.alias))];
+  KTT.semuaDialog(slide).forEach((d, i) => {
+    const uk = KTT.ukurBalon(ctx, d);
+    const target = targetDari(d.alias);
+    let condong = 0;
+    if (pembicara.length > 1) {
+      const lain = pembicara.filter(a => a !== d.alias).map(a => targetDari(a).x);
+      const rata = lain.reduce((a, b) => a + b, 0) / lain.length;
+      condong = target.x < rata ? -1 : 1;
+    }
+    const pos = KTT.posisikanBalon(uk, target, terlarang, terpakai.concat(atasTersedia > 28 ? [{ x: 0, y: 0, w: W, h: atasTersedia }] : []), sebelumnya, d.jenis, H * 0.78, condong);
+    let r = { x: pos.x, y: pos.y, w: uk.w, h: uk.h };
+    r = pakaiGeser('balon-' + i, r);
+    terpakai.push(r);
+    sebelumnya = r;
+    elemen.push({ kunci: 'balon-' + i, r, gambar: () => KTT.gambarBalon(ctx, d, r, uk, target) });
+  });
+
+  // --- SFX ---
+  let iSfx = 0;
+  slide.panels.forEach(p => p.sfx.forEach(s => {
+    const uk = KTT.ukurSfx(ctx, s.teks);
+    const t = s.target && tanda[s.target];
+    const pusat = t && t.wajah ? { x: t.wajah.x + t.wajah.w + 40, y: t.wajah.y - 40 } : { x: W * 0.72, y: H * 0.42 };
+    let terbaik = null, skorMin = Infinity;
+    for (let dy = -300; dy <= 300; dy += 30) for (let dx = -360; dx <= 360; dx += 30) {
+      const c = { x: Math.min(W - uk.w - 20, Math.max(20, pusat.x - uk.w / 2 + dx)), y: Math.min(H - uk.h - 80, Math.max(20, pusat.y - uk.h / 2 + dy)), w: uk.w, h: uk.h };
+      let skor = Math.hypot(dx, dy);
+      terpakai.forEach(f => { skor += KTT.luasTumpang(c, f) * 0.5; });
+      terlarang.forEach(f => { skor += KTT.luasTumpang(c, f) * 0.3; });
+      if (skor < skorMin) { skorMin = skor; terbaik = c; }
+    }
+    let r = pakaiGeser('sfx-' + iSfx, terbaik);
+    terpakai.push(r);
+    const k = 'sfx-' + iSfx++;
+    elemen.push({ kunci: k, r, gambar: () => KTT.gambarSfx(ctx, r, s.teks) });
+  }));
+
+  // urutan gambar: narasi, balon, sfx, judul (judul paling atas)
+  const urutan = k => k.startsWith('narasi') ? 0 : k.startsWith('balon') ? 1 : k.startsWith('sfx') ? 2 : 3;
+  elemen.slice().sort((a, b) => urutan(a.kunci) - urutan(b.kunci)).forEach(e => e.gambar());
+
+  KTT.gambarGrainDanTanda(ctx);
+
+  // --- overlay penandaan (hanya di editor) ---
+  if (opsi.overlay) {
+    Object.entries(tanda).forEach(([alias, t]) => {
+      ctx.save();
+      ctx.strokeStyle = '#E8455A'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+      if (t.wajah) ctx.strokeRect(t.wajah.x, t.wajah.y, t.wajah.w, t.wajah.h);
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#E8455A';
+      ctx.font = `bold 34px sans-serif`;
+      if (t.wajah) ctx.fillText(alias, t.wajah.x + 6, t.wajah.y - 10);
+      if (t.mulut) { ctx.beginPath(); ctx.arc(t.mulut.x, t.mulut.y, 12, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    });
+    elemen.forEach(e => {
+      ctx.save(); ctx.strokeStyle = 'rgba(72,148,150,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+      ctx.strokeRect(e.r.x, e.r.y, e.r.w, e.r.h); ctx.restore();
+    });
+  }
+  ctx.restore();
+  return elemen;
+};
+
+KTT.renderCta = function (ctx, slide, skrip, pakaiGeser, elemen) {
+  const G = KTT.gaya, W = G.W, H = G.H;
+  ctx.fillStyle = G.kertas; ctx.fillRect(0, 0, W, H);
+  // bingkai lembut
+  ctx.strokeStyle = G.garis; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.roundRect(40, 40, W - 80, H - 80, 40); ctx.stroke();
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `78px ${G.fontJudul}`;
+  const baris = KTT.bungkusTeks(ctx, slide.cta || 'Komen LINK, nanti dikirim ke DM ya!', 860);
+  let r = { x: 90, y: 300, w: W - 180, h: baris.length * 90 };
+  r = pakaiGeser('cta', r);
+  elemen.push({ kunci: 'cta', r, gambar: () => {} });
+  ctx.fillStyle = G.tinta;
+  baris.forEach((b, i) => ctx.fillText(b, W / 2, r.y + 45 + i * 90));
+
+  const kk = slide.kataKunci || 'LINK';
+  ctx.font = `120px ${G.fontJudul}`;
+  const lk = ctx.measureText(kk).width + 120;
+  const ky = r.y + baris.length * 90 + 80;
+  ctx.fillStyle = G.aksen;
+  ctx.beginPath(); ctx.roundRect((W - lk) / 2, ky, lk, 170, 34); ctx.fill();
+  ctx.lineWidth = 6; ctx.strokeStyle = G.garis; ctx.stroke();
+  ctx.fillStyle = '#FFFFFF'; ctx.fillText(kk, W / 2, ky + 90);
+
+  ctx.fillStyle = G.tinta;
+  ctx.font = `56px ${G.fontBalon}`;
+  ctx.fillText(G.tandaTangan, W / 2, H - 260);
+  ctx.font = `36px ${G.fontBalon}`;
+  ctx.fillText(G.tandaAkun, W / 2, H - 200);
+  if (skrip.header.produk) {
+    ctx.font = `28px ${G.fontBalon}`;
+    ctx.fillStyle = 'rgba(46,31,40,0.7)';
+    ctx.fillText('link affiliate', W / 2, H - 140);
+  }
+};
