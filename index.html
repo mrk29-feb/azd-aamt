@@ -47,6 +47,15 @@
   /* editor slide */
   dialog#editor { width:min(1200px, 96vw); max-height:96vh; border:none; border-radius:16px; padding:0; }
   dialog#editor::backdrop { background:#1b111699; }
+  dialog#dlgReel { width:min(860px, 96vw); border:none; border-radius:16px; padding:16px; }
+  dialog#dlgReel::backdrop { background:#1b111699; }
+  .reel-isi { display:grid; grid-template-columns: 300px 1fr; gap:18px; align-items:start; }
+  @media (max-width: 760px) { .reel-isi { grid-template-columns: 1fr; } }
+  #kanvasReel { width:300px; height:533px; border-radius:14px; background:#2A1D24; display:block; }
+  .reel-kontrol { display:flex; flex-direction:column; gap:12px; font-size:14px; }
+  .reel-kontrol input[type=range] { width:100%; }
+  .bilah { height:8px; border-radius:4px; background:#eee5d8; overflow:hidden; }
+  .bilah div { height:100%; width:0; background:var(--aksen); }
   .editor-isi { display:grid; grid-template-columns: 1fr 300px; gap:0; }
   @media (max-width: 900px) { .editor-isi { grid-template-columns: 1fr; } }
   .editor-kanvas { background:#2b2228; display:flex; justify-content:center; align-items:center; padding:12px; }
@@ -89,6 +98,7 @@
   <span style="flex:1"></span>
   <span class="progres" id="progres"></span>
   <button id="btnBagikan" hidden>Bagikan</button>
+  <button id="btnReel" title="Pratinjau dan ekspor video 9:16">Reel</button>
   <button id="btnZip" class="utama">Ekspor ZIP</button>
 </header>
 
@@ -104,7 +114,7 @@
     </section>
     <section class="kartu">
       <h2>Gambar adegan <span class="ringkas" id="infoGambar"></span></h2>
-      <div class="zona-drop" id="zonaDrop">Seret gambar dari Gemini ke sini atau klik untuk memilih.<br>Margin dan bingkai dipotong otomatis.</div>
+      <div class="zona-drop" id="zonaDrop">Seret gambar adegan ke sini atau klik untuk memilih.<br>Margin dan bingkai dipotong otomatis.</div>
       <input type="file" id="inGambar" accept="image/*" multiple hidden>
       <div class="daftar-gambar" id="daftarGambar"></div>
     </section>
@@ -159,6 +169,29 @@
   </div>
 </dialog>
 
+<dialog id="dlgReel">
+  <h3 style="margin:0 0 12px">Reel 9:16</h3>
+  <div class="reel-isi">
+    <canvas id="kanvasReel" width="540" height="960"></canvas>
+    <div class="reel-kontrol">
+      <div style="display:flex; gap:8px; align-items:center">
+        <button id="btnPutarReel" style="min-width:96px">Putar</button>
+        <span id="waktuReel" class="ringkas">0,0 / 0,0 dtk</span>
+      </div>
+      <input type="range" id="geserWaktu" min="0" max="1000" value="0" aria-label="Posisi waktu">
+      <label>Kecepatan <span id="nilaiKecepatan">1,00×</span>
+        <input type="range" id="kecepatanReel" min="0.75" max="1.5" step="0.05" value="1"></label>
+      <div class="petunjuk">Gerakan dibuat otomatis dari urutan dialog, tanda wajah, dan beat cerita. Video tanpa suara; tambahkan musik dari Instagram saat posting.</div>
+      <div id="catatanReel" class="ringkas"></div>
+      <div class="bilah" id="bilahReel" hidden><div id="isiBilahReel"></div></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button id="btnTutupReel">Tutup</button>
+        <button id="btnEksporReel" style="background:var(--kuning);border-color:var(--kuning);font-weight:600">Ekspor Reel</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="dlgPotong">
   <h3 style="margin:0 0 10px" id="judulPotong">Potong foto produk</h3>
   <div class="potong-isi">
@@ -185,8 +218,10 @@
 <script src="src/balloons.js"></script>
 <script src="src/adegan.js"></script>
 <script src="src/produk.js"></script>
+<script src="vendor/mp4-muxer.js"></script>
 <script src="src/renderer.js"></script>
 <script src="src/ekspor.js"></script>
+<script src="src/reel.js"></script>
 <script src="src/proyek.js"></script>
 <script src="src/contoh.js"></script>
 <script src="src/app.js"></script>

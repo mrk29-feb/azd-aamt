@@ -1,4 +1,4 @@
-/* Mode Adegan Penuh: impor gambar Gemini, potong margin dan bingkai otomatis, deteksi artefak. */
+/* Mode Adegan Penuh: impor gambar adegan, potong margin dan bingkai otomatis, deteksi artefak. */
 window.KTT = window.KTT || {};
 
 KTT.muatGambar = function (src) {

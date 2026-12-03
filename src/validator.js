@@ -48,7 +48,7 @@ KTT.validasi = function (s) {
 
   const h = s.header;
   if (!h.katalog) tambah('peringatan', 0, 'Header "KATALOG: v1" tidak ada.');
-  else if (h.katalog !== K.versi) tambah('peringatan', 0, `Skrip ditulis untuk katalog ${h.katalog}, dashboard memakai ${K.versi}. Perbarui skill di Gemini.`);
+  else if (h.katalog !== K.versi) tambah('peringatan', 0, `Skrip ditulis untuk katalog ${h.katalog}, dashboard memakai ${K.versi}. Perbarui skill penulis.`);
   if (!Object.keys(h.pemeran).length) tambah('error', 0, 'Header PEMERAN kosong atau salah format (contoh: PEMERAN: A=dodo, B=tata).');
   Object.entries(h.pemeran).forEach(([a, id]) => { if (!K.pemeran[id]) tambah('error', 0, `Pemeran "${id}" (alias ${a}) tidak ada di katalog.`); });
   if (h.musim) cek('musim', h.musim, 0, 'Musim');

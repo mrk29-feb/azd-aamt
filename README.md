@@ -2,7 +2,7 @@
 
 Dashboard statis (tanpa AI, tanpa server) untuk merakit komik carousel Instagram seri **Kos Tanggal Tua** di akun @littlefindsbylia.
 
-Alur singkatnya: skill Gemini **penulis-kos-tanggal-tua** menulis skrip KOMIK v1 dan membuat gambar adegan tanpa teks. Dashboard ini menempelkan balon, narasi, SFX, judul, dan CTA, lalu mengekspor PNG 1080×1350 siap unggah.
+Alur singkatnya: skill **penulis-kos-tanggal-tua** menulis skrip KOMIK v1 dan membuat gambar adegan tanpa teks. Dashboard ini menempelkan balon, narasi, SFX, judul, dan CTA, lalu mengekspor PNG 1080×1350 siap unggah.
 
 ## Status
 
@@ -12,9 +12,9 @@ Alur singkatnya: skill Gemini **penulis-kos-tanggal-tua** menulis skrip KOMIK v1
 
 ## Cara pakai
 
-1. **Tulis skrip.** Di Gemini, pakai skill *penulis-kos-tanggal-tua*, lalu salin blok skripnya ke kotak **Skrip KOMIK v1**. Tombol *Contoh skrip* memuat contoh "Payung Cuma Pajangan".
+1. **Tulis skrip.** Pakai skill *penulis-kos-tanggal-tua*, lalu salin blok skripnya ke kotak **Skrip KOMIK v1**. Tombol *Contoh skrip* memuat contoh "Payung Cuma Pajangan".
 2. **Cek validasi.** Merah berarti harus diperbaiki, kuning disarankan diperbaiki, biru hanya info.
-3. **Masukkan gambar adegan.** Seret gambar dari Gemini ke kotak gambar. Nama file seperti `01.png`, `slide01.jpg`, atau `adegan01.png` otomatis dicocokkan ke `GAMBAR=01`; bila tidak, pilih nomornya dari menu di bawah gambar. Margin, bingkai tipis, dan pita kosong dipotong otomatis.
+3. **Masukkan gambar adegan.** Seret gambar adegan ke kotak gambar. Nama file seperti `01.png`, `slide01.jpg`, atau `adegan01.png` otomatis dicocokkan ke `GAMBAR=01`; bila tidak, pilih nomornya dari menu di bawah gambar. Margin, bingkai tipis, dan pita kosong dipotong otomatis.
 4. **Tandai wajah dan mulut.** Klik sebuah slide untuk membuka editor:
    - pilih pembicara, mode *Tandai wajah*, lalu tarik kotak di wajahnya;
    - mode *Klik mulut*, lalu klik mulutnya (ekor balon menunjuk ke sana);
@@ -25,7 +25,8 @@ Alur singkatnya: skill Gemini **penulis-kos-tanggal-tua** menulis skrip KOMIK v1
    - `gelembung_pikir`: produk di awan pikir.
    Slide CTA otomatis memuat foto produk. Di editor, produk bisa digeser dan diubah ukurannya.
 6. **Ekspor.** *Ekspor ZIP* menghasilkan `01.png … NN.png` + `caption.txt`. Di HP yang mendukung, tombol *Bagikan* langsung membuka menu share. Bila ada tautan produk, ZIP juga berisi `tautan.txt` untuk membalas DM.
-7. **Simpan.** Pekerjaan tersimpan otomatis di browser. *Simpan proyek* mengunduh file `.komik.json` sebagai cadangan, dan *Buka proyek* memuatnya kembali.
+7. **Reel.** Tombol *Reel* membuka pratinjau video 9:16 (gambar 4:5 di tengah, pita judul di atas). Gerakan dibuat otomatis dari urutan dialog, tanda wajah, dan beat. *Ekspor Reel* mengunduh MP4 1080×1920 tanpa suara; tambahkan musik dari Instagram. Paling andal di Chrome atau Edge di laptop.
+8. **Simpan.** Pekerjaan tersimpan otomatis di browser. *Simpan proyek* mengunduh file `.komik.json` sebagai cadangan, dan *Buka proyek* memuatnya kembali.
 
 ## Aturan seri yang dicek dashboard
 
@@ -38,7 +39,7 @@ Alur singkatnya: skill Gemini **penulis-kos-tanggal-tua** menulis skrip KOMIK v1
 
 ```
 index.html            halaman utama
-data/katalog_v1.js    daftar ID resmi (harus sama dengan skill Gemini)
+data/katalog_v1.js    daftar ID resmi (harus sama dengan skill penulis)
 data/gaya.js          warna, ukuran huruf, tanda akun
 src/                  parser, validator, balon, adegan, renderer, ekspor, proyek, app
 contoh/               contoh skrip

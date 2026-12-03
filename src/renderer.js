@@ -69,22 +69,25 @@ KTT.renderSlide = function (ctx, opsi) {
   const elemen = [];
   const pakaiGeser = (kunci, r) => { const g = geser[kunci]; return g ? { ...r, x: r.x + g.dx, y: r.y + g.dy } : r; };
 
+  // opsi lapisan (dipakai Reel): tanpaLatar = jangan gambar dasar; hanya = daftar kunci elemen yang digambar;
+  // tanpaEfek = tanpa grain dan tanda akun
+  const tanpaLatar = !!opsi.tanpaLatar, tanpaEfek = !!opsi.tanpaEfek, hanya = opsi.hanya || null;
   ctx.save();
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = G.kertas;
-  ctx.fillRect(0, 0, W, H);
+  if (!tanpaLatar) { ctx.fillStyle = G.kertas; ctx.fillRect(0, 0, W, H); }
 
   // --- slide CTA (template modular) ---
   if (slide.tipe === 'cta' && slide.mode !== 'adegan') {
     KTT.renderCta(ctx, slide, skrip, pakaiGeser, elemen, geser);
-    KTT.gambarGrainDanTanda(ctx, true);
+    if (!tanpaEfek) KTT.gambarGrainDanTanda(ctx, true);
     ctx.restore();
     return elemen;
   }
 
   // --- dasar gambar ---
   let adaGambar = false;
-  if (slide.mode === 'adegan') {
+  if (tanpaLatar) { /* lapisan elemen saja */ }
+  else if (slide.mode === 'adegan') {
     const img = KTT.cacheGambar[slide.gambar];
     if (img) { KTT.gambarCover(ctx, img, W, H); adaGambar = true; }
     else {
@@ -217,9 +220,10 @@ KTT.renderSlide = function (ctx, opsi) {
 
   // urutan gambar: produk, narasi, balon, sfx, judul (judul paling atas)
   const urutan = k => k.startsWith('produk') ? -1 : k.startsWith('narasi') ? 0 : k.startsWith('balon') ? 1 : k.startsWith('sfx') ? 2 : 3;
-  elemen.slice().sort((a, b) => urutan(a.kunci) - urutan(b.kunci)).forEach(e => e.gambar());
+  elemen.slice().sort((a, b) => urutan(a.kunci) - urutan(b.kunci))
+    .forEach(e => { if (!hanya || hanya.includes(e.kunci)) e.gambar(); });
 
-  KTT.gambarGrainDanTanda(ctx);
+  if (!tanpaEfek) KTT.gambarGrainDanTanda(ctx);
 
   // --- overlay penandaan (hanya di editor) ---
   if (opsi.overlay) {

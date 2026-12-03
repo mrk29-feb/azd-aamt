@@ -304,11 +304,13 @@
     const grid = $('gridSlide');
     grid.innerHTML = '';
     if (!skrip.slides.length) {
-      grid.innerHTML = '<div class="kosong">Tempel skrip KOMIK v1 di kiri, atau klik <b>Contoh skrip</b>.<br>Lalu seret gambar adegan dari Gemini ke kotak "Gambar adegan".</div>';
+      grid.innerHTML = '<div class="kosong">Tempel skrip KOMIK v1 di kiri, atau klik <b>Contoh skrip</b>.<br>Lalu seret gambar adegan ke kotak "Gambar adegan".</div>';
       $('btnZip').disabled = true;
+      $('btnReel').disabled = true;
       return;
     }
     $('btnZip').disabled = masalah.some(m => m.tingkat === 'error');
+    $('btnReel').disabled = $('btnZip').disabled;
     skrip.slides.forEach((sl, i) => {
       const kartu = document.createElement('div');
       kartu.className = 'kartu-slide';
@@ -532,5 +534,81 @@
   })();
 
   // untuk pengujian otomatis
-  KTT._app = { get proyek() { return proyek; }, get skrip() { return skrip; }, imporFile, bukaEditor, prosesSkrip, fotoProduk, get masalah() { return masalah; } };
+
+  /* ---------- Reel 9:16 ---------- */
+  let modelReel = null, putar = false, tReel = 0, tAwal = 0, rafReel = null, batalReel = false, sedangEkspor = false;
+  const kr = $('kanvasReel'), ckr = kr.getContext('2d');
+  const fmt = v => v.toFixed(1).replace('.', ',');
+  function gambarReel() {
+    if (!modelReel) return;
+    ckr.save(); ckr.setTransform(kr.width / KTT.reelGaya.W, 0, 0, kr.height / KTT.reelGaya.H, 0, 0);
+    KTT.gambarFrameReel(ckr, modelReel, tReel);
+    ckr.restore();
+    $('waktuReel').textContent = `${fmt(tReel)} / ${fmt(modelReel.durasi)} dtk`;
+    if (document.activeElement !== $('geserWaktu')) $('geserWaktu').value = Math.round(tReel / modelReel.durasi * 1000);
+  }
+  function hentikanReel() { putar = false; cancelAnimationFrame(rafReel); $('btnPutarReel').textContent = 'Putar'; }
+  function jalanReel(ts) {
+    if (!putar) return;
+    tReel = (ts - tAwal) / 1000;
+    if (tReel >= modelReel.durasi) { tReel = modelReel.durasi; gambarReel(); hentikanReel(); return; }
+    gambarReel();
+    rafReel = requestAnimationFrame(jalanReel);
+  }
+  async function bangunReel() {
+    hentikanReel();
+    $('catatanReel').textContent = 'Menyiapkan lapisan...';
+    modelReel = await KTT.siapkanReel(skrip, proyek, Number($('kecepatanReel').value));
+    const kurangTanda = skrip.slides.map(sl => ({ n: sl.n, st: statusTanda(sl) })).filter(x => x.st && x.st.kurang.length).map(x => x.n);
+    const kurangGambar = skrip.slides.filter(sl => sl.mode === 'adegan' && !proyek.gambar[sl.gambar]).map(sl => sl.n);
+    const info = [`Durasi ${fmt(modelReel.durasi)} detik, ${skrip.slides.length} slide.`];
+    if (kurangGambar.length) info.push(`Slide ${kurangGambar.join(', ')} belum punya gambar.`);
+    if (kurangTanda.length) info.push(`Slide ${kurangTanda.join(', ')} belum ditandai, kamera tidak bisa mengikuti wajah di slide itu.`);
+    const cfg = await KTT.bisaEksporMp4();
+    if (!cfg) info.push('Browser ini tidak mendukung pembuatan MP4 cepat; ekspor akan merekam waktu nyata (WebM). Chrome atau Edge terbaru di laptop disarankan.');
+    $('catatanReel').textContent = info.join(' ');
+    tReel = 0; gambarReel();
+  }
+  $('btnReel').onclick = async () => {
+    if (masalah.some(m => m.tingkat === 'error')) return;
+    $('dlgReel').showModal();
+    await bangunReel();
+  };
+  $('btnPutarReel').onclick = () => {
+    if (!modelReel) return;
+    if (putar) { hentikanReel(); return; }
+    if (tReel >= modelReel.durasi - 0.05) tReel = 0;
+    putar = true; $('btnPutarReel').textContent = 'Jeda';
+    tAwal = performance.now() - tReel * 1000;
+    rafReel = requestAnimationFrame(jalanReel);
+  };
+  $('geserWaktu').oninput = e => { if (!modelReel) return; hentikanReel(); tReel = Number(e.target.value) / 1000 * modelReel.durasi; gambarReel(); };
+  $('kecepatanReel').oninput = e => { $('nilaiKecepatan').textContent = Number(e.target.value).toFixed(2).replace('.', ',') + '×'; };
+  $('kecepatanReel').onchange = () => bangunReel();
+  $('btnTutupReel').onclick = () => { if (sedangEkspor) { batalReel = true; return; } hentikanReel(); $('dlgReel').close(); modelReel = null; };
+  $('dlgReel').addEventListener('cancel', e => { if (sedangEkspor) { e.preventDefault(); batalReel = true; } else { hentikanReel(); modelReel = null; } });
+  $('btnEksporReel').onclick = async () => {
+    if (!modelReel || sedangEkspor) return;
+    hentikanReel();
+    sedangEkspor = true; batalReel = false;
+    $('btnEksporReel').disabled = true; $('btnTutupReel').textContent = 'Batal';
+    $('bilahReel').hidden = false; $('isiBilahReel').style.width = '0';
+    try {
+      const hasil = await KTT.eksporReel(modelReel, p => { $('isiBilahReel').style.width = Math.round(p * 100) + '%'; }, () => batalReel);
+      if (hasil) {
+        KTT.unduh(hasil.blob, `${KTT.slug(skrip.header.judul)}_${KTT.tanggal()}_reel.${hasil.ekstensi}`);
+        $('catatanReel').textContent = `Selesai: video ${hasil.ekstensi.toUpperCase()} 1080×1920 diunduh (${(hasil.blob.size / 1048576).toFixed(1).replace('.', ',')} MB).`;
+      } else {
+        $('catatanReel').textContent = 'Ekspor dibatalkan.';
+      }
+    } catch (e) {
+      $('catatanReel').textContent = 'Gagal membuat video: ' + e.message;
+    }
+    sedangEkspor = false;
+    $('btnEksporReel').disabled = false; $('btnTutupReel').textContent = 'Tutup';
+    $('bilahReel').hidden = true;
+    tReel = 0; gambarReel();
+  };
+
+  KTT._app = { get modelReel() { return modelReel; }, get proyek() { return proyek; }, get skrip() { return skrip; }, imporFile, bukaEditor, prosesSkrip, fotoProduk, get masalah() { return masalah; } };
 })();

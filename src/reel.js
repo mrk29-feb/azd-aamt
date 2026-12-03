@@ -1,0 +1,304 @@
+/* Reel: motion comic 9:16 dari slide yang sama dengan carousel.
+   Gambar adegan 4:5 di tengah, pita atas berisi nama seri dan judul episode, pita bawah polos
+   (area caption dan tombol Instagram). Tanpa suara; musik ditambahkan di Instagram. */
+window.KTT = window.KTT || {};
+
+KTT.reelGaya = {
+  W: 1080, H: 1920, atas: 285, fps: 30,
+  pita: '#2A1D24', judulSeri: 'Kos Tanggal Tua', warnaSeri: '#FFE066', warnaEpisode: '#F3E6DA'
+};
+
+const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+const easeOutBounce = t => {
+  const n1 = 7.5625, d1 = 2.75;
+  if (t < 1 / d1) return n1 * t * t;
+  if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75;
+  if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375;
+  return n1 * (t -= 2.625 / d1) * t + 0.984375;
+};
+const klem = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- membangun model (lapisan + jadwal) ---------- */
+KTT.siapkanReel = async function (skrip, proyek, kecepatan) {
+  const G = KTT.gaya, W = G.W, H = G.H;
+  const k = kecepatan || 1;
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const baru = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const PAD = 230;
+
+  // overlay grain + tanda akun (statis, di atas gambar)
+  const overlay = baru();
+  KTT.gambarGrainDanTanda(overlay.getContext('2d'));
+  const overlayCta = baru();
+  KTT.gambarGrainDanTanda(overlayCta.getContext('2d'), true);
+
+  const model = { slides: [], durasi: 0, overlay, overlayCta, judul: skrip.header.judul || '' };
+  let mulai = 0;
+
+  for (const sl of skrip.slides) {
+    const latar = baru();
+    const ctxL = latar.getContext('2d');
+    const isCta = sl.tipe === 'cta' && sl.mode !== 'adegan';
+    const elemen = KTT.renderSlide(ctxL, { slide: sl, skrip, proyek, hanya: isCta ? null : [], tanpaEfek: true });
+    const tanda = (proyek.tanda && proyek.tanda[sl.n]) || {};
+    const ds = { n: sl.n, mulai, latar, lapisan: [], fokus: [], cta: isCta, guncang: null };
+
+    if (isCta) {
+      ds.durasi = 3.2 / k;
+      ds.lapisan = [];
+    } else {
+      // jadwal kemunculan
+      const dialog = KTT.semuaDialog(sl);
+      const narasiN = sl.panels.reduce((a, p) => a + p.narasi.length, 0);
+      let c = 0.45 + narasiN * 0.8;
+      const waktuBalon = dialog.map(d => {
+        const t = c;
+        c += 1.2 + 0.06 * (d.teks || '').length;
+        return t;
+      });
+      const punch = sl.beat === 'punchline' || sl.beat === 'twist';
+      const tAkhirBalon = waktuBalon.length ? waktuBalon[waktuBalon.length - 1] : 0.4;
+      const wadahProduk = [];
+      sl.panels.forEach(p => { if (p.produk && p.produk.id) wadahProduk.push(p.produk.wadah || 'kartu_melayang'); });
+
+      const durasi = Math.max(2.5, c) + (sl.beat === 'punchline' ? 1.5 : 0.35);
+      ds.durasi = durasi / k;
+      if (punch) ds.guncang = (tAkhirBalon + 0.1) / k;
+
+      for (const e of elemen) {
+        const kunci = e.kunci;
+        let muncul = 0, jenis = 'pop';
+        if (kunci === 'judul') { muncul = 0; jenis = 'jatuh'; }
+        else if (kunci.startsWith('narasi')) { muncul = (0.2 + 0.8 * Number(kunci.split('-')[1])); jenis = 'geser'; }
+        else if (kunci.startsWith('balon')) { muncul = waktuBalon[Number(kunci.split('-')[1])] || 0.4; }
+        else if (kunci.startsWith('sfx')) { muncul = punch ? tAkhirBalon + 0.1 : 0.35; jenis = 'hentak'; }
+        else if (kunci.startsWith('produk')) {
+          const w = wadahProduk[Number(kunci.split('-')[1])] || 'kartu_melayang';
+          muncul = w === 'gelembung_pikir' ? Math.max(0.3, (waktuBalon[0] || 0.4) + 0.2) : 0.3;
+          jenis = w === 'sorotan' ? 'sorot' : w === 'kartu_melayang' ? 'mengambang' : 'pop';
+        }
+        // gambar lapisan, dipotong ke sekitar elemen (sorotan memenuhi layar)
+        const penuh = jenis === 'sorot';
+        const full = baru();
+        KTT.renderSlide(full.getContext('2d'), { slide: sl, skrip, proyek, tanpaLatar: true, hanya: [kunci], tanpaEfek: true });
+        let kotak = penuh ? { x: 0, y: 0, w: W, h: H } : {
+          x: Math.max(0, Math.floor(e.r.x - PAD)), y: Math.max(0, Math.floor(e.r.y - PAD)),
+          w: 0, h: 0
+        };
+        if (!penuh) {
+          kotak.w = Math.min(W, Math.ceil(e.r.x + e.r.w + PAD)) - kotak.x;
+          kotak.h = Math.min(H, Math.ceil(e.r.y + e.r.h + PAD)) - kotak.y;
+        }
+        const kc = document.createElement('canvas');
+        kc.width = Math.max(1, kotak.w); kc.height = Math.max(1, kotak.h);
+        kc.getContext('2d').drawImage(full, kotak.x, kotak.y, kotak.w, kotak.h, 0, 0, kotak.w, kotak.h);
+        ds.lapisan.push({ kunci, r: e.r, kanvas: kc, kotak, muncul: muncul / k, jenis });
+
+        // titik fokus kamera: wajah pembicara saat balonnya muncul
+        if (kunci.startsWith('balon')) {
+          const d = dialog[Number(kunci.split('-')[1])];
+          const t = d && tanda[d.alias];
+          let f = null;
+          if (t && t.wajah) f = { x: t.wajah.x + t.wajah.w / 2, y: t.wajah.y + t.wajah.h / 2 };
+          else if (t && t.mulut) f = { x: t.mulut.x, y: t.mulut.y };
+          if (f) ds.fokus.push({ t: muncul / k, ...f });
+        }
+      }
+      const urut = kk => kk.startsWith('produk') ? -1 : kk.startsWith('narasi') ? 0 : kk.startsWith('balon') ? 1 : kk.startsWith('sfx') ? 2 : 3;
+      ds.lapisan.sort((a, b) => urut(a.kunci) - urut(b.kunci));
+    }
+    model.slides.push(ds);
+    mulai += ds.durasi;
+  }
+  model.durasi = mulai;
+  return model;
+};
+
+/* ---------- menggambar satu frame ---------- */
+KTT.gambarFrameReel = function (ctx, model, t) {
+  const R = KTT.reelGaya, G = KTT.gaya, W = G.W, H = G.H;
+  ctx.save();
+  ctx.fillStyle = R.pita; ctx.fillRect(0, 0, R.W, R.H);
+
+  // pita atas
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `76px ${G.fontJudul}`;
+  ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = G.garis;
+  ctx.strokeText(R.judulSeri, R.W / 2, 150);
+  ctx.fillStyle = R.warnaSeri; ctx.fillText(R.judulSeri, R.W / 2, 150);
+  if (model.judul) {
+    ctx.font = `44px ${G.fontBalon}`;
+    ctx.fillStyle = R.warnaEpisode;
+    ctx.fillText(model.judul, R.W / 2, 226);
+  }
+
+  // slide aktif
+  let ds = model.slides[model.slides.length - 1];
+  for (const s of model.slides) { if (t < s.mulai + s.durasi) { ds = s; break; } }
+  if (!ds) { ctx.restore(); return; }
+  const tl = Math.max(0, t - ds.mulai);
+
+  ctx.save();
+  ctx.translate(0, R.atas);
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+
+  if (ds.cta) {
+    // slide CTA: masuk dengan sedikit pop
+    const p = easeOutBack(klem(tl / 0.35, 0, 1));
+    const s = 0.92 + 0.08 * p;
+    ctx.translate(W / 2, H / 2); ctx.scale(s, s); ctx.translate(-W / 2, -H / 2);
+    ctx.globalAlpha = klem(tl / 0.15, 0, 1);
+    ctx.drawImage(ds.latar, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    ctx.save(); ctx.translate(0, R.atas); ctx.drawImage(model.overlayCta, 0, 0); ctx.restore();
+    ctx.restore();
+    return;
+  }
+
+  // kamera: zoom pelan, bergeser ke wajah pembicara terakhir
+  let fx = W / 2, fy = H / 2;
+  const fk = ds.fokus.filter(f => f.t <= tl);
+  if (fk.length) {
+    const akhir = fk[fk.length - 1];
+    const sebelum = fk.length > 1 ? fk[fk.length - 2] : { x: W / 2, y: H / 2 };
+    const p = easeOutCubic(klem((tl - akhir.t) / 0.5, 0, 1));
+    fx = sebelum.x + (akhir.x - sebelum.x) * p;
+    fy = sebelum.y + (akhir.y - sebelum.y) * p;
+  }
+  let skala = 1 + 0.045 * klem(tl / Math.max(ds.durasi, 0.1), 0, 1);
+  let gx = 0, gy = 0;
+  if (ds.guncang !== null && tl >= ds.guncang) {
+    const u = tl - ds.guncang;
+    skala += 0.07 * easeOutCubic(klem(u / 0.15, 0, 1));
+    const amp = 16 * Math.max(0, 1 - u / 0.55);
+    gx = Math.sin(u * 95) * amp; gy = Math.cos(u * 77) * amp;
+  }
+  // jaga agar elemen yang tampil tetap di dalam bingkai
+  const tampil = ds.lapisan.filter(l => tl >= l.muncul && l.jenis !== 'sorot');
+  if (tampil.length) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    tampil.forEach(l => { x0 = Math.min(x0, l.r.x); y0 = Math.min(y0, l.r.y); x1 = Math.max(x1, l.r.x + l.r.w); y1 = Math.max(y1, l.r.y + l.r.h); });
+    const batas = [];
+    if (x0 < fx) batas.push((fx - 8) / (fx - x0));
+    if (x1 > fx) batas.push((W - 8 - fx) / (x1 - fx));
+    if (y0 < fy) batas.push((fy - 8) / (fy - y0));
+    if (y1 > fy) batas.push((H - 8 - fy) / (y1 - fy));
+    const maks = Math.min(...batas.filter(v => v > 0), Infinity);
+    if (isFinite(maks)) skala = Math.max(1, Math.min(skala, Math.max(1, maks)));
+  }
+  ctx.translate(fx + gx, fy + gy); ctx.scale(skala, skala); ctx.translate(-fx, -fy);
+  if (gx || gy) { ctx.translate(W / 2, H / 2); ctx.scale(1.03, 1.03); ctx.translate(-W / 2, -H / 2); }
+
+  ctx.drawImage(ds.latar, 0, 0);
+
+  for (const l of ds.lapisan) {
+    const u = tl - l.muncul;
+    if (u < 0) continue;
+    const cx = l.r.x + l.r.w / 2, cy = l.r.y + l.r.h / 2;
+    ctx.save();
+    if (l.jenis === 'pop' || l.jenis === 'mengambang') {
+      const p = klem(u / 0.24, 0, 1);
+      const s = 0.45 + 0.55 * easeOutBack(p);
+      ctx.globalAlpha = klem(u / 0.08, 0, 1);
+      let dy = 0;
+      if (l.jenis === 'mengambang' && p >= 1) dy = Math.sin((u - 0.24) * Math.PI * 2 / 2.2) * 7;
+      ctx.translate(cx, cy + dy); ctx.scale(s, s); ctx.translate(-cx, -cy);
+    } else if (l.jenis === 'jatuh') {
+      const p = easeOutBounce(klem(u / 0.7, 0, 1));
+      ctx.translate(0, -(l.r.y + l.r.h + 40) * (1 - p));
+    } else if (l.jenis === 'geser') {
+      const p = easeOutCubic(klem(u / 0.3, 0, 1));
+      ctx.globalAlpha = p; ctx.translate(-40 * (1 - p), 0);
+    } else if (l.jenis === 'hentak') {
+      const p = klem(u / 0.18, 0, 1);
+      const s = 1.7 - 0.7 * easeOutCubic(p);
+      ctx.globalAlpha = klem(u / 0.06, 0, 1);
+      ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
+    } else if (l.jenis === 'sorot') {
+      ctx.globalAlpha = easeOutCubic(klem(u / 0.35, 0, 1));
+    }
+    ctx.drawImage(l.kanvas, l.kotak.x, l.kotak.y);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // grain + tanda akun tidak ikut bergerak
+  ctx.save(); ctx.translate(0, R.atas); ctx.drawImage(model.overlay, 0, 0); ctx.restore();
+  ctx.restore();
+};
+
+/* ---------- ekspor MP4 (WebCodecs + mp4-muxer), cadangan WebM (MediaRecorder) ---------- */
+KTT.bisaEksporMp4 = async function () {
+  if (!window.VideoEncoder || !window.Mp4Muxer) return null;
+  const R = KTT.reelGaya;
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640032']) {
+    try {
+      const cfg = { codec, width: R.W, height: R.H, bitrate: 8_000_000, framerate: R.fps };
+      const s = await VideoEncoder.isConfigSupported(cfg);
+      if (s.supported) return cfg;
+    } catch (e) { /* coba berikutnya */ }
+  }
+  return null;
+};
+
+KTT.eksporReel = async function (model, onProgres, batal) {
+  const R = KTT.reelGaya;
+  const kanvas = document.createElement('canvas');
+  kanvas.width = R.W; kanvas.height = R.H;
+  const ctx = kanvas.getContext('2d');
+  const total = Math.ceil(model.durasi * R.fps);
+  const cfg = await KTT.bisaEksporMp4();
+
+  if (cfg) {
+    const muxer = new Mp4Muxer.Muxer({
+      target: new Mp4Muxer.ArrayBufferTarget(),
+      video: { codec: 'avc', width: R.W, height: R.H, frameRate: R.fps },
+      fastStart: 'in-memory'
+    });
+    let galat = null;
+    const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { galat = e; } });
+    enc.configure({ ...cfg, avc: { format: 'avc' } });
+    for (let i = 0; i < total; i++) {
+      if (batal && batal()) { enc.close(); return null; }
+      if (galat) throw galat;
+      KTT.gambarFrameReel(ctx, model, i / R.fps);
+      const vf = new VideoFrame(kanvas, { timestamp: Math.round(i * 1e6 / R.fps), duration: Math.round(1e6 / R.fps) });
+      enc.encode(vf, { keyFrame: i % (R.fps * 2) === 0 });
+      vf.close();
+      if (enc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 0));
+      if (i % 10 === 0) { onProgres && onProgres(i / total); await new Promise(r => setTimeout(r, 0)); }
+    }
+    await enc.flush();
+    if (galat) throw galat;
+    muxer.finalize();
+    onProgres && onProgres(1);
+    return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), ekstensi: 'mp4' };
+  }
+
+  // cadangan: rekam waktu nyata dengan MediaRecorder
+  if (!window.MediaRecorder || !kanvas.captureStream) throw new Error('Browser ini tidak bisa membuat video. Pakai Chrome atau Edge terbaru di laptop.');
+  const tipe = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'].find(x => MediaRecorder.isTypeSupported(x)) || '';
+  const stream = kanvas.captureStream(R.fps);
+  const rec = new MediaRecorder(stream, { mimeType: tipe, videoBitsPerSecond: 8_000_000 });
+  const potongan = [];
+  rec.ondataavailable = e => { if (e.data.size) potongan.push(e.data); };
+  const selesai = new Promise(r => { rec.onstop = r; });
+  rec.start();
+  const awal = performance.now();
+  await new Promise(resolve => {
+    const langkah = () => {
+      const t = (performance.now() - awal) / 1000;
+      if (t >= model.durasi || (batal && batal())) { resolve(); return; }
+      KTT.gambarFrameReel(ctx, model, t);
+      onProgres && onProgres(t / model.durasi);
+      requestAnimationFrame(langkah);
+    };
+    langkah();
+  });
+  rec.stop();
+  await selesai;
+  const mime = rec.mimeType || 'video/webm';
+  return { blob: new Blob(potongan, { type: mime }), ekstensi: mime.includes('mp4') ? 'mp4' : 'webm' };
+};
