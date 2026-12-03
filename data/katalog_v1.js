@@ -160,7 +160,8 @@ KTT.katalog = {
     "tahun_ajaran_baru",
     "agustusan",
     "tanggal_kembar",
-    "hari_ibu"
+    "hari_ibu",
+    "libur_sekolah"
   ],
   "emosi": [
     "datar",
@@ -270,7 +271,8 @@ KTT.katalog = {
       "dapur": "dapur_kos"
     },
     "musim": {
-      "hujan": "musim_hujan"
+      "hujan": "musim_hujan",
+      "libur": "libur_sekolah"
     }
   }
 };
