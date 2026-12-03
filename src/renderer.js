@@ -130,27 +130,57 @@ KTT.renderSlide = function (ctx, opsi) {
   }));
 
   // --- balon ---
-  let sebelumnya = null;
   const targetDari = alias => {
     const t = tanda[alias];
     return (t && t.mulut) ? t.mulut : (t && t.wajah) ? { x: t.wajah.x + t.wajah.w / 2, y: t.wajah.y + t.wajah.h * 0.7 } : KTT.targetDefault(alias, skrip);
   };
   const pembicara = [...new Set(KTT.semuaDialog(slide).map(d => d.alias))];
-  KTT.semuaDialog(slide).forEach((d, i) => {
-    const uk = KTT.ukurBalon(ctx, d);
-    const target = targetDari(d.alias);
-    let condong = 0;
-    if (pembicara.length > 1) {
-      const lain = pembicara.filter(a => a !== d.alias).map(a => targetDari(a).x);
-      const rata = lain.reduce((a, b) => a + b, 0) / lain.length;
-      condong = target.x < rata ? -1 : 1;
+  const dialog = KTT.semuaDialog(slide);
+  const dasarTerpakai = terpakai.slice();
+  const batasAtas = atasTersedia > 28 ? [{ x: 0, y: 0, w: W, h: atasTersedia }] : [];
+  // batas bawah per balon; diperketat bila urutan baca terbalik
+  const batas = dialog.map(() => H * 0.78);
+  let hasil = [];
+  for (let coba = 0; coba < 4; coba++) {
+    hasil = [];
+    let sebelumnya = null;
+    const pakai = dasarTerpakai.slice();
+    dialog.forEach((d, i) => {
+      const uk = KTT.ukurBalon(ctx, d);
+      const target = targetDari(d.alias);
+      let condong = 0;
+      if (pembicara.length > 1) {
+        const lain = pembicara.filter(a => a !== d.alias).map(a => targetDari(a).x);
+        const rata = lain.reduce((a, b) => a + b, 0) / lain.length;
+        condong = target.x < rata ? -1 : 1;
+      }
+      const pos = KTT.posisikanBalon(uk, target, terlarang, pakai.concat(batasAtas), sebelumnya, d.jenis, batas[i], condong);
+      let r = { x: pos.x, y: pos.y, w: uk.w, h: uk.h };
+      r = pakaiGeser('balon-' + i, r);
+      pakai.push(r);
+      sebelumnya = r;
+      hasil.push({ d, r, uk, target });
+    });
+    // cek urutan baca: balon berikut tidak boleh lebih tinggi dari sebelumnya,
+    // kecuali sejajar dan berada di kanannya
+    let langgar = -1;
+    for (let i = 1; i < hasil.length; i++) {
+      if (geser['balon-' + i] || geser['balon-' + (i - 1)]) continue;
+      const a = hasil[i - 1].r, b = hasil[i].r;
+      const naik = b.y + b.h / 2 < a.y + a.h / 2 - 40;
+      const sejajarKiri = Math.abs((b.y + b.h / 2) - (a.y + a.h / 2)) < 80 && b.x < a.x;
+      if (naik || sejajarKiri) { langgar = i; break; }
     }
-    const pos = KTT.posisikanBalon(uk, target, terlarang, terpakai.concat(atasTersedia > 28 ? [{ x: 0, y: 0, w: W, h: atasTersedia }] : []), sebelumnya, d.jenis, H * 0.78, condong);
-    let r = { x: pos.x, y: pos.y, w: uk.w, h: uk.h };
-    r = pakaiGeser('balon-' + i, r);
+    if (langgar < 0) break;
+    // naikkan balon sebelumnya: dasarnya harus di atas balon yang melanggar
+    const b = hasil[langgar].r;
+    batas[langgar - 1] = Math.max(hasil[langgar - 1].r.h + 28, Math.min(batas[langgar - 1], b.y + b.h * 0.5));
+  }
+  hasil.forEach(({ d, r, uk, target }, i) => {
     terpakai.push(r);
-    sebelumnya = r;
-    elemen.push({ kunci: 'balon-' + i, r, gambar: () => KTT.gambarBalon(ctx, d, r, uk, target) });
+    const t = tanda[d.alias];
+    const wajah = t && t.wajah ? t.wajah : null;
+    elemen.push({ kunci: 'balon-' + i, r, gambar: () => KTT.gambarBalon(ctx, d, r, uk, target, wajah) });
   });
 
   // --- SFX ---

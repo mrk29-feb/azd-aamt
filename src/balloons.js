@@ -119,7 +119,7 @@ KTT.jalurBadanBalon = function (ctx, r, jenis) {
   }
 };
 
-KTT.titikEkor = function (r, target) {
+KTT.titikEkor = function (r, target, wajah) {
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
   const dx = target.x - cx, dy = target.y - cy;
   const jarak = Math.hypot(dx, dy) || 1;
@@ -134,14 +134,23 @@ KTT.titikEkor = function (r, target) {
   }
   const tx = target.x - bx, ty = target.y - by;
   const tj = Math.hypot(tx, ty) || 1;
-  const panjang = Math.max(26, Math.min(tj - 50, 150));
+  let panjang = Math.max(26, Math.min(tj - 50, 150));
+  // ujung ekor berhenti sebelum masuk kotak wajah (tidak menusuk mata/hidung)
+  if (wajah) {
+    const ux = tx / tj, uy = ty / tj;
+    let tMasuk = Infinity;
+    const cek = (t) => { const px = bx + ux * t, py = by + uy * t;
+      return px >= wajah.x && px <= wajah.x + wajah.w && py >= wajah.y && py <= wajah.y + wajah.h; };
+    for (let t = 0; t <= panjang; t += 2) { if (cek(t)) { tMasuk = t; break; } }
+    if (tMasuk < Infinity) panjang = Math.max(26, tMasuk - 10);
+  }
   const ujung = { x: bx + (tx / tj) * panjang, y: by + (ty / tj) * panjang };
   const nx = -ty / tj, ny = tx / tj;
   const lebar = 22;
   return { a: { x: bx + nx * lebar, y: by + ny * lebar }, b: { x: bx - nx * lebar, y: by - ny * lebar }, ujung, pangkal: { x: bx, y: by }, jarak };
 };
 
-KTT.gambarBalon = function (ctx, d, r, uk, target) {
+KTT.gambarBalon = function (ctx, d, r, uk, target, wajah) {
   const G = KTT.gaya;
   ctx.save();
   ctx.lineJoin = 'round';
@@ -157,7 +166,7 @@ KTT.gambarBalon = function (ctx, d, r, uk, target) {
       const bx = kiri ? r.x + 6 : r.x + r.w - 6;
       ekor = { a: { x: bx, y: by - 20 }, b: { x: bx, y: by + 20 }, ujung: { x: kiri ? 0 : G.W, y: by + 30 } };
     } else {
-      ekor = KTT.titikEkor(r, target);
+      ekor = KTT.titikEkor(r, target, wajah);
     }
   }
   const gambarEkor = (isiSaja) => {
@@ -212,10 +221,16 @@ KTT.gambarBalon = function (ctx, d, r, uk, target) {
   }
   // gelembung pikiran
   if (d.jenis === 'pikir' && target) {
-    const cx = r.x + r.w / 2, cy = r.y + r.h;
-    const dx = target.x - cx, dy = target.y - cy, j = Math.hypot(dx, dy) || 1;
-    [[34, 18], [70, 12], [100, 8]].forEach(([t, rr]) => {
-      const tt = Math.min(t, j - 40);
+    // pangkal: titik tepi balon terdekat ke arah kepala pembicara
+    const tujuan = wajah ? { x: wajah.x + wajah.w / 2, y: wajah.y } : target;
+    const pcx = r.x + r.w / 2, pcy = r.y + r.h / 2;
+    const ddx = tujuan.x - pcx, ddy = tujuan.y - pcy;
+    const sk = Math.min(Math.abs(ddx) > 1 ? (r.w / 2) / Math.abs(ddx) : Infinity, Math.abs(ddy) > 1 ? (r.h / 2) / Math.abs(ddy) : Infinity, 1);
+    const cx = pcx + ddx * sk * 0.92, cy = pcy + ddy * sk * 0.92;
+    const dx = tujuan.x - cx, dy = tujuan.y - cy, j = Math.hypot(dx, dy) || 1;
+    const jangkau = Math.max(40, Math.min(j - 20, 170));
+    [[0.25, 18], [0.6, 12], [0.95, 8]].forEach(([f, rr]) => {
+      const tt = jangkau * f;
       ctx.beginPath();
       ctx.arc(cx + (dx / j) * tt, cy + (dy / j) * tt, rr, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();

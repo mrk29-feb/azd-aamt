@@ -294,6 +294,8 @@
     if (masalah.some(m => m.tingkat === 'error')) { alert('Perbaiki error di daftar Validasi dulu.'); return; }
     const kurang = skrip.slides.filter(s => s.mode === 'adegan' && !proyek.gambar[s.gambar]).map(s => s.n);
     if (kurang.length && !confirm(`Slide ${kurang.join(', ')} belum punya gambar. Tetap ekspor?`)) return;
+    const belumTanda = skrip.slides.map(sl => ({ n: sl.n, st: statusTanda(sl) })).filter(x => x.st && x.st.kurang.length).map(x => `${x.n} (${x.st.kurang.join(', ')})`);
+    if (belumTanda.length && !confirm(`Pembicara belum ditandai di slide ${belumTanda.join('; ')}. Ekor balon hanya menebak posisi. Tetap ekspor?`)) return;
     $('btnZip').disabled = true;
     try { await KTT.eksporZip(skrip, proyek, (i, n) => { $('progres').textContent = `Merender slide ${i}/${n}...`; }); }
     catch (err) { alert('Ekspor gagal: ' + err.message); }
