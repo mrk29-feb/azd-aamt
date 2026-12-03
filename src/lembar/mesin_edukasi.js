@@ -92,7 +92,7 @@ window.KTT = window.KTT || {};
       const h = area.h / d.daftar.length;
       d.daftar.forEach((s, i) => {
         const y = area.y + i * h;
-        L.kotakBulat(ctx, area.x, y + 1, area.w, h - 4, 4, i % 2 ? '#FFFFFF' : '#FBF7F1', L.warna.abu, 0.35);
+        L.kotakBulat(ctx, area.x, y + 1, area.w, h - 4, 4, i % 2 ? '#FFFFFF' : L.warna.muda, L.warna.abu, 0.35);
         ikonAtauBulat(ctx, s.k, area.x + 4, y + 5, 16);
         L.tulis(ctx, kalimat(s, bhs), area.x + 24, y + 5, { ukuran: 4.8, lebar: area.w - 30, ukuranEn: 3.9 });
         ctx.fillStyle = L.warna.tinta; ctx.font = L.fontPx(4.2, 'isi'); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
@@ -233,7 +233,7 @@ window.KTT = window.KTT || {};
       (bhs === 'en' ? hariSingkat.en : hariSingkat.id).forEach((hr, i) => ctx.fillText(hr, area.x + kolLabel + (i + 0.5) * w, area.y + 4));
       d.daftar.forEach((t, r) => {
         const y = area.y + 10 + r * h;
-        L.kotakBulat(ctx, area.x, y, area.w, h - 1.5, 3, r % 2 ? '#FFFFFF' : '#FBF7F1', L.warna.abu, 0.3);
+        L.kotakBulat(ctx, area.x, y, area.w, h - 1.5, 3, r % 2 ? '#FFFFFF' : L.warna.muda, L.warna.abu, 0.3);
         ctx.textAlign = 'left'; ctx.fillStyle = L.warna.tinta; ctx.font = L.fontPx(4.4, 'isi');
         L.bungkus(ctx, t, kolLabel - 6).slice(0, 2).forEach((b, j, arr) => ctx.fillText(b, area.x + 3, y + (h - 1.5) / 2 + (j - (arr.length - 1) / 2) * 4.6));
         for (let c = 0; c < 7; c++) bintangKosong(ctx, area.x + kolLabel + (c + 0.5) * w, y + (h - 1.5) / 2, Math.min(w, h) * 0.32);
@@ -263,7 +263,7 @@ window.KTT = window.KTT || {};
       const tinggiTotal = 16, w = area.w / kol, h = Math.min(w * 0.8, (area.h - tinggiTotal) / bar);
       d.kotak.forEach((v, i) => {
         const x = area.x + (i % kol) * w, y = area.y + Math.floor(i / kol) * h;
-        L.kotakBulat(ctx, x + 1, y + 1, w - 2, h - 2, 3, i % 3 === 0 ? '#FFF1B8' : i % 3 === 1 ? '#E3F2DA' : '#FBE3E4', L.warna.garis, 0.4);
+        L.kotakBulat(ctx, x + 1, y + 1, w - 2, h - 2, 3, i % 3 === 0 ? L.warna.sorot1 : i % 3 === 1 ? L.warna.sorot2 : L.warna.sorot3, L.warna.garis, 0.4);
         ctx.fillStyle = '#9A8E95'; ctx.font = L.fontPx(3, 'isi'); ctx.textAlign = 'left'; ctx.fillText(String(i + 1), x + 3, y + 4.5);
         ctx.fillStyle = L.warna.tinta; ctx.font = L.fontPx(Math.min(5.4, w * 0.16), 'judul'); ctx.textAlign = 'center'; ctx.fillText(L.uang(v, bhs), x + w / 2, y + h / 2 + 1);
       });
@@ -278,7 +278,7 @@ window.KTT = window.KTT || {};
       kolom.forEach((k, i) => { L.kotakBulat(ctx, x, area.y, lebar[i], h, 0, L.warna.aksen, L.warna.garis, 0.35); ctx.fillStyle = '#FFF'; ctx.textAlign = 'center'; ctx.fillText(k, x + lebar[i] / 2, area.y + h / 2); x += lebar[i]; });
       [...d.daftar, bhs === 'en' ? 'TOTAL' : 'TOTAL'].forEach((t, r) => {
         let xx = area.x; const y = area.y + (r + 1) * h;
-        lebar.forEach((lw, i) => { ctx.fillStyle = r === d.daftar.length ? '#FFF1B8' : (r % 2 ? '#FFFFFF' : '#FBF7F1'); ctx.fillRect(xx, y, lw, h); ctx.strokeRect(xx, y, lw, h); xx += lw; });
+        lebar.forEach((lw, i) => { ctx.fillStyle = r === d.daftar.length ? L.warna.sorot1 : (r % 2 ? '#FFFFFF' : L.warna.muda); ctx.fillRect(xx, y, lw, h); ctx.strokeRect(xx, y, lw, h); xx += lw; });
         ctx.fillStyle = L.warna.tinta; ctx.textAlign = 'left'; ctx.font = L.fontPx(4.2, r === d.daftar.length ? 'judul' : 'isi'); ctx.fillText(t, area.x + 3, y + h / 2);
       });
       const yC = area.y + (d.daftar.length + 2) * h + 6;
@@ -377,7 +377,7 @@ window.KTT = window.KTT || {};
         ctx.strokeStyle = L.warna.garis; ctx.lineWidth = 0.35; ctx.strokeRect(x, y, s, s);
         const tengah = n % 2 && r === (n - 1) / 2 && c === (n - 1) / 2;
         if (tengah) {
-          ctx.fillStyle = '#FFF1B8'; ctx.fillRect(x + 0.2, y + 0.2, s - 0.4, s - 0.4);
+          ctx.fillStyle = L.warna.sorot1; ctx.fillRect(x + 0.2, y + 0.2, s - 0.4, s - 0.4);
           if (!L.gambarPustaka(ctx, 'pakrt_menghakimi', x + s * 0.15, y + 1, s * 0.7, s * 0.62)) L.stempel(ctx, x + s / 2, y + s * 0.42, s * 0.3, bhs, 0);
           ctx.fillStyle = L.warna.tinta; ctx.font = L.fontPx(Math.min(4, s * 0.16), 'judul'); ctx.fillText(L.datar(L.t('bebas', bhs === 'dwi' ? 'id' : bhs), ''), x + s / 2, y + s * 0.85);
         } else { sel(ctx, isi[j++], x, y, s, s, bhs); }

@@ -104,14 +104,14 @@ window.KTT = window.KTT || {};
     ctx.save();
     // latar sel bentuk
     if (d.bentuk !== 'kotak') {
-      ctx.fillStyle = '#FBF7F1';
+      ctx.fillStyle = L.warna.muda;
       for (let i = 0; i < d.kol * d.bar; i++) if (di(i)) { const c = i % d.kol, r = (i - c) / d.kol; ctx.fillRect(ox + c * s - 0.05, oy + r * s - 0.05, s + 0.1, s + 0.1); }
     }
     // tanda mulai & selesai
     const pusat = i => { const c = i % d.kol, r = (i - c) / d.kol; return [ox + (c + 0.5) * s, oy + (r + 0.5) * s]; };
     const [ax, ay] = pusat(d.awal), [bx, by] = pusat(d.akhir);
-    ctx.fillStyle = '#E3F2DA'; ctx.fillRect(ax - s / 2, ay - s / 2, s, s);
-    ctx.fillStyle = '#FFF1B8'; ctx.fillRect(bx - s / 2, by - s / 2, s, s);
+    ctx.fillStyle = L.warna.sorot2; ctx.fillRect(ax - s / 2, ay - s / 2, s, s);
+    ctx.fillStyle = L.warna.sorot1; ctx.fillRect(bx - s / 2, by - s / 2, s, s);
     // jalur solusi
     if (og.kunci) {
       ctx.strokeStyle = L.warna.jejak; ctx.lineWidth = Math.max(0.6, s * 0.28); ctx.globalAlpha = 0.85;
@@ -147,8 +147,8 @@ window.KTT = window.KTT || {};
       L.gambarPustaka(ctx, cerita.tujuanIkon, area.x + area.w - 20, yI, 20, ruangIkon - 1, 'kanan');
     }
     const lm = L.datar(L.t('mulai', bhs === 'dwi' ? 'id' : bhs), ''), ls = L.datar(L.t('selesai', bhs === 'dwi' ? 'id' : bhs), '');
-    if (d.bentuk === 'kotak') { tulisLabel(lm, ax, oy - labelUk, '#E3F2DA'); tulisLabel(ls, bx, oy + s * d.bar + labelUk, '#FFF1B8'); }
-    else { tulisLabel(lm, ax, ay, '#E3F2DA'); tulisLabel(ls, bx, by, '#FFF1B8'); }
+    if (d.bentuk === 'kotak') { tulisLabel(lm, ax, oy - labelUk, L.warna.sorot2); tulisLabel(ls, bx, oy + s * d.bar + labelUk, L.warna.sorot1); }
+    else { tulisLabel(lm, ax, ay, L.warna.sorot2); tulisLabel(ls, bx, by, L.warna.sorot1); }
     ctx.restore();
   }
 

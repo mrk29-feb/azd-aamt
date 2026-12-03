@@ -18,6 +18,15 @@
     $('tokohCover').innerHTML = '<option value="">(otomatis)</option>' + isiTokoh().map(e => `<option value="${e.id}">${e.id}</option>`).join('');
     $('tokohCover').value = paket.tokohCover || '';
     $('seed').value = paket.seed;
+    $('palet').innerHTML = Object.entries(L.paletSiap).map(([k, p]) => `<option value="${k}">${p.nama}</option>`).join('') + '<option value="bebas">Warna bebas…</option>';
+    const pl = paket.palet || { id: 'krem' };
+    $('palet').value = pl.id; if (pl.warna) $('warnaBebas').value = pl.warna;
+    $('warnaBebas').disabled = pl.id !== 'bebas';
+    contohPalet();
+  }
+  function contohPalet() {
+    const p = L.ambilPalet(paket);
+    $('contohPalet').innerHTML = ['latar', 'aksen', 'kuning', 'sorot1', 'sorot2', 'sorot3'].map(k => `<span title="${k}" style="width:26px;height:26px;border-radius:7px;border:1.5px solid #3A222E;background:${p[k]}"></span>`).join('') + `<span class="ringkas" style="align-self:center">${p.nama}</span>`;
   }
   function bacaForm() {
     paket.judul = { id: $('judulId').value.trim(), en: $('judulEn').value.trim() || $('judulId').value.trim() };
@@ -30,9 +39,13 @@
     paket.usia = $('usia').value.trim(); paket.bingkai = $('bingkai').value;
     paket.kataKunci = $('kataKunci').value.trim().toUpperCase(); paket.tokohCover = $('tokohCover').value;
     paket.seed = Number($('seed').value) || 1;
+    paket.palet = $('palet').value === 'bebas' ? { id: 'bebas', warna: $('warnaBebas').value } : { id: $('palet').value };
+    $('warnaBebas').disabled = $('palet').value !== 'bebas';
+    contohPalet();
   }
   ['judulId', 'judulEn', 'subId', 'subEn', 'usia', 'kataKunci', 'seed'].forEach(id => $(id).addEventListener('input', () => { bacaForm(); jadwalRender(); }));
-  ['lini', 'bahasa', 'kertas', 'bingkai', 'tokohCover'].forEach(id => $(id).addEventListener('change', () => { bacaForm(); jadwalRender(); }));
+  ['lini', 'bahasa', 'kertas', 'bingkai', 'tokohCover', 'palet'].forEach(id => $(id).addEventListener('change', () => { bacaForm(); jadwalRender(); }));
+  $('warnaBebas').addEventListener('input', () => { bacaForm(); jadwalRender(); });
   $('btnAcak').onclick = () => { paket.seed = L.seedBaru(); $('seed').value = paket.seed; jadwalRender(); };
 
   /* ---------- daftar halaman ---------- */
@@ -119,7 +132,7 @@
       const c = L.renderHalaman(paket, semua, i, 0.95, ringkas);
       d.appendChild(c);
       const lbl = document.createElement('div'); lbl.className = 'lbl';
-      lbl.textContent = `${i + 1} · ${x.jenis === 'cover' ? 'Cover' : x.jenis === 'petunjuk' ? 'Petunjuk' : x.jenis === 'kunci' ? 'Kunci jawaban' : L.mesin[x.hal.mesin].nama.id}`;
+      lbl.textContent = `${i + 1} · ${x.jenis === 'cover' ? 'Cover' : x.jenis === 'petunjuk' ? 'Petunjuk' : x.jenis === 'kunci' ? 'Kunci jawaban' : x.jenis === 'lisensi' ? 'Lisensi' : L.mesin[x.hal.mesin].nama.id}`;
       d.appendChild(lbl);
       d.onclick = () => bukaBesar(i);
       grid.appendChild(d);
@@ -157,9 +170,18 @@
     const tombol = sampel ? $('btnSampel') : $('btnPdf');
     tombol.disabled = true;
     try {
-      const blob = await L.buatPdf(paket, { sampel }, p => status(`Membuat PDF ${Math.round(p * 100)}%`));
+      const lisensiUntuk = sampel ? '' : $('lisensi').value.trim();
+      const blob = await L.buatPdf(paket, { sampel, lisensiUntuk }, p => status(`Membuat PDF ${Math.round(p * 100)}%`));
       const bhs = paket.bahasa === 'en' ? 'EN' : paket.bahasa === 'dwi' ? 'ID-EN' : 'ID';
-      KTT.unduh(blob, `${KTT.slug(paket.judul.id)}_${bhs}_${L.kertas[paket.kertas].nama.replace(/\s/g, '')}${sampel ? '_SAMPEL' : ''}.pdf`);
+      const dasar = `${KTT.slug(paket.judul.id)}_${bhs}_${L.kertas[paket.kertas].nama.replace(/\s/g, '')}${lisensiUntuk ? '_' + KTT.slug(lisensiUntuk) : ''}`;
+      KTT.unduh(blob, `${dasar}${sampel ? '_SAMPEL' : ''}.pdf`);
+      if (!sampel && $('cekHemat').checked && (paket.palet || {}).id !== 'hemat') {
+        const salinan = Object.assign({}, paket, { palet: { id: 'hemat' } });
+        const b2 = await L.buatPdf(salinan, { lisensiUntuk }, p => status(`Versi hemat tinta ${Math.round(p * 100)}%`));
+        await new Promise(r => setTimeout(r, 600));
+        KTT.unduh(b2, `${dasar}_HEMAT-TINTA.pdf`);
+        L.terapkanPalet(paket);
+      }
       status(`PDF selesai (${(blob.size / 1048576).toFixed(1).replace('.', ',')} MB)`);
     } catch (e) { console.error(e); status('Gagal membuat PDF: ' + e.message); }
     tombol.disabled = false;
@@ -240,13 +262,25 @@
   $('btnCadangan').onclick = async () => KTT.unduh(await L.pustaka.cadangan(), `pustaka-lembar_${KTT.tanggal()}.zip`);
   $('inCadangan').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const n = await L.pustaka.pulihkan(f); $('pesanPustaka').textContent = `${n} gambar dipulihkan.`; tampilkanPustaka(); infoPustaka(); jadwalRender(); };
 
+  /* ---------- merek ---------- */
+  function isiMerek() {
+    const m = KTT.merek;
+    $('mToko').value = m.toko; $('mAkun').value = m.akun; $('mKreator').value = m.kreator; $('mSingkat').value = m.kreatorSingkat; $('mMikro').checked = !!m.teksMikro;
+  }
+  $('btnSimpanMerek').onclick = () => {
+    KTT.simpanMerek({ toko: $('mToko').value.trim() || KTT.merekBawaan.toko, akun: $('mAkun').value.trim() || KTT.merekBawaan.akun, kreator: $('mKreator').value.trim() || KTT.merekBawaan.kreator, kreatorSingkat: $('mSingkat').value.trim() || KTT.merekBawaan.kreatorSingkat, teksMikro: $('mMikro').checked });
+    $('infoMerek').textContent = 'Tersimpan, juga berlaku di dashboard komik.'; render();
+  };
+  $('btnBawaanMerek').onclick = () => { KTT.simpanMerek(Object.assign({}, KTT.merekBawaan)); isiMerek(); render(); $('infoMerek').textContent = 'Kembali ke bawaan.'; };
+
   /* ---------- mulai ---------- */
   (async () => {
     if (document.fonts && document.fonts.load) { await Promise.all([document.fonts.load('20px "Lilita One"'), document.fonts.load('20px "Patrick Hand"')]).catch(() => {}); }
     await L.pustaka.muatSemua().catch(() => {});
     const tersimpan = await L.ambilKv('paket').catch(() => null);
     paket = tersimpan ? Object.assign(L.paketBaru(), tersimpan) : L.terapkanResep('misi_libur', 'id');
-    isiForm(); tampilkanDaftar(); infoPustaka(); render();
+    if (!paket.palet) paket.palet = { id: 'krem' };
+    isiForm(); isiMerek(); tampilkanDaftar(); infoPustaka(); render();
   })();
 
   KTT._lembar = { get paket() { return paket; }, set paket(p) { paket = p; isiForm(); tampilkanDaftar(); render(); }, get semua() { return semua; }, render };

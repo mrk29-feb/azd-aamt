@@ -140,7 +140,7 @@ window.KTT = window.KTT || {};
     ctx.save();
     for (let i = 0; i < d.n * d.n; i++) {
       const r = Math.floor(i / d.n), c = i % d.n, x = ox + c * s, y = oy + r * s;
-      ctx.fillStyle = (Math.floor(r / d.bh) + Math.floor(c / d.bw)) % 2 ? '#FBF7F1' : '#FFFFFF'; ctx.fillRect(x, y, s, s);
+      ctx.fillStyle = (Math.floor(r / d.bh) + Math.floor(c / d.bw)) % 2 ? L.warna.muda : '#FFFFFF'; ctx.fillRect(x, y, s, s);
       if (d.soal[i]) gambarSimbol(ctx, d, d.soal[i], x, y, s);
       else if (og.kunci) gambarSimbol(ctx, d, d.solusi[i], x, y, s, true);
     }
@@ -222,7 +222,7 @@ window.KTT = window.KTT || {};
     L.tulis(ctx, L.tb({ id: 'Kunci sandi', en: 'Code key' }, bhs), area.x, area.y, { ukuran: 4.6, jenis: 'judul', ukuranEn: 3.4 });
     'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((h, i) => {
       const x = area.x + (i % kol) * u, y = area.y + 10 + Math.floor(i / kol) * u * 0.9;
-      L.kotakBulat(ctx, x + 0.8, y, u - 1.6, u * 0.82, 2, d.huruf.includes(h) ? '#FFF8E5' : '#FFFFFF', L.warna.abu, 0.3);
+      L.kotakBulat(ctx, x + 0.8, y, u - 1.6, u * 0.82, 2, d.huruf.includes(h) ? L.warna.sorot1 : '#FFFFFF', L.warna.abu, 0.3);
       if (d.jenis === 'angka') { ctx.fillStyle = L.warna.aksen; ctx.font = L.fontPx(u * 0.26, 'judul'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(d.kode[h].angka), x + u * 0.5, y + u * 0.27); }
       else gambarBentuk(ctx, d.kode[h], x + u * 0.5, y + u * 0.27, u * 0.17);
       ctx.fillStyle = L.warna.tinta; ctx.font = L.fontPx(u * 0.28, 'judul'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(h, x + u * 0.5, y + u * 0.62);
@@ -310,7 +310,7 @@ window.KTT = window.KTT || {};
       const h = area.h / d.baris.length, u = Math.min(16, h * 0.55);
       d.baris.forEach((b, i) => {
         const y = area.y + i * h;
-        L.kotakBulat(ctx, area.x, y + 1, area.w, h - 3, 4, i % 2 ? '#FFFFFF' : '#FBF7F1', L.warna.abu, 0.3);
+        L.kotakBulat(ctx, area.x, y + 1, area.w, h - 3, 4, i % 2 ? '#FFFFFF' : L.warna.muda, L.warna.abu, 0.3);
         let x = area.x + 4;
         b.isi.forEach(v => { x += gambarPecahan(ctx, v, x, y + (h - u) / 2, u, bhs) + 2.5; });
         ctx.fillStyle = L.warna.tinta; ctx.font = L.fontPx(5, 'judul'); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
@@ -322,10 +322,10 @@ window.KTT = window.KTT || {};
       const h = area.h / d.soal.length;
       d.soal.forEach((s, i) => {
         const y = area.y + i * h;
-        L.kotakBulat(ctx, area.x, y + 1, area.w, h - 4, 4, i % 2 ? '#FFFFFF' : '#FBF7F1', L.warna.abu, 0.3);
+        L.kotakBulat(ctx, area.x, y + 1, area.w, h - 4, 4, i % 2 ? '#FFFFFF' : L.warna.muda, L.warna.abu, 0.3);
         if (!(s.k.ikon && L.gambarPustaka(ctx, s.k.ikon, area.x + 4, y + 5, 22, 22))) { ctx.fillStyle = L.warna.rt; ctx.beginPath(); ctx.arc(area.x + 15, y + 16, 9, 0, Math.PI * 2); ctx.fill(); }
         // label harga
-        L.kotakBulat(ctx, area.x + 4, y + 29, 30, 9, 2, '#FFF1B8', L.warna.garis, 0.4);
+        L.kotakBulat(ctx, area.x + 4, y + 29, 30, 9, 2, L.warna.sorot1, L.warna.garis, 0.4);
         ctx.fillStyle = L.warna.tinta; ctx.font = L.fontPx(4.2, 'judul'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(formatUang(s.harga, bhs), area.x + 19, y + 33.7);
         const nama = bhs === 'en' ? s.k.en : s.k.id;
         const t = L.tb({ id: `${s.nama} membeli ${nama} seharga ${formatUang(s.harga, 'id')} dan membayar ${formatUang(s.bayar, 'id')}. Berapa kembaliannya?`, en: `${s.nama} buys a ${nama} for ${formatUang(s.harga, 'en')} and pays ${formatUang(s.bayar, 'en')}. How much change?` }, konteks.bahasa);
@@ -384,7 +384,7 @@ window.KTT = window.KTT || {};
       ctx.fillStyle = L.warna.garis; ctx.beginPath(); ctx.arc(cx, cy, 1, 0, Math.PI * 2); ctx.fill();
       // kotak waktu
       const yK = cy + r + 5;
-      L.kotakBulat(ctx, cx - 16, yK, 32, 11, 2, t.mode === 'gambar' ? '#FFF1B8' : '#FFFFFF', L.warna.garis, 0.5);
+      L.kotakBulat(ctx, cx - 16, yK, 32, 11, 2, t.mode === 'gambar' ? L.warna.sorot1 : '#FFFFFF', L.warna.garis, 0.5);
       if (t.mode === 'gambar' || og.kunci) { ctx.fillStyle = t.mode === 'gambar' ? L.warna.tinta : L.warna.jejak; ctx.font = L.fontPx(5.5, 'judul'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(teksJam(t.j, t.m, bhs), cx, yK + 5.8); }
     });
     ctx.restore();
@@ -406,7 +406,7 @@ window.KTT = window.KTT || {};
   if (L.resep) {
     L.resep.siap_sd = {
       nama: 'Siap Masuk SD',
-      paket: { judul: { id: 'Siap Masuk SD Bareng Pipit', en: 'Ready for School with Pipit' }, subjudul: { id: 'Huruf, angka, jam, uang, dan teka-teki pemanasan', en: 'Letters, numbers, time, money and warm-up puzzles' }, lini: 'anak', usia: '5–7', bingkai: 'misi', kataKunci: 'SD', tokohCover: 'pipit_menulis' },
+      paket: { judul: { id: 'Siap Masuk SD Bareng Pipit', en: 'Ready for School with Pipit' }, subjudul: { id: 'Huruf, angka, jam, uang, dan teka-teki pemanasan', en: 'Letters, numbers, time, money and warm-up puzzles' }, lini: 'anak', usia: '5–7', bingkai: 'misi', kataKunci: 'SD', tokohCover: 'pipit_menulis', palet: { id: 'persik' } },
       halaman: [
         { mesin: 'menebalkan', opsi: { isi: 'huruf_besar', mulai: 0 } },
         { mesin: 'menebalkan', opsi: { isi: 'huruf_besar', mulai: 8 } },
@@ -426,7 +426,7 @@ window.KTT = window.KTT || {};
     };
     L.resep.tekateki_campur = {
       nama: 'Kumpulan Teka-teki Pak RT',
-      paket: { judul: { id: 'Kumpulan Teka-teki Pak RT', en: "Pak RT's Puzzle Collection" }, subjudul: { id: 'TTS, sudoku, sandi, labirin, dan cari kata', en: 'Crosswords, sudoku, codes, mazes and word searches' }, lini: 'anak', usia: '7–11', bingkai: 'biasa', kataKunci: 'TEKATEKI', tokohCover: 'pakrt_menghakimi' },
+      paket: { judul: { id: 'Kumpulan Teka-teki Pak RT', en: "Pak RT's Puzzle Collection" }, subjudul: { id: 'TTS, sudoku, sandi, labirin, dan cari kata', en: 'Crosswords, sudoku, codes, mazes and word searches' }, lini: 'anak', usia: '7–11', bingkai: 'biasa', kataKunci: 'TEKATEKI', tokohCover: 'pakrt_menghakimi', palet: { id: 'lavender' } },
       halaman: [
         { mesin: 'tts', opsi: { tema: 'buah', tingkat: 'sedang' } }, { mesin: 'sudoku', opsi: { tingkat: 'sedang', tema: 'hewan' } }, { mesin: 'sandi', opsi: { jenis: 'simbol' } },
         { mesin: 'labirin', opsi: { tingkat: 'sedang', bentuk: 'kucing', cerita: 2 } }, { mesin: 'carikata', opsi: { tema: 'profesi', tingkat: 'sedang' } },

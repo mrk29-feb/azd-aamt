@@ -4,7 +4,7 @@ window.KTT = window.KTT || {};
   const L = KTT.L;
 
   L.paketBaru = () => ({
-    versi: 1, judul: { id: 'Paket Lembar Baru', en: 'New Activity Pack' }, subjudul: null,
+    versi: 1, judul: { id: 'Paket Lembar Baru', en: 'New Activity Pack' }, subjudul: null, palet: { id: 'krem' },
     lini: 'anak', bahasa: 'id', kertas: 'a4', usia: '4–8', seed: L.seedBaru(), bingkai: 'misi',
     kataKunci: 'MISI', tokohCover: '', halaman: []
   });
@@ -40,19 +40,19 @@ window.KTT = window.KTT || {};
     },
     labirin_20: {
       nama: 'Paket 20 Labirin',
-      paket: { judul: { id: '20 Labirin Petualangan Pipit', en: "Pipit's 20 Maze Adventures" }, subjudul: { id: 'Dari mudah sampai sulit, bentuk hati, bintang, kucing, dan rumah', en: 'Easy to tricky: hearts, stars, cats and houses' }, lini: 'anak', usia: '4–9', bingkai: 'biasa', kataKunci: 'LABIRIN', tokohCover: 'pipit_mencari' },
+      paket: { judul: { id: '20 Labirin Petualangan Pipit', en: "Pipit's 20 Maze Adventures" }, subjudul: { id: 'Dari mudah sampai sulit, bentuk hati, bintang, kucing, dan rumah', en: 'Easy to tricky: hearts, stars, cats and houses' }, lini: 'anak', usia: '4–9', bingkai: 'biasa', kataKunci: 'LABIRIN', tokohCover: 'pipit_mencari', palet: { id: 'langit' } },
       halaman: Array.from({ length: 20 }, (_, i) => ({ mesin: 'labirin', opsi: { tingkat: i < 7 ? 'mudah' : i < 14 ? 'sedang' : 'sulit', bentuk: ['kotak', 'hati', 'bintang', 'kucing', 'rumah'][i % 5], cerita: i % 6 } }))
         .concat([{ mesin: 'sertifikat', opsi: {} }])
     },
     carikata_15: {
       nama: 'Paket 15 Cari Kata',
-      paket: { judul: { id: 'Cari Kata Bareng Pipit', en: 'Word Search with Pipit' }, subjudul: { id: '15 tema: buah, hewan, kendaraan, budaya, dan lainnya', en: '15 themes: fruits, animals, vehicles, culture and more' }, lini: 'anak', usia: '6–10', bingkai: 'biasa', kataKunci: 'KATA', tokohCover: 'pipit_mencari' },
+      paket: { judul: { id: 'Cari Kata Bareng Pipit', en: 'Word Search with Pipit' }, subjudul: { id: '15 tema: buah, hewan, kendaraan, budaya, dan lainnya', en: '15 themes: fruits, animals, vehicles, culture and more' }, lini: 'anak', usia: '6–10', bingkai: 'biasa', kataKunci: 'KATA', tokohCover: 'pipit_mencari', palet: { id: 'mint' } },
       halaman: ['buah', 'hewan', 'kendaraan', 'sekolah', 'makanan', 'kos', 'profesi', 'alam', 'mainan', 'satwa_id', 'budaya', 'tempat', 'warna', 'keluarga', 'tubuh']
         .map((t, i) => ({ mesin: 'carikata', opsi: { tema: t, tingkat: i < 5 ? 'mudah' : i < 10 ? 'sedang' : 'sulit' } })).concat([{ mesin: 'sertifikat', opsi: {} }])
     },
     hemat_30: {
       nama: 'Tantangan Hemat 30 Hari (dewasa)',
-      paket: { judul: { id: 'Tantangan Hemat 30 Hari', en: '30-Day Savings Challenge' }, subjudul: { id: 'Bertahan sampai gajian, bareng Dodo dan Pak RT', en: 'Survive till payday with Dodo and Pak RT' }, lini: 'dewasa', usia: '', bingkai: 'biasa', kataKunci: 'HEMAT', tokohCover: 'dodo_receh' },
+      paket: { judul: { id: 'Tantangan Hemat 30 Hari', en: '30-Day Savings Challenge' }, subjudul: { id: 'Bertahan sampai gajian, bareng Dodo dan Pak RT', en: 'Survive till payday with Dodo and Pak RT' }, lini: 'dewasa', usia: '', bingkai: 'biasa', kataKunci: 'HEMAT', tokohCover: 'dodo_receh', palet: { id: 'mint' } },
       halaman: [
         { mesin: 'pelacak', opsi: { varian: 'hemat', hari: 30, pola: 'acak' } },
         { mesin: 'pelacak', opsi: { varian: 'hemat', hari: 30, pola: 'naik', kelipatan: 1 } },
@@ -64,7 +64,7 @@ window.KTT = window.KTT || {};
     },
     discover_id: {
       nama: 'Discover Indonesia with Pipit (English)',
-      paket: { judul: { id: 'Jelajah Indonesia Bersama Pipit', en: 'Discover Indonesia with Pipit' }, subjudul: { id: 'Satwa, budaya, makanan, dan tempat terkenal', en: 'Animals, culture, food and famous places of Indonesia' }, lini: 'anak', bahasa: 'en', kertas: 'letter', usia: '5–10', bingkai: 'misi', kataKunci: 'INDONESIA', tokohCover: 'pipit_melambai' },
+      paket: { judul: { id: 'Jelajah Indonesia Bersama Pipit', en: 'Discover Indonesia with Pipit' }, subjudul: { id: 'Satwa, budaya, makanan, dan tempat terkenal', en: 'Animals, culture, food and famous places of Indonesia' }, lini: 'anak', bahasa: 'en', kertas: 'letter', usia: '5–10', bingkai: 'misi', kataKunci: 'INDONESIA', tokohCover: 'pipit_melambai', palet: { id: 'persik' } },
       halaman: [
         { mesin: 'carikata', opsi: { tema: 'satwa_id', tingkat: 'mudah' } },
         { mesin: 'labirin', opsi: { tingkat: 'mudah', bentuk: 'kotak', cerita: 2 } },
@@ -107,7 +107,7 @@ window.KTT = window.KTT || {};
     for (let i = 0; i < berkunci.length; i += 2) halKunci.push({ jenis: 'kunci', daftar: berkunci.slice(i, i + 2) });
     const sertifikat = isi.filter(x => x.hal.mesin === 'sertifikat');
     const biasa = isi.filter(x => x.hal.mesin !== 'sertifikat');
-    const semua = [{ jenis: 'cover' }, { jenis: 'petunjuk' }, ...biasa, ...sertifikat, ...halKunci];
+    const semua = [{ jenis: 'cover' }, { jenis: 'petunjuk' }, ...biasa, ...sertifikat, ...halKunci, { jenis: 'lisensi' }];
     // area isi untuk kunci (sama dengan bingkai kepala)
     const K = L.ukuranKertas(paket);
     halKunci.forEach(hk => hk.daftar.forEach(d => {
@@ -131,20 +131,29 @@ window.KTT = window.KTT || {};
     if (x.jenis === 'cover') L.gambarCover(ctx, paket, ringkas);
     else if (x.jenis === 'petunjuk') L.gambarPetunjuk(ctx, paket, ringkas, i + 1, total);
     else if (x.jenis === 'kunci') L.gambarKunci(ctx, paket, x.daftar, i + 1, total);
+    else if (x.jenis === 'lisensi') L.gambarLisensi(ctx, paket, i + 1, total);
     else L.gambarHalamanIsi(ctx, paket, x.hal, x.siap, i + 1, total, x.nomorMisi, opsi);
   };
 
   L.renderHalaman = function (paket, semua, i, pxPerMm, ringkas, opsi) {
     const K = L.ukuranKertas(paket);
+    const palet = L.terapkanPalet(paket);
     const { c, ctx } = L.siapkanKanvas(K, pxPerMm);
     L.gambarSatu(ctx, paket, semua, i, ringkas || L.ringkasan(paket, semua), opsi);
+    L.teksMikro(ctx, K);
+    if (palet.abu) {
+      const g = document.createElement('canvas'); g.width = c.width; g.height = c.height;
+      const gc = g.getContext('2d'); gc.filter = 'grayscale(1) contrast(1.05)'; gc.drawImage(c, 0, 0);
+      return g;
+    }
     return c;
   };
 
   /* ---------- PDF ---------- */
   const jeda = () => new Promise(r => setTimeout(r, 0));
   L.buatPdf = async function (paket, opsi, progres) {
-    const o = Object.assign({ dpi: 180, sampel: false }, opsi || {});
+    const o = Object.assign({ dpi: 180, sampel: false, lisensiUntuk: '' }, opsi || {});
+    L.lisensiUntuk = (o.lisensiUntuk || '').trim();
     const K = L.ukuranKertas(paket);
     const semua = L.susun(paket), ringkas = L.ringkasan(paket, semua);
     let indeks = semua.map((_, i) => i);
@@ -166,11 +175,15 @@ window.KTT = window.KTT || {};
     if (o.sampel) {
       pdf.addPage([K.w, K.h], 'portrait');
       const { c, ctx } = L.siapkanKanvas(K, pxPerMm);
-      halamanAjakan(ctx, paket, K, ringkas);
+      halamanAjakan(ctx, paket, K, ringkas); L.teksMikro(ctx, K);
       pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, K.w, K.h, undefined, 'FAST');
       progres && progres(1);
     }
-    pdf.setProperties({ title: L.datar(L.tb(paket.judul, paket.bahasa === 'dwi' ? 'id' : paket.bahasa), ''), author: 'little finds by Lia', creator: 'Kos Tanggal Tua Studio' });
+    const mk = KTT.merek;
+    pdf.setProperties({ title: L.datar(L.tb(paket.judul, paket.bahasa === 'dwi' ? 'id' : paket.bahasa), ''), author: mk.kreator,
+      subject: `© ${new Date().getFullYear()} ${mk.kreator} · ${mk.toko} · ${mk.akun}${L.lisensiUntuk ? ' · Lisensi: ' + L.lisensiUntuk : ''}`,
+      keywords: `${mk.toko}, ${mk.akun}, Kos Tanggal Tua, ${mk.kreator}`, creator: `${mk.toko} (Kos Tanggal Tua Studio)` });
+    L.lisensiUntuk = '';
     return pdf.output('blob');
   };
 
@@ -187,7 +200,7 @@ window.KTT = window.KTT || {};
     L.tulis(ctx, L.tb({ id: 'Suka sampelnya?', en: 'Enjoyed the sample?' }, bhs), W / 2, 40, { ukuran: 12, jenis: 'judul', rata: 'center', lebar: W - 30, ukuranEn: 7 });
     L.tulis(ctx, L.tb({ id: `Versi lengkapnya berisi ${ringkas.jumlah} lembar, termasuk kunci jawaban dan sertifikat.`, en: `The full pack has ${ringkas.jumlah} pages, including the answer key and a certificate.` }, bhs), W / 2, 70, { ukuran: 6, rata: 'center', lebar: W - 50, ukuranEn: 5 });
     const kk = paket.kataKunci || 'MISI';
-    L.tulis(ctx, L.tb({ id: `Komen ${kk} di Instagram @littlefindsbylia, tautannya dikirim lewat DM.`, en: `Comment ${kk} on Instagram @littlefindsbylia and we'll DM you the link.` }, bhs), W / 2, 95, { ukuran: 6, rata: 'center', lebar: W - 50, ukuranEn: 5 });
+    L.tulis(ctx, L.tb({ id: `Komen ${kk} di Instagram ${KTT.merek.akun}, tautannya dikirim lewat DM.`, en: `Comment ${kk} on Instagram ${KTT.merek.akun} and we'll DM you the link.` }, bhs), W / 2, 95, { ukuran: 6, rata: 'center', lebar: W - 50, ukuranEn: 5 });
     L.gambarPustaka(ctx, 'pakrt_menghakimi', W / 2 - 40, 130, 80, 90);
     L.stempel(ctx, W - 50, 220, 20, bhs);
   }
@@ -205,6 +218,7 @@ window.KTT = window.KTT || {};
   }
 
   L.bahanPromosi = async function (paket, progres) {
+    L.terapkanPalet(paket);
     const semua = L.susun(paket), ringkas = L.ringkasan(paket, semua), bhs = paket.bahasa;
     const pxPerMm = 4.2;
     const halCover = L.renderHalaman(paket, semua, 0, pxPerMm, ringkas);
@@ -221,7 +235,9 @@ window.KTT = window.KTT || {};
       if (halIsi[1]) tempelHalaman(ctx, halIsi[1], 700, 760, 520, 0.1);
       if (halIsi[0]) tempelHalaman(ctx, halIsi[0], 380, 760, 520, -0.09);
       tempelHalaman(ctx, halCover, 540, 720, 600, 0);
-      pita(ctx, `${ringkas.jumlah} ${L.datar(L.t('lembar', bhs === 'dwi' ? 'id' : bhs), '')} · PDF`, 540, 1250);
+      pita(ctx, `${ringkas.jumlah} ${L.datar(L.t('lembar', bhs === 'dwi' ? 'id' : bhs), '')} · PDF`, 540, 1240);
+      ctx.font = `30px ${L.font.isi}`; ctx.fillStyle = L.warna.tinta; ctx.textAlign = 'center';
+      ctx.fillText(`${KTT.merek.toko} · ${KTT.kredit(false)} · ${KTT.merek.akun}`, 540, 1318);
       berkas['cover_4x5.png'] = c;
     }
     // thumbnail 1:1
@@ -235,7 +251,7 @@ window.KTT = window.KTT || {};
     // 3 slide pratinjau 4:5
     halIsi.forEach((h, i) => {
       const { c, ctx } = kanvasPx(1080, 1350);
-      ctx.fillStyle = ['#FFF1B8', '#E3F2DA', '#FBE3E4'][i % 3]; ctx.fillRect(0, 0, 1080, 1350);
+      ctx.fillStyle = [L.warna.sorot1, L.warna.sorot2, L.warna.sorot3][i % 3]; ctx.fillRect(0, 0, 1080, 1350);
       ctx.font = `64px ${L.font.judul}`; ctx.textAlign = 'center'; ctx.fillStyle = L.warna.tinta;
       ctx.fillText(bhs === 'en' ? `Inside the pack (${i + 1}/3)` : `Intip isinya (${i + 1}/3)`, 540, 110);
       tempelHalaman(ctx, h, 540, 730, 820, 0);
@@ -271,8 +287,8 @@ window.KTT = window.KTT || {};
   function deskripsi(paket, ringkas, judul) {
     const en = paket.bahasa === 'en';
     const kertas = L.kertas[paket.kertas].nama;
-    if (en) return `${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'en'), '')}\n\nWhat's inside (${ringkas.jumlah} printable pages):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nAges: ${paket.usia || 'all ages'}\nFormat: PDF, ${kertas}, print at home as many times as you like.\nStarring Pipit, Dodo and Pak RT from the Kos Tanggal Tua comic by little finds by Lia.\n\nFor personal and family use only.\n`;
-    return `${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'id'), '')}\n\nIsi paket (${ringkas.jumlah} lembar siap cetak):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nUsia: ${paket.usia || 'semua umur'}\nFormat: PDF ${kertas}, bisa dicetak berulang kali di rumah.\nBersama Pipit, Dodo, dan Pak RT dari komik Kos Tanggal Tua.\n\nKomen ${paket.kataKunci || 'MISI'} di @littlefindsbylia untuk tautannya.\nUntuk pemakaian pribadi dan keluarga.\n`;
+    if (en) return `${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'en'), '')}\n\nWhat's inside (${ringkas.jumlah} printable pages):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nAges: ${paket.usia || 'all ages'}\nFormat: PDF, ${kertas}, print at home as many times as you like.\nStarring Pipit, Dodo and Pak RT from the Kos Tanggal Tua comic by ${KTT.merek.toko} (${KTT.kredit(false)}).\n\nFor personal and family use only.\n`;
+    return `${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'id'), '')}\n\nIsi paket (${ringkas.jumlah} lembar siap cetak):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nUsia: ${paket.usia || 'semua umur'}\nFormat: PDF ${kertas}, bisa dicetak berulang kali di rumah.\nBersama Pipit, Dodo, dan Pak RT dari komik Kos Tanggal Tua oleh ${KTT.merek.toko} (${KTT.kredit(false)}).\n\nKomen ${paket.kataKunci || 'MISI'} di ${KTT.merek.akun} untuk tautannya.\nUntuk pemakaian pribadi dan keluarga.\n`;
   }
 
   /* ---------- video tantangan 9:16 (memakai mesin ekspor Reel) ---------- */
@@ -307,7 +323,8 @@ window.KTT = window.KTT || {};
           ctx.font = `52px ${L.font.isi}`;
           ctx.fillText(bhs === 'en' ? 'Comment' : 'Komen', R.W / 2, 760);
           ctx.font = `120px ${L.font.judul}`; ctx.fillStyle = L.warna.aksen; ctx.fillText(paket.kataKunci || 'MISI', R.W / 2, 900);
-          ctx.font = `44px ${L.font.isi}`; ctx.fillStyle = L.warna.tinta; ctx.fillText('@littlefindsbylia', R.W / 2, 1100);
+          ctx.font = `44px ${L.font.isi}`; ctx.fillStyle = L.warna.tinta; ctx.fillText(KTT.merek.akun, R.W / 2, 1100);
+          ctx.font = `36px ${L.font.isi}`; ctx.fillStyle = L.warna.aksen; ctx.fillText(`${KTT.merek.toko} · ${KTT.kredit(false)}`, R.W / 2, 1170);
         }
         ctx.restore();
       }

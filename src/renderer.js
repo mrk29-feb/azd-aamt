@@ -293,15 +293,29 @@ KTT.renderCta = function (ctx, slide, skrip, pakaiGeser, elemen, geser) {
   ctx.lineWidth = 6; ctx.strokeStyle = G.garis; ctx.stroke();
   ctx.fillStyle = '#FFFFFF'; ctx.fillText(kk, W / 2, ky + tinggiKotak / 2 + 4);
 
-  const yTtd = Math.max(H - 260, ky + tinggiKotak + 70);
+  const yTtd = Math.max(H - 275, ky + tinggiKotak + 60);
   ctx.fillStyle = G.tinta;
   ctx.font = `56px ${G.fontBalon}`;
   ctx.fillText(G.tandaTangan, W / 2, yTtd);
-  ctx.font = `36px ${G.fontBalon}`;
-  ctx.fillText(G.tandaAkun, W / 2, yTtd + 60);
+  // kredit pencipta (bentuk singkat untuk konten publik) diapit dua kilau kecil
+  const kredit = KTT.kredit ? KTT.kredit(false) : '';
+  if (kredit) {
+    ctx.font = `30px ${G.fontBalon}`; ctx.fillStyle = G.aksen;
+    ctx.fillText(kredit, W / 2, yTtd + 50);
+    const lw = ctx.measureText(kredit).width / 2 + 26;
+    [-1, 1].forEach(a => kilauKecil(ctx, W / 2 + a * lw, yTtd + 50, 11, G));
+  }
+  ctx.font = `36px ${G.fontBalon}`; ctx.fillStyle = G.tinta;
+  ctx.fillText(G.tandaAkun, W / 2, yTtd + 98);
   if (idProduk) {
     ctx.font = `28px ${G.fontBalon}`;
     ctx.fillStyle = 'rgba(46,31,40,0.7)';
-    ctx.fillText('link affiliate', W / 2, yTtd + 118);
+    ctx.fillText('link affiliate', W / 2, yTtd + 150);
   }
 };
+
+function kilauKecil(ctx, x, y, r, G) {
+  ctx.save(); ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const t = Math.PI * i / 4 - Math.PI / 2, rr = i % 2 ? r * 0.35 : r; const px = x + Math.cos(t) * rr, py = y + Math.sin(t) * rr; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath(); ctx.fillStyle = G.kuning || '#FFE066'; ctx.strokeStyle = G.garis; ctx.lineWidth = 2.5; ctx.fill(); ctx.stroke(); ctx.restore();
+}

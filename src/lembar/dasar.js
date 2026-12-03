@@ -42,7 +42,6 @@ L.font = { judul: '"Lilita One", sans-serif', isi: '"Patrick Hand", sans-serif' 
 L.teks = {
   lini_anak: { id: 'Lembar Main Pipit', en: 'Pipit & Friends Activity Sheets' },
   lini_dewasa: { id: 'Survive Tanggal Tua', en: 'Broke Till Payday' },
-  toko: { id: 'little finds by Lia', en: 'little finds by Lia' },
   nama: { id: 'Nama', en: 'Name' },
   tanggal: { id: 'Tanggal', en: 'Date' },
   halaman: { id: 'Halaman', en: 'Page' },
@@ -192,3 +191,69 @@ L.kilau = function (ctx, x, y, r) {
   for (let i = 0; i < 8; i++) { const t = Math.PI * i / 4 - Math.PI / 2, rr = i % 2 ? r * 0.35 : r; i ? ctx.lineTo(x + Math.cos(t) * rr, y + Math.sin(t) * rr) : ctx.moveTo(x + Math.cos(t) * rr, y + Math.sin(t) * rr); }
   ctx.closePath(); ctx.fillStyle = L.warna.kuning; ctx.strokeStyle = L.warna.garis; ctx.lineWidth = 0.4; ctx.fill(); ctx.stroke(); ctx.restore();
 };
+
+/* ---------- palet warna ---------- */
+(function () {
+  const L = KTT.L;
+  L.warnaAsal = Object.assign({}, L.warna, { sorot1: '#FFF1B8', sorot2: '#E3F2DA', sorot3: '#FBE3E4', muda: '#FBF7F1' });
+  L.paletSiap = {
+    krem: { nama: 'Krem Klasik', latar: '#FFF4E2', aksen: '#489496', kuning: '#FFE066', sorot1: '#FFF1B8', sorot2: '#E3F2DA', sorot3: '#FBE3E4', muda: '#FBF7F1' },
+    mint: { nama: 'Mint Segar', latar: '#E9F7F0', aksen: '#2F8A6E', kuning: '#FFD86B', sorot1: '#FFF0B3', sorot2: '#D4F0E3', sorot3: '#FDE2D6', muda: '#F4FBF7' },
+    langit: { nama: 'Langit Biru', latar: '#E8F3FC', aksen: '#2F6FB0', kuning: '#FFD45C', sorot1: '#FFF1B8', sorot2: '#D6E9FA', sorot3: '#E7E1FA', muda: '#F4F9FE' },
+    persik: { nama: 'Persik', latar: '#FFEDE3', aksen: '#C0583A', kuning: '#FFD166', sorot1: '#FFE9B0', sorot2: '#FFDCCB', sorot3: '#E6F1D8', muda: '#FFF7F2' },
+    lavender: { nama: 'Lavender', latar: '#F1ECFB', aksen: '#6E55B0', kuning: '#FFD86B', sorot1: '#FFF1B8', sorot2: '#E4DCF7', sorot3: '#DDF0EA', muda: '#F8F5FD' },
+    ramadan: { nama: 'Hijau Ramadan', latar: '#EAF4EC', aksen: '#1F7A54', kuning: '#F2C94C', sorot1: '#FBEFC2', sorot2: '#D7EEDD', sorot3: '#F3E3C6', muda: '#F5FAF6' },
+    merahputih: { nama: 'Merah Putih (17-an)', latar: '#FFF1F1', aksen: '#C8323A', kuning: '#FFD45C', sorot1: '#FFE9A8', sorot2: '#FFDADA', sorot3: '#EDEDED', muda: '#FFF8F8' },
+    hariibu: { nama: 'Merah Muda Hari Ibu', latar: '#FFEAF1', aksen: '#B83D72', kuning: '#FFD166', sorot1: '#FFF0B8', sorot2: '#FFD9E6', sorot3: '#E8E0FA', muda: '#FFF6F9' },
+    hemat: { nama: 'Hemat tinta (hitam-putih)', latar: '#FFFFFF', aksen: '#4A4A4A', kuning: '#FFFFFF', sorot1: '#F2F2F2', sorot2: '#F6F6F6', sorot3: '#EDEDED', muda: '#FAFAFA', abu: true }
+  };
+
+  const keHsl = hex => {
+    const n = parseInt(hex.replace('#', ''), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+    if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+    return [h, s * 100, l * 100];
+  };
+  const keHex = (h, s, l) => {
+    h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+    const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+    const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+    return '#' + [f(0), f(8), f(4)].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+  };
+  const luminan = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
+  const kontras = (a, b) => { const x = luminan(a), y = luminan(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+
+  // satu warna utama -> palet serasi; aksen dijaga cukup kontras dengan teks putih
+  L.paletDariWarna = function (hex) {
+    const [h, s0] = keHsl(hex), s = Math.max(35, Math.min(70, s0));
+    let aksenL = 42, aksen = keHex(h, s, aksenL);
+    while (kontras(aksen, '#FFFFFF') < 4.5 && aksenL > 18) { aksenL -= 3; aksen = keHex(h, s, aksenL); }
+    const h2 = h + 35, h3 = h - 40;
+    return { nama: 'Warna bebas', latar: keHex(h, Math.min(s, 60), 94), aksen, kuning: keHex(45, 95, 68), sorot1: keHex(h2, 85, 88), sorot2: keHex(h, 55, 90), sorot3: keHex(h3, 55, 91), muda: keHex(h, 40, 97) };
+  };
+
+  L.ambilPalet = function (paket) {
+    const p = paket.palet || { id: 'krem' };
+    if (p.id === 'bebas') return L.paletDariWarna(p.warna || '#489496');
+    return L.paletSiap[p.id] || L.paletSiap.krem;
+  };
+  L.terapkanPalet = function (paket) {
+    const p = L.ambilPalet(paket);
+    Object.assign(L.warna, L.warnaAsal, { krem: p.latar, aksen: p.aksen, kuning: p.kuning, sorot1: p.sorot1, sorot2: p.sorot2, sorot3: p.sorot3, muda: p.muda });
+    return p;
+  };
+
+  /* ---------- pelindung: teks mikro samar di seluruh halaman ---------- */
+  L.teksMikro = function (ctx, K) {
+    if (!KTT.merek || !KTT.merek.teksMikro) return;
+    const t = `${KTT.merek.toko} · ${KTT.merek.akun} · ${KTT.kredit(true)} · `;
+    ctx.save();
+    ctx.globalAlpha = 0.055; ctx.fillStyle = '#3A222E';
+    ctx.font = L.fontPx(1.5, 'isi'); ctx.textBaseline = 'top';
+    ctx.translate(K.w / 2, K.h / 2); ctx.rotate(-0.35); ctx.translate(-K.w, -K.h);
+    const baris = t.repeat(Math.ceil((K.w * 2.2) / Math.max(1, ctx.measureText(t).width)) + 1);
+    for (let y = 0, i = 0; y < K.h * 2; y += 6, i++) ctx.fillText(baris, -((i * 17) % 60), y);
+    ctx.restore();
+  };
+})();

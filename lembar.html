@@ -96,12 +96,28 @@
         <label>Kata kunci promosi<input id="kataKunci" placeholder="MISI"></label>
         <label>Tokoh cover<select id="tokohCover"></select></label>
         <label>Seed<span style="display:flex;gap:6px"><input id="seed" type="number"><button id="btnAcak" type="button" title="Acak semua teka-teki">Acak</button></span></label>
+        <label>Palet warna<select id="palet"></select></label>
+        <label>Warna utama (untuk warna bebas)<input id="warnaBebas" type="color" value="#489496"></label>
+        <div class="penuh" id="contohPalet" style="display:flex;gap:6px;grid-column:1/-1"></div>
+        <label class="penuh">Lisensi untuk pembeli (opsional, tercetak di kaki halaman dan halaman lisensi)<input id="lisensi" placeholder="Nama pembeli atau nomor pesanan"></label>
+        <label class="penuh" style="flex-direction:row;align-items:center;gap:6px"><input id="cekHemat" type="checkbox" style="width:auto"> Saat unduh PDF, buat juga versi hemat tinta (hitam-putih)</label>
       </div>
     </section>
     <section class="kartu">
       <h2>Halaman <span class="ringkas" id="jumlahHal"></span></h2>
       <ul class="daftar-hal" id="daftarHal"></ul>
       <div class="tambah"><select id="pilihMesin"></select><button id="btnTambah">Tambah</button></div>
+    </section>
+    <section class="kartu">
+      <h2>Merek & kredit</h2>
+      <div class="isian">
+        <label>Nama toko<input id="mToko"></label>
+        <label>Akun<input id="mAkun"></label>
+        <label>Kredit lengkap (cover, sertifikat, lisensi)<input id="mKreator"></label>
+        <label>Kredit singkat (komik, Reel, promosi)<input id="mSingkat"></label>
+        <label class="penuh" style="flex-direction:row;align-items:center;gap:6px"><input id="mMikro" type="checkbox" style="width:auto"> Teks mikro pelindung di latar halaman PDF</label>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button id="btnSimpanMerek">Simpan merek</button><button id="btnBawaanMerek">Kembalikan bawaan</button><span class="ringkas" id="infoMerek"></span></div>
     </section>
     <section class="kartu">
       <h2>Pustaka ilustrasi <span class="ringkas" id="infoPustaka"></span></h2>
@@ -158,6 +174,7 @@
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="vendor/mp4-muxer.js"></script>
 <script src="data/gaya.js"></script>
+<script src="data/merek.js"></script>
 <script src="data/pustaka_lembar.js"></script>
 <script src="src/produk.js"></script>
 <script src="src/ekspor.js"></script>
