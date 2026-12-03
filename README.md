@@ -59,4 +59,6 @@ Pembuat worksheet dan planner bermerek tanpa AI. Satu klik menghasilkan PDF siap
 4. **Ekspor.** *Unduh PDF* (produk lengkap dengan kunci jawaban dan sertifikat), *Unduh sampel* (cover + 3 lembar + ajakan), *Bahan promosi* (cover 4:5, thumbnail 1:1, 3 pratinjau, gambar tantangan, deskripsi, video tantangan 9:16).
 5. **Simpan resep** menyimpan paket sebagai `.lembar.json` agar bisa dicetak ulang persis atau dibuat edisi baru.
 
-Mesin saat ini: Labirin, Cari Kata, Berhitung, Menebalkan, Pelacak (tabel bintang, jadwal, kebiasaan, Tantangan Hemat, anggaran), Bingo, Sertifikat.
+Mesin saat ini (12): Labirin, Cari Kata, TTS bergambar, Sudoku bergambar, Sandi Rahasia, Berhitung, Menebalkan, Mengenal uang, Membaca jam, Pelacak (tabel bintang, jadwal, kebiasaan, Tantangan Hemat, anggaran), Bingo, Sertifikat.
+
+Resep: Misi Libur Pipit, 20 Labirin, 15 Cari Kata, Siap Masuk SD, Kumpulan Teka-teki Pak RT, Tantangan Hemat 30 Hari, Discover Indonesia with Pipit.
