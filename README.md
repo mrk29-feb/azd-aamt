@@ -7,6 +7,7 @@ Alur singkatnya: skill Gemini **penulis-kos-tanggal-tua** menulis skrip KOMIK v1
 ## Status
 
 - **Fase 1, tahap 1: Mode Adegan Penuh.** Sudah bisa dipakai.
+- **Fitur produk (opsional).** Aktif hanya bila skrip memuat `PRODUK_AKTIF`/`PRODUK:`. Post tanpa produk tidak berubah.
 - Mode modular (aset karakter + latar dari Pabrik Aset) menyusul. Untuk sementara slide modular tampil sebagai placeholder.
 
 ## Cara pakai
@@ -18,8 +19,13 @@ Alur singkatnya: skill Gemini **penulis-kos-tanggal-tua** menulis skrip KOMIK v1
    - pilih pembicara, mode *Tandai wajah*, lalu tarik kotak di wajahnya;
    - mode *Klik mulut*, lalu klik mulutnya (ekor balon menunjuk ke sana);
    - bila posisi teks kurang pas, mode *Geser teks* untuk menggesernya.
-5. **Ekspor.** *Ekspor ZIP* menghasilkan `01.png … NN.png` + `caption.txt`. Di HP yang mendukung, tombol *Bagikan* langsung membuka menu share.
-6. **Simpan.** Pekerjaan tersimpan otomatis di browser. *Simpan proyek* mengunduh file `.komik.json` sebagai cadangan, dan *Buka proyek* memuatnya kembali.
+5. **Produk (bila ada).** Buka panel **Produk**, lalu klik kotak foto, seret file, atau tekan Ctrl+V untuk menempel screenshot. Tarik kotak di sekitar produk, biarkan *Hapus latar putih* aktif, lalu **Simpan**. Isi nama singkat dan tautan affiliate. Produk tampil sesuai `wadah=`:
+   - `kartu_melayang`: kartu di samping karakter;
+   - `sorotan`: latar diredupkan, produk besar di tengah;
+   - `gelembung_pikir`: produk di awan pikir.
+   Slide CTA otomatis memuat foto produk. Di editor, produk bisa digeser dan diubah ukurannya.
+6. **Ekspor.** *Ekspor ZIP* menghasilkan `01.png … NN.png` + `caption.txt`. Di HP yang mendukung, tombol *Bagikan* langsung membuka menu share. Bila ada tautan produk, ZIP juga berisi `tautan.txt` untuk membalas DM.
+7. **Simpan.** Pekerjaan tersimpan otomatis di browser. *Simpan proyek* mengunduh file `.komik.json` sebagai cadangan, dan *Buka proyek* memuatnya kembali.
 
 ## Aturan seri yang dicek dashboard
 

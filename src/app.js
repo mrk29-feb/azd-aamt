@@ -11,8 +11,9 @@
   /* ---------- skrip & validasi ---------- */
   function prosesSkrip() {
     skrip = KTT.parse(proyek.skrip);
-    masalah = KTT.validasi(skrip);
+    masalah = KTT.validasi(skrip).concat(cekProduk());
     tampilkanValidasi();
+    tampilkanProduk();
     $('infoSkrip').textContent = skrip.slides.length ? `${skrip.slides.length} slide` : '';
     renderGrid();
   }
@@ -51,6 +52,10 @@
     KTT.cacheGambar = {};
     for (const [kode, g] of Object.entries(proyek.gambar)) {
       try { KTT.cacheGambar[kode] = await KTT.muatGambar(g.dataURL); } catch (e) { /* abaikan */ }
+    }
+    KTT.cacheProduk = {};
+    for (const [id, pr] of Object.entries(proyek.produk || {})) {
+      if (pr.hasil) { try { KTT.cacheProduk[id] = await KTT.muatGambar(pr.hasil); } catch (e) { /* abaikan */ } }
     }
   }
 
@@ -111,6 +116,181 @@
     $('infoGambar').textContent = butuh.length ? `${ada}/${butuh.length} terpasang` : '';
   }
 
+  /* ---------- produk (opsional) ---------- */
+  let produkAktif = null;   // ID slot yang menerima tempel/seret berikutnya
+
+  function cekProduk() {
+    const out = [];
+    KTT.produkDipakai(skrip).forEach(id => {
+      const pr = (proyek.produk || {})[id];
+      if (!pr || !pr.hasil) out.push({ tingkat: 'peringatan', no: 0, pesan: `Foto produk "${id}" belum diunggah (panel Produk).` });
+      else if (!pr.tautan) out.push({ tingkat: 'info', no: 0, pesan: `Tautan produk "${id}" belum diisi; tautan.txt tidak ikut di ZIP.` });
+    });
+    return out;
+  }
+
+  function tampilkanProduk() {
+    const wadah = $('daftarProduk');
+    const dipakai = KTT.produkDipakai(skrip);
+    const semua = [...new Set(dipakai.concat(Object.keys(proyek.produk || {})))];
+    wadah.innerHTML = '';
+    if (!semua.length) {
+      wadah.innerHTML = '<div class="ringkas" style="margin-top:8px">Skrip ini tidak memakai produk. Panel ini bisa diabaikan.<br>Slot produk muncul otomatis bila skrip memuat <code>PRODUK_AKTIF</code> atau <code>PRODUK:</code>.</div>';
+      $('infoProduk').textContent = '';
+      return;
+    }
+    if (dipakai.length && !$('panelProduk').open && dipakai.some(id => !(proyek.produk[id] && proyek.produk[id].hasil))) $('panelProduk').open = true;
+    const lengkap = dipakai.filter(id => proyek.produk[id] && proyek.produk[id].hasil).length;
+    $('infoProduk').textContent = dipakai.length ? `${lengkap}/${dipakai.length} foto` : '';
+    semua.forEach(id => {
+      const pr = proyek.produk[id] || {};
+      const div = document.createElement('div');
+      div.className = 'item-produk';
+      div.innerHTML = `
+        <div class="foto-produk${produkAktif === id ? ' aktif' : ''}" tabindex="0" title="Klik untuk memilih, seret file ke sini, atau klik lalu Ctrl+V">
+          ${pr.hasil ? `<img src="${pr.hasil}" alt="">` : 'Klik, seret,<br>atau Ctrl+V<br>foto produk'}
+        </div>
+        <div>
+          <b>${escapeHtml(id)}</b> ${dipakai.includes(id) ? '<span class="chip">dipakai skrip</span>' : '<span class="chip kurang">tidak dipakai skrip</span>'}
+          <input type="text" class="nama" placeholder="Nama singkat, mis. Botol lipat 600 ml" value="${escapeHtml(pr.nama || '')}">
+          <input type="text" class="tautan" placeholder="Tautan affiliate (untuk dibalas lewat DM)" value="${escapeHtml(pr.tautan || '')}">
+          <div class="baris-tombol">
+            ${pr.asli ? '<button class="potong">Potong &amp; latar</button>' : ''}
+            <button class="pilih">${pr.asli ? 'Ganti foto' : 'Pilih foto'}</button>
+            ${(pr.asli || pr.nama || pr.tautan) ? '<button class="hapus" title="Hapus produk ini">Hapus</button>' : ''}
+          </div>
+        </div>`;
+      const kotak = div.querySelector('.foto-produk');
+      const pilihFile = () => { produkAktif = id; $('inProduk').click(); };
+      kotak.onclick = pilihFile;
+      kotak.onfocus = () => { produkAktif = id; document.querySelectorAll('.foto-produk').forEach(k => k.classList.toggle('aktif', k === kotak)); };
+      kotak.addEventListener('paste', e => { const f = fileDariClipboard(e); if (f) { e.preventDefault(); e.stopPropagation(); fotoProduk(id, f); } });
+      ['dragenter', 'dragover'].forEach(ev => kotak.addEventListener(ev, e => { e.preventDefault(); kotak.classList.add('aktif'); }));
+      kotak.addEventListener('dragleave', () => kotak.classList.remove('aktif'));
+      kotak.addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/')); if (f) fotoProduk(id, f); });
+      div.querySelector('.pilih').onclick = pilihFile;
+      const tPotong = div.querySelector('.potong'); if (tPotong) tPotong.onclick = () => bukaPotong(id);
+      const tHapus = div.querySelector('.hapus');
+      if (tHapus) tHapus.onclick = () => {
+        if (!confirm(`Hapus foto, nama, dan tautan produk "${id}"?`)) return;
+        delete proyek.produk[id]; delete KTT.cacheProduk[id];
+        simpan(); prosesSkrip();
+      };
+      const ubah = (kelas, kunci) => div.querySelector(kelas).addEventListener('change', e => {
+        (proyek.produk[id] = proyek.produk[id] || {})[kunci] = e.target.value.trim();
+        simpan(); masalah = KTT.validasi(skrip).concat(cekProduk()); tampilkanValidasi();
+      });
+      ubah('.nama', 'nama'); ubah('.tautan', 'tautan');
+      wadah.appendChild(div);
+    });
+  }
+
+  function fileDariClipboard(e) {
+    const item = [...((e.clipboardData && e.clipboardData.items) || [])].find(i => i.type.startsWith('image/'));
+    return item ? item.getAsFile() : null;
+  }
+
+  async function fotoProduk(id, file) {
+    try {
+      // simpan versi asli yang sudah diperkecil agar proyek tidak terlalu besar
+      const img = await KTT.muatGambar(await KTT.bacaFile(file));
+      const s = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const pr = (proyek.produk[id] = proyek.produk[id] || {});
+      pr.asli = c.toDataURL('image/jpeg', 0.92);
+      pr.potong = null;
+      if (pr.hapusPutih === undefined) pr.hapusPutih = true;
+      const asli = await KTT.muatGambar(pr.asli);
+      pr.hasil = KTT.prosesProduk(asli, null, pr.hapusPutih);
+      KTT.cacheProduk[id] = await KTT.muatGambar(pr.hasil);
+      simpan(); prosesSkrip();
+      bukaPotong(id);
+    } catch (e) { alert('Gagal memproses foto produk: ' + e.message); }
+  }
+
+  /* dialog potong */
+  const kp = $('kanvasPotong'), ckp = kp.getContext('2d');
+  let potong = null;   // { id, img, rect }
+  async function bukaPotong(id) {
+    const pr = proyek.produk[id];
+    if (!pr || !pr.asli) return;
+    const img = await KTT.muatGambar(pr.asli);
+    potong = { id, img, rect: pr.potong ? { ...pr.potong } : null };
+    kp.width = img.width; kp.height = img.height;
+    $('cekHapusPutih').checked = pr.hapusPutih !== false;
+    $('judulPotong').textContent = `Potong foto produk "${id}"`;
+    gambarPotong(); pratinjauPotong();
+    if (!$('dlgPotong').open) $('dlgPotong').showModal();
+  }
+  function gambarPotong() {
+    const { img, rect } = potong;
+    ckp.drawImage(img, 0, 0);
+    if (rect) {
+      ckp.save();
+      ckp.fillStyle = 'rgba(20,10,15,0.5)';
+      ckp.beginPath(); ckp.rect(0, 0, kp.width, kp.height); ckp.rect(rect.x, rect.y, rect.w, rect.h); ckp.fill('evenodd');
+      ckp.strokeStyle = '#489496'; ckp.lineWidth = Math.max(3, kp.width / 250); ckp.setLineDash([12, 8]);
+      ckp.strokeRect(rect.x, rect.y, rect.w, rect.h);
+      ckp.restore();
+    }
+  }
+  let timerPratinjau = null;
+  function pratinjauPotong() {
+    clearTimeout(timerPratinjau);
+    timerPratinjau = setTimeout(async () => {
+      const url = KTT.prosesProduk(potong.img, potong.rect, $('cekHapusPutih').checked);
+      const im = await KTT.muatGambar(url);
+      const c = $('pratinjauProduk'), g = c.getContext('2d');
+      g.clearRect(0, 0, c.width, c.height);
+      const s = Math.min(200 / im.width, 200 / im.height);
+      g.drawImage(im, (c.width - im.width * s) / 2, (c.height - im.height * s) / 2, im.width * s, im.height * s);
+      potong.url = url;
+    }, 120);
+  }
+  const titikPotong = e => { const r = kp.getBoundingClientRect(); return { x: (e.clientX - r.left) * kp.width / r.width, y: (e.clientY - r.top) * kp.height / r.height }; };
+  let tarikPotong = null;
+  kp.addEventListener('pointerdown', e => { kp.setPointerCapture(e.pointerId); tarikPotong = titikPotong(e); });
+  kp.addEventListener('pointermove', e => {
+    if (!tarikPotong) return;
+    const p = titikPotong(e), a = tarikPotong;
+    const cl = (v, m) => Math.max(0, Math.min(m, v));
+    const x0 = cl(Math.min(a.x, p.x), kp.width), y0 = cl(Math.min(a.y, p.y), kp.height);
+    const x1 = cl(Math.max(a.x, p.x), kp.width), y1 = cl(Math.max(a.y, p.y), kp.height);
+    potong.rect = { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0) };
+    requestAnimationFrame(gambarPotong);
+  });
+  kp.addEventListener('pointerup', () => {
+    if (!tarikPotong) return;
+    tarikPotong = null;
+    if (potong.rect && (potong.rect.w < 10 || potong.rect.h < 10)) potong.rect = null;
+    gambarPotong(); pratinjauPotong();
+  });
+  $('cekHapusPutih').onchange = () => pratinjauPotong();
+  $('btnSeluruh').onclick = () => { potong.rect = null; gambarPotong(); pratinjauPotong(); };
+  $('btnBatalPotong').onclick = () => $('dlgPotong').close();
+  $('btnSimpanPotong').onclick = async () => {
+    const pr = proyek.produk[potong.id];
+    pr.potong = potong.rect; pr.hapusPutih = $('cekHapusPutih').checked;
+    pr.hasil = KTT.prosesProduk(potong.img, pr.potong, pr.hapusPutih);
+    KTT.cacheProduk[potong.id] = await KTT.muatGambar(pr.hasil);
+    $('dlgPotong').close();
+    simpan(); prosesSkrip();
+  };
+  $('inProduk').onchange = e => { const f = e.target.files[0]; if (f && produkAktif) fotoProduk(produkAktif, f); e.target.value = ''; };
+  // Ctrl+V di mana saja (kecuali saat mengetik) masuk ke slot produk aktif atau slot pertama yang belum ada fotonya
+  document.addEventListener('paste', e => {
+    if (/^(TEXTAREA|INPUT)$/.test(document.activeElement && document.activeElement.tagName)) return;
+    const f = fileDariClipboard(e); if (!f) return;
+    const dipakai = KTT.produkDipakai(skrip);
+    const id = produkAktif || dipakai.find(x => !(proyek.produk[x] && proyek.produk[x].hasil)) || dipakai[0];
+    if (!id) return;
+    e.preventDefault();
+    $('panelProduk').open = true;
+    fotoProduk(id, f);
+  });
+
   /* ---------- pratinjau grid ---------- */
   function statusTanda(sl) {
     if (sl.mode !== 'adegan') return null;
@@ -139,6 +319,8 @@
       const st = statusTanda(sl);
       let chip = '';
       if (st && st.pembicara.length) chip = st.kurang.length ? `<span class="chip kurang">tandai: ${st.kurang.join(', ')}</span>` : '<span class="chip">wajah ditandai</span>';
+      const idsProduk = sl.mode === 'adegan' ? sl.panels.filter(p => p.produk && p.produk.id).map(p => p.produk.id) : [];
+      if (idsProduk.some(id => !KTT.cacheProduk[id])) chip = '<span class="chip kurang">foto produk belum ada</span>';
       if (sl.mode === 'adegan' && !proyek.gambar[sl.gambar]) chip = `<span class="chip kurang">gambar ${sl.gambar} belum ada</span>`;
       const ket = document.createElement('div');
       ket.className = 'ket';
@@ -177,9 +359,23 @@
   function setMode(m) { document.querySelectorAll('input[name=mode]').forEach(r => { r.checked = r.value === m; }); }
   function mode() { return document.querySelector('input[name=mode]:checked').value; }
 
+  function kunciProduk(sl) {
+    if (sl.tipe === 'cta' && sl.mode !== 'adegan') return skrip.header.produk && KTT.cacheProduk[skrip.header.produk] ? 'produk-cta' : null;
+    if (sl.mode === 'adegan' && sl.panels.some(p => p.produk && p.produk.id)) return 'produk-0';
+    return null;
+  }
+
   function renderEditor(sementara) {
     const sl = skrip.slides[slideAktif];
     elemenEditor = KTT.renderSlide(ctxE, { slide: sl, skrip, proyek, overlay: true });
+    const kp0 = kunciProduk(sl);
+    $('alatProduk').hidden = !kp0;
+    if (kp0) {
+      const g = (proyek.geser[sl.n] || {})[kp0] || {};
+      const v = Math.round((g.s || 1) * 100);
+      if (document.activeElement !== $('ukuranProduk')) $('ukuranProduk').value = v;
+      $('nilaiUkuran').textContent = v + '%';
+    }
     if (sementara) {
       ctxE.save(); ctxE.strokeStyle = '#E8455A'; ctxE.lineWidth = 4;
       ctxE.strokeRect(sementara.x, sementara.y, sementara.w, sementara.h); ctxE.restore();
@@ -205,7 +401,7 @@
       const kena = elemenEditor.slice().reverse().find(el => p.x >= el.r.x && p.x <= el.r.x + el.r.w && p.y >= el.r.y && p.y <= el.r.y + el.r.h);
       if (kena) {
         const g = ((proyek.geser[sl.n] = proyek.geser[sl.n] || {})[kena.kunci] = proyek.geser[sl.n][kena.kunci] || { dx: 0, dy: 0 });
-        tarik = { jenis: 'geser', g, awal: p, dx0: g.dx, dy0: g.dy };
+        tarik = { jenis: 'geser', g, awal: p, dx0: g.dx || 0, dy0: g.dy || 0 };
       }
     } else if (m === 'wajah') {
       tarik = { jenis: 'wajah', awal: p };
@@ -258,6 +454,14 @@
   $('btnTutup').onclick = () => { $('editor').close(); };
   $('editor').addEventListener('close', () => { slideAktif = null; renderGrid(); });
   $('pilihAlias').onchange = () => renderEditor();
+  $('ukuranProduk').oninput = e => {
+    const sl = skrip.slides[slideAktif];
+    const k = kunciProduk(sl); if (!k) return;
+    const g = ((proyek.geser[sl.n] = proyek.geser[sl.n] || {})[k] = proyek.geser[sl.n][k] || { dx: 0, dy: 0 });
+    g.s = Number(e.target.value) / 100;
+    requestAnimationFrame(() => renderEditor());
+  };
+  $('ukuranProduk').onchange = () => { simpan(); renderGrid(); };
 
   /* ---------- simpan, buka, ekspor ---------- */
   function simpan() { KTT.simpanOtomatis(proyek); }
@@ -276,7 +480,7 @@
   };
   $('btnBaru').onclick = async () => {
     if (!confirm('Mulai proyek baru? Proyek sekarang akan diganti (simpan dulu bila perlu).')) return;
-    proyek = KTT.proyekBaru(); KTT.cacheGambar = {}; $('skrip').value = '';
+    proyek = KTT.proyekBaru(); KTT.cacheGambar = {}; KTT.cacheProduk = {}; $('skrip').value = '';
     prosesSkrip(); tampilkanGambar(); simpan();
   };
   $('btnSimpan').onclick = () => KTT.unduhProyek(proyek, skrip.header.judul);
@@ -295,6 +499,8 @@
     const kurang = skrip.slides.filter(s => s.mode === 'adegan' && !proyek.gambar[s.gambar]).map(s => s.n);
     if (kurang.length && !confirm(`Slide ${kurang.join(', ')} belum punya gambar. Tetap ekspor?`)) return;
     const belumTanda = skrip.slides.map(sl => ({ n: sl.n, st: statusTanda(sl) })).filter(x => x.st && x.st.kurang.length).map(x => `${x.n} (${x.st.kurang.join(', ')})`);
+    const tanpaFoto = KTT.produkDipakai(skrip).filter(id => !(proyek.produk[id] && proyek.produk[id].hasil));
+    if (tanpaFoto.length && !confirm(`Foto produk ${tanpaFoto.join(', ')} belum diunggah; slide akan memuat kotak kosong. Tetap ekspor?`)) return;
     if (belumTanda.length && !confirm(`Pembicara belum ditandai di slide ${belumTanda.join('; ')}. Ekor balon hanya menebak posisi. Tetap ekspor?`)) return;
     $('btnZip').disabled = true;
     try { await KTT.eksporZip(skrip, proyek, (i, n) => { $('progres').textContent = `Merender slide ${i}/${n}...`; }); }
@@ -319,12 +525,12 @@
   (async function mulai() {
     await Promise.all([document.fonts.load(`44px "Patrick Hand"`), document.fonts.load(`96px "Lilita One"`)]).catch(() => {});
     const tersimpan = await KTT.muatOtomatis();
-    if (tersimpan) { proyek = Object.assign(KTT.proyekBaru(), tersimpan); await muatCacheGambar(); }
+    if (tersimpan) { proyek = Object.assign(KTT.proyekBaru(), tersimpan); proyek.produk = proyek.produk || {}; await muatCacheGambar(); }
     $('skrip').value = proyek.skrip;
     prosesSkrip();
     tampilkanGambar();
   })();
 
   // untuk pengujian otomatis
-  KTT._app = { get proyek() { return proyek; }, get skrip() { return skrip; }, imporFile, bukaEditor, prosesSkrip };
+  KTT._app = { get proyek() { return proyek; }, get skrip() { return skrip; }, imporFile, bukaEditor, prosesSkrip, fotoProduk, get masalah() { return masalah; } };
 })();

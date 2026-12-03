@@ -57,6 +57,25 @@
   .editor-alat select { font:inherit; padding:5px; border-radius:8px; width:100%; }
   .petunjuk { font-size:12.5px; color:var(--abu); line-height:1.45; background:#FFF8EE; border-radius:10px; padding:10px; }
   .progres { font-size:13px; }
+  /* produk */
+  details#panelProduk > summary { cursor:pointer; font-size:15px; font-weight:700; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  details#panelProduk > summary::-webkit-details-marker { display:none; }
+  details#panelProduk > summary::before { content:'\25B8'; margin-right:6px; color:var(--abu); }
+  details#panelProduk[open] > summary::before { content:'\25BE'; }
+  .item-produk { display:grid; grid-template-columns: 96px 1fr; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid var(--batas); font-size:13px; }
+  .foto-produk { width:96px; height:96px; border:2px dashed var(--batas); border-radius:10px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:11px; color:var(--abu); cursor:pointer; overflow:hidden; padding:4px;
+    background: repeating-conic-gradient(#f1ece4 0 25%, #fff 0 50%) 50% / 16px 16px; }
+  .foto-produk:focus, .foto-produk.aktif { outline:none; border-color:var(--aksen); }
+  .foto-produk img { max-width:100%; max-height:100%; }
+  .item-produk input[type=text] { width:100%; font:inherit; padding:5px 7px; border:1.5px solid var(--batas); border-radius:8px; margin-top:4px; }
+  .item-produk .baris-tombol { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+  .item-produk .baris-tombol button { font-size:12.5px; padding:4px 9px; }
+  dialog#dlgPotong { width:min(1000px, 96vw); border:none; border-radius:16px; padding:16px; }
+  dialog#dlgPotong::backdrop { background:#1b111699; }
+  .potong-isi { display:grid; grid-template-columns: 1fr 240px; gap:14px; }
+  @media (max-width: 800px) { .potong-isi { grid-template-columns: 1fr; } }
+  #kanvasPotong { max-width:100%; max-height:70vh; touch-action:none; cursor:crosshair; border-radius:8px; background:#eee; }
+  #pratinjauProduk { width:220px; height:220px; border-radius:10px; border:1.5px solid var(--batas); background: repeating-conic-gradient(#f1ece4 0 25%, #fff 0 50%) 50% / 16px 16px; }
   footer { padding:10px 16px 30px; font-size:12px; color:var(--abu); }
 </style>
 </head>
@@ -89,6 +108,13 @@
       <input type="file" id="inGambar" accept="image/*" multiple hidden>
       <div class="daftar-gambar" id="daftarGambar"></div>
     </section>
+    <section class="kartu">
+      <details id="panelProduk">
+        <summary><span>Produk <span class="ringkas">(opsional)</span></span><span class="ringkas" id="infoProduk"></span></summary>
+        <div id="daftarProduk"></div>
+      </details>
+      <input type="file" id="inProduk" accept="image/*" hidden>
+    </section>
   </div>
   <div>
     <div class="grid-slide" id="gridSlide"></div>
@@ -103,7 +129,7 @@
       <h3 id="judulEditor">Slide</h3>
       <div>
         <div class="ringkas" style="margin-bottom:4px">Mode</div>
-        <label><input type="radio" name="mode" value="geser" checked> Geser teks</label>
+        <label><input type="radio" name="mode" value="geser" checked> Geser teks &amp; produk</label>
         <label><input type="radio" name="mode" value="wajah"> Tandai wajah (tarik kotak)</label>
         <label><input type="radio" name="mode" value="mulut"> Klik mulut</label>
       </div>
@@ -112,8 +138,12 @@
         <select id="pilihAlias"></select>
       </div>
       <div id="statusTanda" class="ringkas"></div>
+      <div id="alatProduk" hidden>
+        <div class="ringkas" style="margin-bottom:4px">Ukuran produk <span id="nilaiUkuran"></span></div>
+        <input type="range" id="ukuranProduk" min="50" max="160" step="5" value="100" style="width:100%">
+      </div>
       <button id="btnHapusTanda">Hapus tanda pembicara ini</button>
-      <button id="btnResetGeser">Kembalikan posisi teks otomatis</button>
+      <button id="btnResetGeser">Kembalikan posisi &amp; ukuran otomatis</button>
       <button id="btnPngSlide">Unduh PNG slide ini</button>
       <div class="petunjuk">
         1. Pilih pembicara, pilih mode <b>Tandai wajah</b>, tarik kotak di wajahnya.<br>
@@ -129,6 +159,24 @@
   </div>
 </dialog>
 
+<dialog id="dlgPotong">
+  <h3 style="margin:0 0 10px" id="judulPotong">Potong foto produk</h3>
+  <div class="potong-isi">
+    <div><canvas id="kanvasPotong"></canvas></div>
+    <div style="display:flex; flex-direction:column; gap:10px; font-size:14px">
+      <div class="petunjuk">Tarik kotak di sekitar produk saja, buang harga, tombol, dan tulisan toko. Tanpa kotak = seluruh gambar dipakai.</div>
+      <label style="display:flex; gap:8px; align-items:center"><input type="checkbox" id="cekHapusPutih" checked> Hapus latar putih</label>
+      <div class="ringkas">Hasil:</div>
+      <canvas id="pratinjauProduk" width="220" height="220"></canvas>
+      <button id="btnSeluruh">Pakai seluruh gambar</button>
+      <div style="display:flex; gap:8px">
+        <button id="btnBatalPotong">Batal</button>
+        <button id="btnSimpanPotong" style="background:var(--kuning);border-color:var(--kuning);font-weight:600">Simpan</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
 <script src="vendor/jszip.min.js"></script>
 <script src="data/katalog_v1.js"></script>
 <script src="data/gaya.js"></script>
@@ -136,6 +184,7 @@
 <script src="src/validator.js"></script>
 <script src="src/balloons.js"></script>
 <script src="src/adegan.js"></script>
+<script src="src/produk.js"></script>
 <script src="src/renderer.js"></script>
 <script src="src/ekspor.js"></script>
 <script src="src/proyek.js"></script>

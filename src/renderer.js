@@ -76,7 +76,7 @@ KTT.renderSlide = function (ctx, opsi) {
 
   // --- slide CTA (template modular) ---
   if (slide.tipe === 'cta' && slide.mode !== 'adegan') {
-    KTT.renderCta(ctx, slide, skrip, pakaiGeser, elemen);
+    KTT.renderCta(ctx, slide, skrip, pakaiGeser, elemen, geser);
     KTT.gambarGrainDanTanda(ctx, true);
     ctx.restore();
     return elemen;
@@ -128,6 +128,18 @@ KTT.renderSlide = function (ctx, opsi) {
     const k = 'narasi-' + iNarasi++;
     elemen.push({ kunci: k, r, gambar: () => KTT.gambarNarasi(ctx, r, uk) });
   }));
+
+  // --- produk (hanya bila skrip memakai baris PRODUK di slide adegan) ---
+  if (slide.mode === 'adegan') {
+    let iProduk = 0;
+    slide.panels.forEach(p => {
+      if (!p.produk || !p.produk.id) return;
+      const el = KTT.siapkanProdukAdegan(ctx, { produk: p.produk, indeks: iProduk++, tanda, terlarang, terpakai, geser, skrip, slide });
+      if (!el) return;
+      terpakai.push(el.r);
+      elemen.push(el);
+    });
+  }
 
   // --- balon ---
   const targetDari = alias => {
@@ -203,8 +215,8 @@ KTT.renderSlide = function (ctx, opsi) {
     elemen.push({ kunci: k, r, gambar: () => KTT.gambarSfx(ctx, r, s.teks) });
   }));
 
-  // urutan gambar: narasi, balon, sfx, judul (judul paling atas)
-  const urutan = k => k.startsWith('narasi') ? 0 : k.startsWith('balon') ? 1 : k.startsWith('sfx') ? 2 : 3;
+  // urutan gambar: produk, narasi, balon, sfx, judul (judul paling atas)
+  const urutan = k => k.startsWith('produk') ? -1 : k.startsWith('narasi') ? 0 : k.startsWith('balon') ? 1 : k.startsWith('sfx') ? 2 : 3;
   elemen.slice().sort((a, b) => urutan(a.kunci) - urutan(b.kunci)).forEach(e => e.gambar());
 
   KTT.gambarGrainDanTanda(ctx);
@@ -231,39 +243,61 @@ KTT.renderSlide = function (ctx, opsi) {
   return elemen;
 };
 
-KTT.renderCta = function (ctx, slide, skrip, pakaiGeser, elemen) {
+KTT.renderCta = function (ctx, slide, skrip, pakaiGeser, elemen, geser) {
   const G = KTT.gaya, W = G.W, H = G.H;
   ctx.fillStyle = G.kertas; ctx.fillRect(0, 0, W, H);
   // bingkai lembut
   ctx.strokeStyle = G.garis; ctx.lineWidth = 8;
   ctx.beginPath(); ctx.roundRect(40, 40, W - 80, H - 80, 40); ctx.stroke();
 
+  // foto produk (hanya bila post punya produk dan fotonya sudah diunggah)
+  const idProduk = skrip.header.produk;
+  const imgProduk = idProduk && KTT.cacheProduk[idProduk];
+  let yTeks = 300, ukuranCta = 78, tinggiBaris = 90;
+  if (imgProduk) {
+    const g = (geser && geser['produk-cta']) || {};
+    const s = g.s || 1;
+    const lw = 560 * s, lh = 420 * s;
+    const k = Math.min(lw / imgProduk.width, lh / imgProduk.height);
+    const w = imgProduk.width * k, h = imgProduk.height * k;
+    let r = { x: (W - w) / 2, y: 110 + (420 - Math.min(h, 420)) / 2, w, h };
+    r = pakaiGeser('produk-cta', r);
+    elemen.push({ kunci: 'produk-cta', r, gambar: () => {} });
+    const st = KTT.stikerProduk(imgProduk, w, h);
+    ctx.drawImage(st.kanvas, r.x - st.m, r.y - st.m);
+    KTT.gambarKilau(ctx, r.x + r.w + 8, r.y + 12, 32);
+    KTT.gambarKilau(ctx, r.x - 10, r.y + r.h * 0.4, 20);
+    yTeks = 580; ukuranCta = 66; tinggiBaris = 76;
+  }
+
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `78px ${G.fontJudul}`;
+  ctx.font = `${ukuranCta}px ${G.fontJudul}`;
   const baris = KTT.bungkusTeks(ctx, slide.cta || 'Komen LINK, nanti dikirim ke DM ya!', 860);
-  let r = { x: 90, y: 300, w: W - 180, h: baris.length * 90 };
+  let r = { x: 90, y: yTeks, w: W - 180, h: baris.length * tinggiBaris };
   r = pakaiGeser('cta', r);
   elemen.push({ kunci: 'cta', r, gambar: () => {} });
   ctx.fillStyle = G.tinta;
-  baris.forEach((b, i) => ctx.fillText(b, W / 2, r.y + 45 + i * 90));
+  baris.forEach((b, i) => ctx.fillText(b, W / 2, r.y + tinggiBaris / 2 + i * tinggiBaris));
 
   const kk = slide.kataKunci || 'LINK';
-  ctx.font = `120px ${G.fontJudul}`;
+  const tinggiKotak = imgProduk ? 150 : 170;
+  ctx.font = `${imgProduk ? 104 : 120}px ${G.fontJudul}`;
   const lk = ctx.measureText(kk).width + 120;
-  const ky = r.y + baris.length * 90 + 80;
+  const ky = r.y + baris.length * tinggiBaris + (imgProduk ? 50 : 80);
   ctx.fillStyle = G.aksen;
-  ctx.beginPath(); ctx.roundRect((W - lk) / 2, ky, lk, 170, 34); ctx.fill();
+  ctx.beginPath(); ctx.roundRect((W - lk) / 2, ky, lk, tinggiKotak, 34); ctx.fill();
   ctx.lineWidth = 6; ctx.strokeStyle = G.garis; ctx.stroke();
-  ctx.fillStyle = '#FFFFFF'; ctx.fillText(kk, W / 2, ky + 90);
+  ctx.fillStyle = '#FFFFFF'; ctx.fillText(kk, W / 2, ky + tinggiKotak / 2 + 4);
 
+  const yTtd = Math.max(H - 260, ky + tinggiKotak + 70);
   ctx.fillStyle = G.tinta;
   ctx.font = `56px ${G.fontBalon}`;
-  ctx.fillText(G.tandaTangan, W / 2, H - 260);
+  ctx.fillText(G.tandaTangan, W / 2, yTtd);
   ctx.font = `36px ${G.fontBalon}`;
-  ctx.fillText(G.tandaAkun, W / 2, H - 200);
-  if (skrip.header.produk) {
+  ctx.fillText(G.tandaAkun, W / 2, yTtd + 60);
+  if (idProduk) {
     ctx.font = `28px ${G.fontBalon}`;
     ctx.fillStyle = 'rgba(46,31,40,0.7)';
-    ctx.fillText('link affiliate', W / 2, H - 140);
+    ctx.fillText('link affiliate', W / 2, yTtd + 118);
   }
 };

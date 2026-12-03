@@ -236,6 +236,15 @@ KTT.gambarBalon = function (ctx, d, r, uk, target, wajah) {
       ctx.fill(); ctx.stroke();
     });
   }
+  // isi gambar (produk di gelembung pikir)
+  if (uk.gambar) {
+    const lw = r.w - uk.padX * 2, lh = r.h - uk.padY * 2;
+    const s = Math.min(lw / uk.gambar.width, lh / uk.gambar.height);
+    const w = uk.gambar.width * s, h = uk.gambar.height * s;
+    ctx.drawImage(uk.gambar, r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h);
+    ctx.restore();
+    return;
+  }
   // teks
   ctx.fillStyle = G.tinta;
   ctx.font = `${uk.ukuran}px ${G.fontBalon}`;

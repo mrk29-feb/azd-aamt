@@ -21,6 +21,18 @@ KTT.teksCaption = function (skrip) {
   return bagian.join('\n\n') + '\n';
 };
 
+// daftar tautan affiliate untuk dibalas lewat DM (tidak tampil di gambar)
+KTT.teksTautan = function (skrip, proyek) {
+  const ids = KTT.produkDipakai ? KTT.produkDipakai(skrip) : [];
+  const kk = (skrip.slides.find(s => s.tipe === 'cta') || {}).kataKunci;
+  const baris = ids.map(id => {
+    const p = (proyek.produk || {})[id] || {};
+    return p.tautan ? `${id}${p.nama ? ' - ' + p.nama : ''}\n${p.tautan}` : null;
+  }).filter(Boolean);
+  if (!baris.length) return '';
+  return (kk ? `Kata kunci komentar: ${kk}\n\n` : '') + baris.join('\n\n') + '\n';
+};
+
 KTT.unduh = function (blob, nama) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -38,6 +50,8 @@ KTT.eksporZip = async function (skrip, proyek, laporProgres) {
     zip.file(String(i + 1).padStart(2, '0') + '.png', blob);
   }
   zip.file('caption.txt', KTT.teksCaption(skrip));
+  const tautan = KTT.teksTautan(skrip, proyek);
+  if (tautan) zip.file('tautan.txt', tautan);
   const isi = await zip.generateAsync({ type: 'blob' });
   KTT.unduh(isi, `${KTT.slug(skrip.header.judul)}_${KTT.tanggal()}.zip`);
 };

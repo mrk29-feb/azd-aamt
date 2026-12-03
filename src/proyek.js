@@ -1,7 +1,7 @@
 /* Proyek: simpan otomatis di browser (IndexedDB), simpan/buka file .komik.json. */
 window.KTT = window.KTT || {};
 
-KTT.proyekBaru = () => ({ versi: 1, skrip: '', gambar: {}, tanda: {}, geser: {} });
+KTT.proyekBaru = () => ({ versi: 1, skrip: '', gambar: {}, tanda: {}, geser: {}, produk: {} });
 
 KTT.db = (function () {
   let janji = null;
