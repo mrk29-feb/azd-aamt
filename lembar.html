@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pabrik Lembar · Kos Tanggal Tua Studio</title>
+<link rel="icon" href="data:,">
+<style>
+  @font-face { font-family: "Patrick Hand"; src: url("fonts/PatrickHand.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne.woff2") format("woff2"); font-display: block; }
+  :root { --garis:#3A222E; --tinta:#2E1F28; --kertas:#FFF8EE; --panel:#FFFFFF; --aksen:#489496; --kuning:#E9A137; --abu:#7A6E73; --batas:#E7DCCB; --merah:#C2412D; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); background:var(--kertas); }
+  header { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 16px; background:var(--garis); color:#fff; }
+  header h1 { font-family:"Lilita One"; font-weight:400; font-size:22px; margin:0 8px 0 0; letter-spacing:.3px; }
+  header h1 span { color:var(--kuning); }
+  header a { color:#F3E6DA; font-size:13px; text-decoration:none; margin-right:6px; }
+  button, .tombol, select, input, textarea { font:inherit; font-size:14px; }
+  button, .tombol { border:1.5px solid var(--garis); background:#fff; color:var(--tinta); border-radius:10px; padding:7px 12px; cursor:pointer; }
+  header button, header .tombol { border-color:#5b3f4c; }
+  header button.utama { background:var(--kuning); border-color:var(--kuning); font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  main { display:grid; grid-template-columns: 400px 1fr; gap:16px; padding:16px; align-items:start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section.kartu { background:var(--panel); border:1.5px solid var(--batas); border-radius:14px; padding:12px 14px; margin-bottom:14px; }
+  h2 { font-size:15px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:center; }
+  .ringkas { font-size:12.5px; color:var(--abu); }
+  .isian { display:grid; grid-template-columns: 1fr 1fr; gap:8px 10px; }
+  .isian label { display:flex; flex-direction:column; gap:3px; font-size:12.5px; color:var(--abu); }
+  .isian label.penuh { grid-column: 1 / -1; }
+  .isian input, .isian select, .isian textarea, .opsi input, .opsi select, .opsi textarea { border:1.5px solid var(--batas); border-radius:8px; padding:6px 8px; color:var(--tinta); background:#FFFDF8; width:100%; }
+  .daftar-hal { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .daftar-hal li { border:1.5px solid var(--batas); border-radius:10px; padding:7px 9px; font-size:13.5px; background:#FFFDF8; }
+  .daftar-hal .baris { display:flex; gap:6px; align-items:center; }
+  .daftar-hal .baris .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .daftar-hal button { padding:2px 7px; font-size:12px; border-radius:7px; }
+  .opsi { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; margin-top:8px; }
+  .opsi label { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--abu); }
+  .opsi label.penuh { grid-column:1 / -1; }
+  .opsi label.centang { flex-direction:row; align-items:center; gap:6px; }
+  .opsi label.centang input { width:auto; }
+  .tambah { display:flex; gap:8px; margin-top:10px; }
+  .tambah select { flex:1; border:1.5px solid var(--batas); border-radius:8px; padding:6px; }
+  .grid-hal { display:grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap:14px; }
+  .kartu-hal { background:#fff; border:1.5px solid var(--batas); border-radius:10px; padding:6px; cursor:pointer; }
+  .kartu-hal canvas { width:100%; height:auto; display:block; border-radius:4px; border:1px solid #eee; }
+  .kartu-hal .lbl { font-size:12px; color:var(--abu); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  dialog { border:none; border-radius:16px; padding:16px; width:min(980px, 96vw); max-height:94vh; }
+  dialog::backdrop { background:#1b111699; }
+  #kanvasBesar { max-width:100%; max-height:78vh; display:block; margin:0 auto; border:1px solid var(--batas); }
+  .baris-alat { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .pustaka-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:10px; max-height:58vh; overflow:auto; padding:2px; }
+  .item-pus { border:1.5px solid var(--batas); border-radius:10px; padding:8px; font-size:12.5px; display:flex; gap:8px; align-items:center; }
+  .item-pus.ada { border-color:#9ccab9; background:#F2FAF6; }
+  .item-pus .gb { width:48px; height:48px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:6px;
+    background: repeating-conic-gradient(#f1ece4 0 25%, #fff 0 50%) 50% / 12px 12px; overflow:hidden; }
+  .item-pus .gb img { max-width:100%; max-height:100%; }
+  .item-pus .tx { flex:1; min-width:0; }
+  .item-pus .tx b { display:block; font-size:12px; word-break:break-all; }
+  .item-pus button { padding:2px 7px; font-size:11.5px; margin-top:3px; }
+  .zona { border:2px dashed var(--batas); border-radius:12px; padding:14px; text-align:center; color:var(--abu); font-size:13px; cursor:pointer; margin-bottom:10px; }
+  .zona.aktif { border-color:var(--aksen); background:#EEF6F6; }
+  .bilah { height:8px; border-radius:4px; background:#eee5d8; overflow:hidden; }
+  .bilah div { height:100%; width:0; background:var(--aksen); }
+  .petunjuk { font-size:13px; color:var(--abu); background:#FFF6E7; border-radius:10px; padding:8px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pabrik <span>Lembar</span></h1>
+  <a href="index.html">← Studio Komik</a>
+  <select id="pilihResep" title="Resep paket siap pakai"></select>
+  <button id="btnResep">Terapkan resep</button>
+  <label class="tombol" title="Buka file .lembar.json">Buka resep<input type="file" id="inResep" accept=".json,application/json" hidden></label>
+  <button id="btnSimpanResep">Simpan resep</button>
+  <span style="flex:1"></span>
+  <span id="status" class="ringkas" style="color:#F3E6DA"></span>
+  <button id="btnPromosi">Bahan promosi</button>
+  <button id="btnSampel">Unduh sampel</button>
+  <button id="btnPdf" class="utama">Unduh PDF</button>
+</header>
+<main>
+  <div>
+    <section class="kartu">
+      <h2>Paket</h2>
+      <div class="isian">
+        <label>Judul (Indonesia)<input id="judulId"></label>
+        <label>Judul (English)<input id="judulEn"></label>
+        <label>Subjudul (Indonesia)<input id="subId"></label>
+        <label>Subjudul (English)<input id="subEn"></label>
+        <label>Lini<select id="lini"><option value="anak">Lembar Main Pipit (anak)</option><option value="dewasa">Survive Tanggal Tua (dewasa)</option></select></label>
+        <label>Bahasa lembar<select id="bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="dwi">Dwibahasa</option></select></label>
+        <label>Kertas<select id="kertas"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+        <label>Usia<input id="usia" placeholder="4–8"></label>
+        <label>Bingkai<select id="bingkai"><option value="misi">Misi bernomor</option><option value="biasa">Biasa</option></select></label>
+        <label>Kata kunci promosi<input id="kataKunci" placeholder="MISI"></label>
+        <label>Tokoh cover<select id="tokohCover"></select></label>
+        <label>Seed<span style="display:flex;gap:6px"><input id="seed" type="number"><button id="btnAcak" type="button" title="Acak semua teka-teki">Acak</button></span></label>
+      </div>
+    </section>
+    <section class="kartu">
+      <h2>Halaman <span class="ringkas" id="jumlahHal"></span></h2>
+      <ul class="daftar-hal" id="daftarHal"></ul>
+      <div class="tambah"><select id="pilihMesin"></select><button id="btnTambah">Tambah</button></div>
+    </section>
+    <section class="kartu">
+      <h2>Pustaka ilustrasi <span class="ringkas" id="infoPustaka"></span></h2>
+      <div class="ringkas" style="margin-bottom:8px">Gambar tokoh dan ikon dipakai ulang di semua lembar. Tanpa gambar, lembar tetap bisa dibuat dengan ruang kosong.</div>
+      <button id="btnPustaka">Kelola pustaka</button>
+    </section>
+  </div>
+  <div>
+    <div class="grid-hal" id="gridHal"></div>
+  </div>
+</main>
+
+<dialog id="dlgBesar">
+  <div class="baris-alat">
+    <button id="btnSebelum">← Sebelumnya</button>
+    <button id="btnBerikut">Berikutnya →</button>
+    <label class="ringkas"><input type="checkbox" id="cekKunci"> Tampilkan jawaban</label>
+    <span style="flex:1"></span>
+    <button id="btnPngHal">Unduh PNG halaman ini</button>
+    <button id="btnTutupBesar">Tutup</button>
+  </div>
+  <canvas id="kanvasBesar"></canvas>
+</dialog>
+
+<dialog id="dlgPustaka">
+  <div class="baris-alat">
+    <h3 style="margin:0">Pustaka ilustrasi</h3>
+    <span class="ringkas" id="infoPustaka2"></span>
+    <span style="flex:1"></span>
+    <button id="btnCadangan">Unduh cadangan</button>
+    <label class="tombol">Pulihkan cadangan<input type="file" id="inCadangan" accept=".zip" hidden></label>
+    <button id="btnTutupPustaka">Tutup</button>
+  </div>
+  <div class="zona" id="zonaPustaka">Seret gambar ke sini atau klik untuk memilih (boleh banyak sekaligus). Nama file harus sama dengan ID, misalnya <b>pipit_melambai.png</b>. Latar putih dihapus dan lembar ikon dipotong otomatis.</div>
+  <input type="file" id="inPustaka" accept="image/*" multiple hidden>
+  <div id="pesanPustaka" class="ringkas" style="margin-bottom:8px"></div>
+  <div class="pustaka-grid" id="gridPustaka"></div>
+</dialog>
+
+<dialog id="dlgPromosi" style="width:min(640px,96vw)">
+  <h3 style="margin:0 0 10px">Bahan promosi</h3>
+  <div class="petunjuk">Satu ZIP berisi cover 4:5, thumbnail 1:1, 3 slide pratinjau, gambar tantangan untuk Threads, dan teks deskripsi produk. Video tantangan 9:16 untuk Reels, Shorts, dan Facebook dibuat terpisah.</div>
+  <div class="bilah" id="bilahPromosi" style="margin:12px 0" hidden><div id="isiBilahPromosi"></div></div>
+  <div id="pesanPromosi" class="ringkas" style="margin:8px 0"></div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap">
+    <button id="btnZipPromosi">Unduh ZIP promosi</button>
+    <button id="btnVideo">Unduh video tantangan</button>
+    <span style="flex:1"></span>
+    <button id="btnTutupPromosi">Tutup</button>
+  </div>
+</dialog>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/mp4-muxer.js"></script>
+<script src="data/gaya.js"></script>
+<script src="data/pustaka_lembar.js"></script>
+<script src="src/produk.js"></script>
+<script src="src/ekspor.js"></script>
+<script src="src/reel.js"></script>
+<script src="src/lembar/dasar.js"></script>
+<script src="data/tema_lembar.js"></script>
+<script src="src/lembar/pustaka.js"></script>
+<script src="src/lembar/halaman.js"></script>
+<script src="src/lembar/mesin_tekateki.js"></script>
+<script src="src/lembar/mesin_edukasi.js"></script>
+<script src="src/lembar/paket.js"></script>
+<script src="src/lembar/app.js"></script>
+</body>
+</html>

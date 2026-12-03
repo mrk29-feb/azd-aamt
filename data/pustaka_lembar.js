@@ -1,0 +1,118 @@
+/* Pustaka ilustrasi Pabrik Lembar: daftar gambar yang dibuat sekali (di luar dashboard), lalu dipakai ulang semua mesin.
+   tokoh = satu karakter berlatar putih; ikon = lembar 4 kolom x 3 baris berisi 12 ikon (dipotong otomatis). */
+window.KTT = window.KTT || {};
+
+KTT.gayaStiker = `STYLE: Flat 2D cartoon sticker for a children's activity sheet, same style as the attached character sheets.
+Thick rounded outlines in dark brown-purple (#3A222E), bold and even. Flat colors with exactly one level of cel shading.
+No gradients, no textures. Eyes are simple vertical ovals with one small highlight; mitten-like hands with four rounded fingers.
+BACKGROUND: pure flat white (#FFFFFF) everywhere around the subject. No floor, no shadow, no scenery, no frame, no border.
+No text, no letters, no numbers, no logos anywhere.`;
+
+KTT.gayaIkon = `STYLE: Flat 2D cartoon icons for a children's activity sheet. Thick rounded outlines in dark brown-purple (#3A222E),
+bold and even. Flat bright colors, one level of cel shading, no gradients, no textures. Friendly, simple, chunky shapes.
+LAYOUT: landscape 4:3 image with exactly 12 separate icons arranged in a neat grid of 4 columns and 3 rows.
+Every icon is centered in its own cell, roughly the same size, with wide empty white space between icons; icons never touch or overlap.
+BACKGROUND: pure flat white (#FFFFFF). No grid lines, no cell borders, no shadows, no text, no labels, no numbers.
+Order (left to right, top row first):`;
+
+KTT.pustakaLembar = [
+  // ---------- tokoh (24) ----------
+  { id: 'pipit_melambai', jenis: 'tokoh', tokoh: 'pipit', pose: 'waving happily with one hand, big gap-toothed smile, full body, facing the viewer' },
+  { id: 'pipit_menunjuk', jenis: 'tokoh', tokoh: 'pipit', pose: 'pointing to the right side with one arm stretched out, excited open-mouth smile, full body' },
+  { id: 'pipit_berpikir', jenis: 'tokoh', tokoh: 'pipit', pose: 'thinking with one finger on her chin, eyes looking up, small curious mouth, full body' },
+  { id: 'pipit_menang', jenis: 'tokoh', tokoh: 'pipit', pose: 'cheering with both arms raised high in victory, eyes closed with joy, full body, jumping slightly' },
+  { id: 'pipit_menulis', jenis: 'tokoh', tokoh: 'pipit', pose: 'holding a big yellow pencil with both hands as if about to write, determined smile, full body' },
+  { id: 'pipit_mencari', jenis: 'tokoh', tokoh: 'pipit', pose: 'holding a round magnifying glass up to one eye, the eye looks big through the lens, leaning forward, full body' },
+  { id: 'pipit_bingung', jenis: 'tokoh', tokoh: 'pipit', pose: 'confused, scratching her head, one eyebrow raised, small question-mark shaped sweat drop, full body' },
+  { id: 'pipit_sertifikat', jenis: 'tokoh', tokoh: 'pipit', pose: 'proudly holding up a blank rectangular certificate paper with both hands, beaming smile, full body' },
+  { id: 'dodo_bingung', jenis: 'tokoh', tokoh: 'dodo', pose: 'confused, scratching the back of his head, awkward smile, one sweat drop, full body' },
+  { id: 'dodo_kaget', jenis: 'tokoh', tokoh: 'dodo', pose: 'shocked with wide eyes and open mouth, both hands raised, full body' },
+  { id: 'dodo_jempol', jenis: 'tokoh', tokoh: 'dodo', pose: 'giving a thumbs-up with a confident grin, full body' },
+  { id: 'dodo_paket', jenis: 'tokoh', tokoh: 'dodo', pose: 'carrying a plain brown cardboard parcel box with both arms, happy, full body' },
+  { id: 'dodo_receh', jenis: 'tokoh', tokoh: 'dodo', pose: 'sitting cross-legged counting a few plain coins in his open palm, worried face, full body' },
+  { id: 'tata_menjelaskan', jenis: 'tokoh', tokoh: 'tata', pose: 'explaining with one index finger raised, calm confident smile, full body' },
+  { id: 'tata_membaca', jenis: 'tokoh', tokoh: 'tata', pose: 'reading an open book held in both hands, gentle smile, full body' },
+  { id: 'tata_catatan', jenis: 'tokoh', tokoh: 'tata', pose: 'holding a small notebook and pen, writing a checklist, focused, full body' },
+  { id: 'pakrt_menghakimi', jenis: 'tokoh', tokoh: 'pak_rt', pose: 'sitting upright facing the viewer with half-closed judging eyes, tail wrapped around paws' },
+  { id: 'pakrt_tidur', jenis: 'tokoh', tokoh: 'pak_rt', pose: 'sleeping curled up in a round ball, peaceful, eyes closed' },
+  { id: 'pakrt_mengintip', jenis: 'tokoh', tokoh: 'pak_rt', pose: 'peeking from the bottom edge, only head and two front paws visible, half-closed judging eyes' },
+  { id: 'pakrt_stempel', jenis: 'tokoh', tokoh: 'pak_rt', pose: 'standing on hind legs holding a big round rubber stamp in both front paws, smug satisfied face' },
+  { id: 'pakrt_main', jenis: 'tokoh', tokoh: 'pak_rt', pose: 'playfully batting a ball of yarn with one paw, eyes wide and playful' },
+  { id: 'busigap_kertas', jenis: 'tokoh', tokoh: 'bu_sigap', pose: 'holding a neat stack of papers proudly with both hands, confident smile, full body' },
+  { id: 'busigap_tepuk', jenis: 'tokoh', tokoh: 'bu_sigap', pose: 'clapping hands proudly, warm smile, full body' },
+  { id: 'mbah_senyum', jenis: 'tokoh', tokoh: 'mbah_kapan', pose: 'sitting on a simple wooden chair, warm smile, hands on lap, full body' },
+
+  // ---------- lembar ikon (15 x 12) ----------
+  { id: 'ikon_buah', jenis: 'ikon', nama: 'Buah', isi: [
+    ['pisang', 'banana', 'a bunch of yellow bananas'], ['mangga', 'mango', 'a mango'], ['rambutan', 'rambutan', 'a red hairy rambutan fruit'],
+    ['durian', 'durian', 'a green spiky durian'], ['salak', 'snake fruit', 'a brown scaly snake fruit (salak)'], ['semangka', 'watermelon', 'a slice of watermelon'],
+    ['jeruk', 'orange', 'an orange'], ['apel', 'apple', 'a red apple'], ['anggur', 'grapes', 'a bunch of purple grapes'],
+    ['nanas', 'pineapple', 'a pineapple'], ['pepaya', 'papaya', 'half a papaya'], ['stroberi', 'strawberry', 'a strawberry'] ] },
+  { id: 'ikon_hewan', jenis: 'ikon', nama: 'Hewan sekitar', isi: [
+    ['kucing', 'cat', 'a grey cat'], ['anjing', 'dog', 'a dog'], ['ayam', 'chicken', 'a hen'], ['bebek', 'duck', 'a duck'],
+    ['sapi', 'cow', 'a cow'], ['kambing', 'goat', 'a goat'], ['kelinci', 'rabbit', 'a rabbit'], ['ikan', 'fish', 'a fish'],
+    ['burung', 'bird', 'a small bird'], ['kupu-kupu', 'butterfly', 'a butterfly'], ['katak', 'frog', 'a frog'], ['kura-kura', 'turtle', 'a turtle'] ] },
+  { id: 'ikon_satwa_id', jenis: 'ikon', nama: 'Satwa Indonesia', isi: [
+    ['orangutan', 'orangutan', 'an orangutan'], ['komodo', 'komodo dragon', 'a komodo dragon'], ['bekantan', 'proboscis monkey', 'a proboscis monkey'],
+    ['harimau', 'sumatran tiger', 'a sumatran tiger'], ['badak', 'javan rhino', 'a one-horned javan rhino'], ['cenderawasih', 'bird of paradise', 'a bird of paradise'],
+    ['jalak bali', 'bali starling', 'a white bali starling'], ['anoa', 'anoa', 'an anoa dwarf buffalo'], ['tarsius', 'tarsier', 'a tarsier with huge eyes'],
+    ['gajah', 'elephant', 'a sumatran elephant'], ['penyu', 'sea turtle', 'a green sea turtle'], ['pesut', 'dolphin', 'an irrawaddy river dolphin'] ] },
+  { id: 'ikon_kendaraan', jenis: 'ikon', nama: 'Kendaraan', isi: [
+    ['angkot', 'minibus', 'a small public minibus'], ['becak', 'pedicab', 'a pedicab (becak)'], ['motor', 'motorbike', 'a scooter motorbike'],
+    ['bus', 'bus', 'a city bus'], ['kereta', 'train', 'a train'], ['kapal', 'ship', 'a passenger ship'], ['pesawat', 'airplane', 'an airplane'],
+    ['sepeda', 'bicycle', 'a bicycle'], ['truk', 'truck', 'a truck'], ['perahu', 'boat', 'a small wooden boat'], ['mobil', 'car', 'a car'], ['helikopter', 'helicopter', 'a helicopter'] ] },
+  { id: 'ikon_sekolah', jenis: 'ikon', nama: 'Sekolah', isi: [
+    ['buku', 'book', 'a book'], ['pensil', 'pencil', 'a pencil'], ['penghapus', 'eraser', 'an eraser'], ['penggaris', 'ruler', 'a ruler'],
+    ['tas', 'backpack', 'a school backpack'], ['krayon', 'crayons', 'three crayons'], ['gunting', 'scissors', 'child-safe scissors'], ['lem', 'glue', 'a glue bottle'],
+    ['papan tulis', 'blackboard', 'a small blackboard'], ['jam', 'clock', 'a wall clock without numbers'], ['bola dunia', 'globe', 'a globe'], ['botol minum', 'water bottle', 'a water bottle'] ] },
+  { id: 'ikon_makanan', jenis: 'ikon', nama: 'Makanan Indonesia', isi: [
+    ['nasi goreng', 'fried rice', 'a plate of fried rice with a fried egg'], ['sate', 'satay', 'satay skewers'], ['bakso', 'meatballs', 'a bowl of meatball soup'],
+    ['gado-gado', 'gado-gado', 'a plate of gado-gado salad'], ['rendang', 'rendang', 'a plate of rendang'], ['martabak', 'martabak', 'a sweet martabak slice'],
+    ['es teh', 'iced tea', 'a glass of iced tea'], ['tempe', 'tempeh', 'fried tempeh slices'], ['kerupuk', 'crackers', 'prawn crackers'],
+    ['soto', 'soto soup', 'a bowl of soto'], ['onde-onde', 'sesame balls', 'sesame balls'], ['klepon', 'klepon', 'green klepon rice cakes'] ] },
+  { id: 'ikon_kos', jenis: 'ikon', nama: 'Rumah dan kos', isi: [
+    ['kasur', 'mattress', 'a simple mattress with pillow'], ['lemari', 'wardrobe', 'a wardrobe'], ['kipas', 'fan', 'a standing fan'], ['penanak nasi', 'rice cooker', 'a rice cooker'],
+    ['jemuran', 'clothesline', 'a small clothes drying rack with clothes'], ['payung', 'umbrella', 'a folded umbrella'], ['galon', 'water jug', 'a big water gallon'], ['kunci', 'key', 'a key'],
+    ['lampu', 'lamp', 'a light bulb'], ['ember', 'bucket', 'a bucket'], ['gayung', 'water dipper', 'a water dipper (gayung)'], ['sandal', 'sandals', 'a pair of flip-flops'] ] },
+  { id: 'ikon_profesi', jenis: 'ikon', nama: 'Profesi', isi: [
+    ['dokter', 'doctor', 'a doctor'], ['guru', 'teacher', 'a teacher'], ['polisi', 'police officer', 'a police officer'], ['petani', 'farmer', 'a rice farmer with a conical hat'],
+    ['nelayan', 'fisher', 'a fisher'], ['koki', 'chef', 'a chef'], ['pilot', 'pilot', 'a pilot'], ['pemadam', 'firefighter', 'a firefighter'],
+    ['kurir', 'courier', 'a delivery courier'], ['perawat', 'nurse', 'a nurse'], ['pedagang', 'vendor', 'a street food vendor'], ['tukang', 'builder', 'a construction worker'] ] },
+  { id: 'ikon_alam', jenis: 'ikon', nama: 'Cuaca dan alam', isi: [
+    ['matahari', 'sun', 'a smiling sun'], ['awan', 'cloud', 'a cloud'], ['hujan', 'rain', 'a rain cloud'], ['petir', 'lightning', 'a lightning bolt'],
+    ['pelangi', 'rainbow', 'a rainbow'], ['bulan', 'moon', 'a crescent moon'], ['bintang', 'star', 'a star'], ['gunung', 'mountain', 'a mountain'],
+    ['pohon', 'tree', 'a tree'], ['bunga', 'flower', 'a flower'], ['laut', 'sea', 'a sea wave'], ['angin', 'wind', 'wind swirls'] ] },
+  { id: 'ikon_ramadan', jenis: 'ikon', nama: 'Ramadan dan Lebaran', isi: [
+    ['ketupat', 'ketupat', 'a woven ketupat'], ['bedug', 'drum', 'a mosque drum (bedug)'], ['lentera', 'lantern', 'a ramadan lantern'], ['masjid', 'mosque', 'a mosque'],
+    ['kurma', 'dates', 'a bowl of dates'], ['sajadah', 'prayer mat', 'a prayer mat'], ['kolak', 'kolak', 'a bowl of sweet kolak'], ['bulan sabit', 'crescent', 'a crescent moon with a star'],
+    ['takjil', 'snacks', 'a plate of iftar snacks'], ['amplop', 'envelope', 'a green festive envelope'], ['peci', 'cap', 'a black peci cap'], ['jam sahur', 'alarm clock', 'an alarm clock'] ] },
+  { id: 'ikon_agustusan', jenis: 'ikon', nama: '17 Agustus', isi: [
+    ['bendera', 'flag', 'a red and white flag'], ['panjat pinang', 'pole climb', 'a greased pole with prizes'], ['balap karung', 'sack race', 'a sack for a sack race'], ['lomba kerupuk', 'cracker race', 'a cracker hanging on a string'],
+    ['tarik tambang', 'tug of war', 'a thick rope'], ['egrang', 'stilts', 'bamboo stilts'], ['kelereng sendok', 'marble spoon', 'a marble on a spoon'], ['piala', 'trophy', 'a trophy'],
+    ['umbul-umbul', 'banner', 'colorful festival banners'], ['topi', 'cap', 'a red and white cap'], ['terompet', 'trumpet', 'a toy trumpet'], ['gapura', 'gate', 'a decorated village gate'] ] },
+  { id: 'ikon_budaya', jenis: 'ikon', nama: 'Budaya Indonesia', isi: [
+    ['batik', 'batik', 'a folded batik cloth'], ['wayang', 'shadow puppet', 'a wayang puppet'], ['angklung', 'angklung', 'an angklung'], ['rumah gadang', 'minang house', 'a rumah gadang house'],
+    ['tongkonan', 'toraja house', 'a tongkonan house'], ['gamelan', 'gamelan', 'a gamelan gong'], ['ondel-ondel', 'ondel-ondel', 'an ondel-ondel giant puppet'], ['honai', 'honai hut', 'a round honai hut'],
+    ['sasando', 'sasando', 'a sasando instrument'], ['tenun', 'woven cloth', 'a woven ikat cloth'], ['kebaya', 'kebaya', 'a kebaya blouse'], ['blangkon', 'blangkon', 'a blangkon headwear'] ] },
+  { id: 'ikon_mainan', jenis: 'ikon', nama: 'Permainan', isi: [
+    ['layangan', 'kite', 'a kite'], ['gasing', 'spinning top', 'a wooden spinning top'], ['kelereng', 'marbles', 'three marbles'], ['congklak', 'congklak', 'a congklak board'],
+    ['yoyo', 'yo-yo', 'a yo-yo'], ['bola', 'ball', 'a ball'], ['boneka', 'doll', 'a doll'], ['lompat tali', 'jump rope', 'a jump rope'],
+    ['kapal otok', 'toy boat', 'a tin toy boat'], ['puzzle', 'puzzle', 'a jigsaw puzzle piece'], ['karet gelang', 'rubber bands', 'a chain of rubber bands'], ['catur', 'chess', 'a chess piece'] ] },
+  { id: 'ikon_tempat', jenis: 'ikon', nama: 'Tempat terkenal Indonesia', isi: [
+    ['borobudur', 'borobudur', 'borobudur temple'], ['monas', 'national monument', 'the national monument of jakarta'], ['prambanan', 'prambanan', 'prambanan temple'], ['danau toba', 'lake toba', 'a lake with an island'],
+    ['raja ampat', 'raja ampat', 'small green islands in clear sea'], ['bromo', 'mount bromo', 'a volcano with smoke'], ['tanah lot', 'tanah lot', 'a sea temple on a rock'], ['jam gadang', 'clock tower', 'a traditional clock tower'],
+    ['pantai', 'beach', 'a beach with a palm tree'], ['sawah', 'rice terraces', 'green rice terraces'], ['pasar', 'market', 'a traditional market stall'], ['mercusuar', 'lighthouse', 'a lighthouse'] ] },
+  { id: 'ikon_hiasan', jenis: 'ikon', nama: 'Hiasan dan hadiah', isi: [
+    ['bintang', 'star', 'a yellow star'], ['hati', 'heart', 'a red heart'], ['medali', 'medal', 'a gold medal'], ['piala', 'trophy', 'a gold trophy'],
+    ['hadiah', 'gift', 'a wrapped gift box'], ['balon', 'balloon', 'a balloon'], ['kilau', 'sparkle', 'a sparkle'], ['pita', 'ribbon', 'a ribbon bow'],
+    ['mahkota', 'crown', 'a crown'], ['stempel', 'stamp', 'a round stamp mark without text'], ['jempol', 'thumbs up', 'a thumbs-up hand'], ['celengan', 'piggy bank', 'a piggy bank'] ] }
+];
+
+// prompt lengkap untuk satu entri pustaka
+KTT.promptPustaka = function (e) {
+  if (e.jenis === 'tokoh') {
+    const lampiran = e.tokoh === 'pak_rt' ? 'sheet_pak_rt.jpg' : `sheet_${e.tokoh}.jpg`;
+    return { lampiran: [lampiran], teks: `${KTT.gayaStiker}\n\nSUBJECT: exactly one character from the attached sheet (${lampiran}), ${e.pose}. Square 1:1 image, the character centered with generous white margin on all sides.` };
+  }
+  return { lampiran: [], teks: `${KTT.gayaIkon}\n${e.isi.map((x, i) => `${i + 1}. ${x[2]}`).join('\n')}` };
+};

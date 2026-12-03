@@ -263,7 +263,7 @@ KTT.eksporReel = async function (model, onProgres, batal) {
     for (let i = 0; i < total; i++) {
       if (batal && batal()) { enc.close(); return null; }
       if (galat) throw galat;
-      KTT.gambarFrameReel(ctx, model, i / R.fps);
+      (model.gambar ? model.gambar(ctx, model, i / R.fps) : KTT.gambarFrameReel(ctx, model, i / R.fps));
       const vf = new VideoFrame(kanvas, { timestamp: Math.round(i * 1e6 / R.fps), duration: Math.round(1e6 / R.fps) });
       enc.encode(vf, { keyFrame: i % (R.fps * 2) === 0 });
       vf.close();
@@ -291,7 +291,7 @@ KTT.eksporReel = async function (model, onProgres, batal) {
     const langkah = () => {
       const t = (performance.now() - awal) / 1000;
       if (t >= model.durasi || (batal && batal())) { resolve(); return; }
-      KTT.gambarFrameReel(ctx, model, t);
+      (model.gambar ? model.gambar(ctx, model, t) : KTT.gambarFrameReel(ctx, model, t));
       onProgres && onProgres(t / model.durasi);
       requestAnimationFrame(langkah);
     };

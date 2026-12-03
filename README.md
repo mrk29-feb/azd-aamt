@@ -48,3 +48,15 @@ vendor/jszip.min.js   pembuat ZIP
 ```
 
 Semua berjalan di browser. Tidak ada data yang dikirim ke server.
+
+## Pabrik Lembar (`lembar.html`)
+
+Pembuat worksheet dan planner bermerek tanpa AI. Satu klik menghasilkan PDF siap jual dan bahan promosinya.
+
+1. **Pustaka ilustrasi.** Buat 39 gambar dari prompt di panel *Kelola pustaka* (tombol *Salin prompt*), simpan dengan nama file sesuai ID, lalu seret semuanya ke panel itu. Latar putih dihapus dan lembar ikon dipotong otomatis. Unduh cadangannya sesekali.
+2. **Resep.** Pilih resep (Misi Libur Pipit, 20 Labirin, 15 Cari Kata, Tantangan Hemat 30 Hari, Discover Indonesia), lalu *Terapkan resep*.
+3. **Atur.** Ubah judul, lini, bahasa (Indonesia, English, Dwibahasa), kertas (A4 atau US Letter), dan halaman. Klik *Atur* pada halaman untuk mengganti tema, tingkat, cerita, tokoh, atau instruksi. *Acak* membuat semua teka-teki baru.
+4. **Ekspor.** *Unduh PDF* (produk lengkap dengan kunci jawaban dan sertifikat), *Unduh sampel* (cover + 3 lembar + ajakan), *Bahan promosi* (cover 4:5, thumbnail 1:1, 3 pratinjau, gambar tantangan, deskripsi, video tantangan 9:16).
+5. **Simpan resep** menyimpan paket sebagai `.lembar.json` agar bisa dicetak ulang persis atau dibuat edisi baru.
+
+Mesin saat ini: Labirin, Cari Kata, Berhitung, Menebalkan, Pelacak (tabel bintang, jadwal, kebiasaan, Tantangan Hemat, anggaran), Bingo, Sertifikat.
