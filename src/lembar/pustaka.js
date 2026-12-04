@@ -62,10 +62,16 @@ window.KTT = window.KTT || {};
     async cadangan() {
       const zip = new JSZip();
       zip.file('pustaka.json', JSON.stringify(data));
+      if (KTT.tokohTambahan) zip.file('tokoh.json', JSON.stringify(KTT.tokohTambahan.daftar()));
       return zip.generateAsync({ type: 'blob' });
     },
     async pulihkan(file) {
       const zip = await JSZip.loadAsync(file);
+      const ft = zip.file('tokoh.json');
+      if (ft && KTT.tokohTambahan) {
+        const lama = KTT.tokohTambahan.daftar(), baru = JSON.parse(await ft.async('string'));
+        KTT.tokohTambahan.simpanSemua(lama.filter(t => !baru.some(b => b.id === t.id)).concat(baru));
+      }
       const isi = JSON.parse(await zip.file('pustaka.json').async('string'));
       Object.assign(data, isi);
       for (const [id, v] of Object.entries(isi)) await this._cache(id, v);

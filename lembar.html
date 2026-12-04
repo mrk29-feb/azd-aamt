@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Pabrik Lembar · Kos Tanggal Tua Studio</title>
 <link rel="icon" href="data:,">
 <style>
@@ -49,6 +50,9 @@
   dialog::backdrop { background:#1b111699; }
   #kanvasBesar { max-width:100%; max-height:78vh; display:block; margin:0 auto; border:1px solid var(--batas); }
   .baris-alat { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .baris-tokoh { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; font-size:13px; }
+  .baris-tokoh .chip-tokoh { display:inline-block; padding:2px 9px; border-radius:99px; border:1.5px solid var(--batas); margin:0 4px 4px 0; cursor:pointer; background:#fff; }
+  #dlgTokoh textarea { width:100%; font:inherit; padding:6px; border:1.5px solid var(--batas); border-radius:8px; box-sizing:border-box; }
   .pustaka-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:10px; max-height:58vh; overflow:auto; padding:2px; }
   .item-pus { border:1.5px solid var(--batas); border-radius:10px; padding:8px; font-size:12.5px; display:flex; gap:8px; align-items:center; }
   .item-pus.ada { border-color:#9ccab9; background:#F2FAF6; }
@@ -108,7 +112,7 @@
       <ul class="daftar-hal" id="daftarHal"></ul>
       <div class="tambah"><select id="pilihMesin"></select><button id="btnTambah">Tambah</button></div>
     </section>
-    <section class="kartu">
+    <section class="kartu" id="kartuMerek" hidden>
       <h2>Merek & kredit</h2>
       <div class="isian">
         <label>Nama toko<input id="mToko"></label>
@@ -122,7 +126,7 @@
     <section class="kartu">
       <h2>Pustaka ilustrasi <span class="ringkas" id="infoPustaka"></span></h2>
       <div class="ringkas" style="margin-bottom:8px">Gambar tokoh dan ikon dipakai ulang di semua lembar. Tanpa gambar, lembar tetap bisa dibuat dengan ruang kosong.</div>
-      <button id="btnPustaka">Kelola pustaka</button>
+      <button id="btnPustaka">Kelola pustaka</button> <button id="btnTokohBaru">+ Tokoh baru</button>
     </section>
   </div>
   <div>
@@ -142,6 +146,32 @@
   <canvas id="kanvasBesar"></canvas>
 </dialog>
 
+<dialog id="dlgTokoh">
+  <div class="baris-alat">
+    <h3 style="margin:0" id="judulTokoh">Tokoh baru</h3>
+    <span style="flex:1"></span>
+    <button id="btnTutupTokoh">Tutup</button>
+  </div>
+  <div class="isian">
+    <label>Nama tampil<input id="tNama" placeholder="mis. Bu RT"></label>
+    <label>Kode (otomatis dari nama)<input id="tKode" placeholder="bu_rt"></label>
+    <label>Peran<select id="tTier"><option value="penuh">Utama</option><option value="ringan" selected>Pendukung</option><option value="figuran">Figuran</option></select></label>
+    <label style="flex-direction:row;align-items:center;gap:6px;align-self:end"><input id="tBicara" type="checkbox" checked style="width:auto"> Bisa bicara (punya balon dialog)</label>
+    <label class="penuh">Sifat & cara bicara (untuk Gemini)<input id="tSifat" placeholder="mis. Ramah tapi cerewet soal kebersihan, logat Banjar, memanggil semua orang 'nak'"></label>
+    <label class="penuh">Tampilan, dalam bahasa Inggris (untuk prompt gambar)<textarea id="tTampilan" rows="3" placeholder="a cheerful middle-aged woman with a round face, light purple hijab, orange batik blouse, holding a broom"></textarea></label>
+    <label class="penuh">Pose untuk pustaka, satu per baris: kode | deskripsi pose (bahasa Inggris)<textarea id="tPose" rows="6"></textarea></label>
+  </div>
+  <div class="ringkas" style="margin:8px 0">Langkah: 1) Simpan. 2) Salin prompt lembar karakter, buat di Gemini, simpan gambarnya sebagai <b>sheet_KODE.jpg</b> untuk lampiran. 3) Gambar tiap pose lewat Kelola pustaka (tombol Salin prompt di kotaknya), lalu unggah. 4) Salin profil untuk Gemini.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="btnSimpanTokoh">Simpan tokoh</button>
+    <button id="btnSalinSheet">Salin prompt lembar karakter</button>
+    <button id="btnSalinProfil">Salin profil untuk Gemini</button>
+    <span style="flex:1"></span>
+    <button id="btnHapusTokoh">Hapus tokoh</button>
+  </div>
+  <div id="pesanTokoh" class="ringkas" style="margin-top:8px"></div>
+</dialog>
+
 <dialog id="dlgPustaka">
   <div class="baris-alat">
     <h3 style="margin:0">Pustaka ilustrasi</h3>
@@ -154,6 +184,7 @@
   <div class="zona" id="zonaPustaka">Seret gambar ke sini atau klik untuk memilih (boleh banyak sekaligus). Nama file harus sama dengan ID, misalnya <b>pipit_melambai.png</b>. Latar putih dihapus dan lembar ikon dipotong otomatis.</div>
   <input type="file" id="inPustaka" accept="image/*" multiple hidden>
   <div id="pesanPustaka" class="ringkas" style="margin-bottom:8px"></div>
+  <div class="baris-tokoh"><b>Tokoh tambahan:</b> <span id="daftarTokoh" class="ringkas"></span> <button id="btnTokohBaru2">+ Tokoh baru</button></div>
   <div class="pustaka-grid" id="gridPustaka"></div>
 </dialog>
 
@@ -176,6 +207,7 @@
 <script src="data/gaya.js"></script>
 <script src="data/merek.js"></script>
 <script src="data/pustaka_lembar.js"></script>
+<script src="data/tokoh.js"></script>
 <script src="src/produk.js"></script>
 <script src="src/ekspor.js"></script>
 <script src="src/reel.js"></script>

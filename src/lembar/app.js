@@ -225,7 +225,7 @@
   }
   function tampilkanPustaka() {
     const g = $('gridPustaka'); g.innerHTML = '';
-    KTT.pustakaLembar.forEach(e => {
+    [...KTT.pustakaLembar].sort((a, b) => (b.tambahan ? 1 : 0) - (a.tambahan ? 1 : 0)).forEach(e => {
       const ada = L.pustaka.ada(e.id);
       const d = document.createElement('div'); d.className = 'item-pus' + (ada ? ' ada' : '');
       const img = L.pustaka.ambil(e.jenis === 'ikon' ? e.id + '#0' : e.id);
@@ -252,7 +252,7 @@
     $('pesanPustaka').textContent = pesan.join(' · ');
     tampilkanPustaka(); infoPustaka(); jadwalRender();
   }
-  $('btnPustaka').onclick = () => { tampilkanPustaka(); infoPustaka(); $('dlgPustaka').showModal(); };
+  $('btnPustaka').onclick = () => { tampilkanPustaka(); infoPustaka(); tampilkanTokoh(); $('dlgPustaka').showModal(); };
   $('btnTutupPustaka').onclick = () => $('dlgPustaka').close();
   $('zonaPustaka').onclick = () => { idTarget = null; $('inPustaka').click(); };
   $('inPustaka').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) imporBanyak(fs); };
@@ -262,7 +262,57 @@
   $('btnCadangan').onclick = async () => KTT.unduh(await L.pustaka.cadangan(), `pustaka-lembar_${KTT.tanggal()}.zip`);
   $('inCadangan').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const n = await L.pustaka.pulihkan(f); $('pesanPustaka').textContent = `${n} gambar dipulihkan.`; tampilkanPustaka(); infoPustaka(); jadwalRender(); };
 
-  /* ---------- merek ---------- */
+  /* ---------- tokoh tambahan ---------- */
+  const TT = KTT.tokohTambahan;
+  let tokohEdit = null;
+  function tampilkanTokoh() {
+    const list = TT.daftar();
+    $('daftarTokoh').innerHTML = list.length ? list.map(t => `<span class="chip-tokoh" data-id="${t.id}" title="Klik untuk mengubah">${t.nama}</span>`).join('') : 'belum ada';
+    $('daftarTokoh').querySelectorAll('.chip-tokoh').forEach(c => c.onclick = () => bukaTokoh(c.dataset.id));
+  }
+  function bukaTokoh(id) {
+    const t = id ? TT.ambil(id) : null; tokohEdit = t ? t.id : null;
+    $('judulTokoh').textContent = t ? `Ubah tokoh: ${t.nama}` : 'Tokoh baru';
+    $('tNama').value = t ? t.nama : ''; $('tKode').value = t ? t.id : ''; $('tKode').disabled = !!t;
+    $('tTier').value = t ? t.tier : 'ringan'; $('tBicara').checked = t ? t.bicara !== false : true;
+    $('tSifat').value = t ? (t.sifat || '') : ''; $('tTampilan').value = t ? t.tampilan : '';
+    $('tPose').value = (t ? t.pose : KTT.poseAwal).map(p => `${p[0]} | ${p[1]}`).join('\n');
+    $('btnHapusTokoh').hidden = !t; $('pesanTokoh').textContent = '';
+    if (!$('dlgTokoh').open) $('dlgTokoh').showModal();
+  }
+  function bacaTokoh() {
+    const nama = $('tNama').value.trim(), id = KTT.kodeTokoh($('tKode').value || nama), tampilan = $('tTampilan').value.trim();
+    if (!nama || !id) throw new Error('Isi nama tokoh dulu.');
+    if (!tampilan) throw new Error('Isi deskripsi tampilan (bahasa Inggris) untuk prompt gambar.');
+    if (!tokohEdit && (TT.bawaanId.has(id) || TT.ambil(id))) throw new Error(`Kode "${id}" sudah dipakai. Pakai kode lain.`);
+    const pose = $('tPose').value.split('\n').map(b => b.split('|')).filter(x => x.length >= 2 && x[1].trim())
+      .map(x => [KTT.kodeTokoh(x[0]), x.slice(1).join('|').trim()]).filter(x => x[0]);
+    return { id: tokohEdit || id, nama, tier: $('tTier').value, bicara: $('tBicara').checked, sifat: $('tSifat').value.trim(), tampilan, pose };
+  }
+  $('tNama').addEventListener('input', () => { if (!tokohEdit) $('tKode').value = KTT.kodeTokoh($('tNama').value); });
+  $('btnTokohBaru').onclick = () => bukaTokoh(null);
+  $('btnTokohBaru2').onclick = () => bukaTokoh(null);
+  $('btnTutupTokoh').onclick = () => $('dlgTokoh').close();
+  $('btnSimpanTokoh').onclick = () => {
+    try {
+      const t = bacaTokoh(); TT.simpan(t); tokohEdit = t.id; $('tKode').value = t.id; $('tKode').disabled = true;
+      $('btnHapusTokoh').hidden = false; $('judulTokoh').textContent = `Ubah tokoh: ${t.nama}`;
+      $('pesanTokoh').textContent = `Tersimpan. ${t.pose.length} pose muncul di Kelola pustaka; kode "${t.id}" juga dikenali dashboard komik.`;
+      isiForm(); tampilkanTokoh(); if ($('dlgPustaka').open) tampilkanPustaka(); infoPustaka();
+    } catch (e) { $('pesanTokoh').textContent = e.message; }
+  };
+  const salin = async (teks, tombol) => { await navigator.clipboard.writeText(teks); const a = tombol.textContent; tombol.textContent = 'Tersalin'; setTimeout(() => { tombol.textContent = a; }, 1500); };
+  $('btnSalinSheet').onclick = e => { try { salin(TT.promptSheet(bacaTokoh()), e.target); } catch (x) { $('pesanTokoh').textContent = x.message; } };
+  $('btnSalinProfil').onclick = e => { try { salin(TT.profil(bacaTokoh()), e.target); } catch (x) { $('pesanTokoh').textContent = x.message; } };
+  $('btnHapusTokoh').onclick = async () => {
+    const t = TT.ambil(tokohEdit); if (!t || !confirm(`Hapus tokoh ${t.nama} beserta gambar posenya di pustaka?`)) return;
+    for (const p of t.pose || []) await L.pustaka.hapus(`${t.id}_${p[0]}`).catch(() => {});
+    TT.hapus(t.id); $('dlgTokoh').close(); isiForm(); tampilkanTokoh(); if ($('dlgPustaka').open) tampilkanPustaka(); infoPustaka(); jadwalRender();
+  };
+
+  /* ---------- merek (tersembunyi; buka dengan menambahkan #atur di alamat) ---------- */
+  const cekAtur = () => { $('kartuMerek').hidden = location.hash !== '#atur'; };
+  window.addEventListener('hashchange', cekAtur); cekAtur();
   function isiMerek() {
     const m = KTT.merek;
     $('mToko').value = m.toko; $('mAkun').value = m.akun; $('mKreator').value = m.kreator; $('mSingkat').value = m.kreatorSingkat; $('mMikro').checked = !!m.teksMikro;
