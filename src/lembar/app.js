@@ -91,7 +91,7 @@
       else if (u.jenis === 'angka') { el = document.createElement('input'); el.type = 'number'; el.value = opsi[u.kunci] === undefined ? '' : opsi[u.kunci]; el.oninput = () => ubah(u.kunci, el.value === '' ? '' : Number(el.value)); }
       else if (u.jenis === 'centang') { el = document.createElement('input'); el.type = 'checkbox'; el.checked = !!opsi[u.kunci]; el.onchange = () => ubah(u.kunci, el.checked); }
       else if (u.jenis === 'teks-panjang') { el = document.createElement('textarea'); el.rows = 4; el.value = opsi[u.kunci] || ''; el.oninput = () => ubah(u.kunci, el.value); }
-      else { el = document.createElement('input'); el.value = opsi[u.kunci] || ''; el.oninput = () => ubah(u.kunci, el.value); }
+      else { el = document.createElement('input'); const v = opsi[u.kunci]; el.value = v && typeof v === 'object' ? (paket.bahasa === 'en' ? v.en : v.id) || '' : v || ''; el.oninput = () => ubah(u.kunci, el.value); }
       if (u.jenis === 'centang') { lab.appendChild(el); lab.appendChild(document.createTextNode(u.label)); }
       else { lab.appendChild(document.createTextNode(u.label)); lab.appendChild(el); }
       f.appendChild(lab);

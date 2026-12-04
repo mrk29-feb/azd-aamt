@@ -250,13 +250,14 @@ window.KTT = window.KTT || {};
       L.kotakBulat(ctx, 14, 14, W - 28, H - 28, 4, null, L.warna.aksen, 0.5);
       ctx.restore();
       const dewasa = p.lini === 'dewasa';
-      const judul = opsi.judul ? opsi.judul : L.datar(L.t('sertifikat', bhs), ' / ');
-      L.tulis(ctx, judul, W / 2, 30, { ukuran: 16, jenis: 'judul', rata: 'center', lebar: W - 40, warna: L.warna.garis });
+      const judul = opsi.judul ? L.datar(L.tb(opsi.judul, bhs), ' / ') : L.datar(L.t('sertifikat', bhs), ' / ');
+      ctx.save(); let uJ = 16; ctx.font = L.fontPx(uJ, 'judul'); while (ctx.measureText(judul).width > W - 44 && uJ > 9) { uJ -= 0.5; ctx.font = L.fontPx(uJ, 'judul'); } ctx.restore();
+      L.tulis(ctx, judul, W / 2, 30 + (16 - uJ) * 0.6, { ukuran: uJ, jenis: 'judul', rata: 'center', lebar: W - 40, warna: L.warna.garis });
       const pk = L.tb(p.judul || { id: '', en: '' }, bhs);
       L.tulis(ctx, typeof pk === 'string' ? pk : `${pk.id} / ${pk.en}`, W / 2, 52, { ukuran: 7, rata: 'center', lebar: W - 50, warna: L.warna.aksen, jenis: 'judul' });
       L.tulis(ctx, L.datar(L.t('diberikan', bhs), ' / '), W / 2, 72, { ukuran: 5.5, rata: 'center' });
       ctx.save(); ctx.strokeStyle = L.warna.garis; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(40, 96); ctx.lineTo(W - 40, 96); ctx.stroke(); ctx.restore();
-      const ket = opsi.keterangan ? opsi.keterangan : (dewasa
+      const ket = opsi.keterangan ? L.datar(L.tb(opsi.keterangan, bhs), ' / ') : (dewasa
         ? L.datar(L.tb({ id: 'telah bertahan melewati tanggal tua dengan gagah berani.', en: 'for bravely surviving until payday.' }, bhs), ' / ')
         : L.datar(L.tb({ id: 'telah menyelesaikan semua misi dengan hebat!', en: 'for completing every mission like a champion!' }, bhs), ' / '));
       L.tulis(ctx, ket, W / 2, 102, { ukuran: 5.4, rata: 'center', lebar: W - 60 });

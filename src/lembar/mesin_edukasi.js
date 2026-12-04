@@ -201,6 +201,8 @@ window.KTT = window.KTT || {};
       en: ['Wake up early', 'Make my bed', 'Brush my teeth', 'Read for 15 minutes', 'Help at home', 'Do my mission', 'Bedtime on time'] },
     jadwal: { id: ['06.00  Bangun dan beres-beres', '07.00  Sarapan', '08.00  Kerjakan misi hari ini', '10.00  Main di luar', '12.00  Makan siang', '13.00  Tidur siang', '15.30  Mandi sore', '16.00  Membaca buku', '18.00  Makan malam', '19.00  Waktu keluarga', '20.30  Siap-siap tidur'],
       en: ['6:00  Wake up and tidy up', '7:00  Breakfast', '8:00  Do today\'s mission', '10:00  Play outside', '12:00  Lunch', '1:00  Nap time', '3:30  Bath time', '4:00  Read a book', '6:00  Dinner', '7:00  Family time', '8:30  Get ready for bed'] },
+    bantu_ibu: { id: ['Merapikan mainan', 'Membantu menyiapkan makan', 'Menyiram tanaman', 'Melipat baju', 'Membuang sampah', 'Memeluk Ibu', 'Bilang terima kasih ke Ibu'],
+      en: ['Tidy up my toys', 'Help set the table', 'Water the plants', 'Fold the laundry', 'Take out the rubbish', 'Give Mom a hug', 'Say thank you to Mom'] },
     kebiasaan: { id: ['Tidak jajan online', 'Bawa bekal', 'Catat pengeluaran', 'Minum 8 gelas', 'Olahraga 15 menit', 'Tidur sebelum jam 11'],
       en: ['No online shopping', 'Pack my lunch', 'Track my spending', 'Drink 8 glasses of water', 'Move for 15 minutes', 'Sleep before 11 pm'] },
     anggaran: { id: ['Kos', 'Makan', 'Transport', 'Pulsa & internet', 'Tabungan', 'Kebutuhan rumah', 'Hiburan', 'Dana darurat', 'Kirim ke orang tua', 'Lain-lain'],
@@ -220,7 +222,7 @@ window.KTT = window.KTT || {};
       kotak = rng.kocok(kotak);
       return { varian: 'hemat', kotak, total: kotak.reduce((a, b) => a + b, 0) };
     }
-    return { varian: opsi.varian || 'bintang', daftar, kolom: Number(opsi.hari) || (opsi.varian === 'kebiasaan' ? 30 : 7) };
+    return { varian: opsi.varian === 'bantu_ibu' ? 'bintang' : (opsi.varian || 'bintang'), daftar, kolom: Number(opsi.hari) || (opsi.varian === 'kebiasaan' ? 30 : 7) };
   }
 
   function gambarPelacak(ctx, area, d, og, konteks) {
@@ -300,19 +302,20 @@ window.KTT = window.KTT || {};
     nama: { id: 'Pelacak', en: 'Tracker' }, kelompok: 'pelacak', tanpaKunci: true,
     opsiBawaan: { varian: 'bintang', hari: '', daftar: '', pola: 'acak', kelipatan: 1 },
     opsiUI: [
-      { kunci: 'varian', label: 'Jenis', jenis: 'pilih', pilihan: [['bintang', 'Tabel bintang (7 hari)'], ['jadwal', 'Jadwal harian'], ['kebiasaan', 'Pelacak kebiasaan (30 hari)'], ['hemat', 'Tantangan Hemat'], ['anggaran', 'Anggaran bulanan']] },
+      { kunci: 'varian', label: 'Jenis', jenis: 'pilih', pilihan: [['bintang', 'Tabel bintang (7 hari)'], ['bantu_ibu', 'Seminggu membantu Ibu'], ['jadwal', 'Jadwal harian'], ['kebiasaan', 'Pelacak kebiasaan (30 hari)'], ['hemat', 'Tantangan Hemat'], ['anggaran', 'Anggaran bulanan']] },
       { kunci: 'hari', label: 'Jumlah hari/kotak (kosong = bawaan)', jenis: 'angka' },
       { kunci: 'pola', label: 'Pola nominal (Tantangan Hemat)', jenis: 'pilih', pilihan: [['acak', 'Acak'], ['naik', 'Naik bertahap']] },
       { kunci: 'kelipatan', label: 'Kelipatan nominal naik (x1.000 / x$1)', jenis: 'angka' },
       { kunci: 'daftar', label: 'Daftar baris (satu per baris, kosong = bawaan)', jenis: 'teks-panjang' }
     ],
     judul: (opsi, bhs) => L.tb({
-      bintang: { id: 'Tabel bintang minggu ini', en: 'My star chart' }, jadwal: { id: 'Jadwal harianku', en: 'My daily schedule' },
+      bintang: { id: 'Tabel bintang minggu ini', en: 'My star chart' }, bantu_ibu: { id: 'Seminggu membantu Ibu', en: 'My helping-Mom week' }, jadwal: { id: 'Jadwal harianku', en: 'My daily schedule' },
       kebiasaan: { id: 'Pelacak kebiasaan 30 hari', en: '30-day habit tracker' }, hemat: { id: `Tantangan Hemat ${opsi.hari || 30} Hari`, en: `${opsi.hari || 30}-Day Savings Challenge` },
       anggaran: { id: 'Anggaran bulan ini', en: 'Monthly budget' }
     }[opsi.varian] || { id: 'Pelacak', en: 'Tracker' }, bhs),
-    tokohVarian: { bintang: 'pipit_menang', jadwal: 'busigap_kertas', kebiasaan: 'tata_catatan', hemat: 'dodo_receh', anggaran: 'tata_catatan' },
+    tokohVarian: { bantu_ibu: 'busigap_kertas', bintang: 'pipit_menang', jadwal: 'busigap_kertas', kebiasaan: 'tata_catatan', hemat: 'dodo_receh', anggaran: 'tata_catatan' },
     instruksi: (opsi, bhs) => L.tb({
+      bantu_ibu: { id: 'Setiap kali membantu Ibu, warnai satu bintang. Berapa bintang yang bisa kamu kumpulkan?', en: 'Colour a star every time you help Mom. How many can you collect?' },
       bintang: { id: 'Warnai satu bintang setiap kali tugasnya selesai. Kumpulkan sebanyak-banyaknya!', en: 'Colour a star each time you finish a task. Collect as many as you can!' },
       jadwal: { id: 'Centang setiap kegiatan yang sudah dilakukan hari ini.', en: "Tick each activity once it's done today." },
       kebiasaan: { id: 'Warnai lingkarannya setiap hari kamu berhasil. Jangan putus rantainya!', en: "Fill in a circle every day you stick to it. Don't break the chain!" },
