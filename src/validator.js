@@ -59,6 +59,7 @@ KTT.validasi = function (s) {
   const n = s.slides.length;
   if (!n) tambah('error', 0, 'Belum ada [SLIDE n].');
   if (n && (n < 3 || n > 10)) tambah('peringatan', 0, `Jumlah slide ${n}; disarankan 3-10.`);
+  else if (n > 8) tambah('info', 0, `Jumlah slide ${n}; standar baru 6-7 slide (termasuk CTA) agar pembaca sampai ke punchline.`);
 
   let jumlahIntensitas3 = 0;
   const pakRtAlias = Object.keys(h.pemeran).find(a => h.pemeran[a] === 'pak_rt');
@@ -75,7 +76,9 @@ KTT.validasi = function (s) {
     if (sl.tipe === 'cta' && idx !== n - 1) tambah('peringatan', sl.no, `${tag}: TIPE=cta sebaiknya di slide terakhir.`);
     if (sl.tipe === 'cta' && !sl.cta) tambah('peringatan', sl.no, `${tag}: slide CTA belum punya baris CTA.`);
     if (sl.tipe === 'produk' && !h.produk) tambah('error', sl.no, `${tag}: slide produk butuh PRODUK_AKTIF di header.`);
-    if (sl.tipe === 'cover' && !sl.judulSlide) tambah('info', sl.no, `${tag}: cover tanpa JUDUL_SLIDE.`);
+    if (sl.tipe === 'cover' && !sl.judulSlide && !sl.hook) tambah('info', sl.no, `${tag}: cover tanpa JUDUL_SLIDE atau HOOK.`);
+    if (sl.n === 1 && !sl.hook) tambah('info', sl.no, `${tag}: belum ada HOOK (teks besar pembuka). Slide pertama yang kuat menaikkan jangkauan.`);
+    if (sl.hook && sl.hook.teks.length > 48) tambah('peringatan', sl.hookNo, `${tag}: HOOK ${sl.hook.teks.length} karakter; usahakan di bawah 48 agar terbaca sekilas.`);
 
     let balonSlide = 0;
     sl.panels.forEach(p => {

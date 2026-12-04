@@ -13,6 +13,7 @@ KTT.renderKeBlob = function (slide, skrip, proyek) {
 };
 
 KTT.teksCaption = function (skrip) {
+  if (KTT.buatCaption) return KTT.buatCaption(skrip).ig + '\n';
   const h = skrip.header;
   const bagian = [];
   if (h.caption) bagian.push(h.caption);
@@ -49,7 +50,8 @@ KTT.eksporZip = async function (skrip, proyek, laporProgres) {
     const blob = await KTT.renderKeBlob(skrip.slides[i], skrip, proyek);
     zip.file(String(i + 1).padStart(2, '0') + '.png', blob);
   }
-  zip.file('caption.txt', KTT.teksCaption(skrip));
+  if (KTT.berkasCaption) { const f = KTT.berkasCaption(skrip); Object.keys(f).forEach(n => zip.file(n, f[n])); }
+  else zip.file('caption.txt', KTT.teksCaption(skrip));
   const tautan = KTT.teksTautan(skrip, proyek);
   if (tautan) zip.file('tautan.txt', tautan);
   const isi = await zip.generateAsync({ type: 'blob' });

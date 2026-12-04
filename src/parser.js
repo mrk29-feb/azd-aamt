@@ -4,7 +4,7 @@ window.KTT = window.KTT || {};
 
 KTT.parse = function (teks) {
   const hasil = {
-    header: { pemeran: {}, judul: '', katalog: '', musim: '', produk: '', caption: '', hashtag: '', seed: 0 },
+    header: { pemeran: {}, judul: '', katalog: '', musim: '', produk: '', caption: '', hashtag: '', seed: 0, captionIg: '', captionReels: '', threads: [], komentarPin: '', story: '' },
     slides: [],
     asetDiminta: [],
     baris: [],          // {no, isi, jenis} untuk pesan validator
@@ -24,7 +24,7 @@ KTT.parse = function (teks) {
   };
 
   const lines = (teks || '').replace(/\r/g, '').split('\n');
-  let slide = null, panel = null, adaBarisIsi = false;
+  let slide = null, panel = null, adaBarisIsi = false, sambung = null;
 
   const panelBaru = (n, attrs, no) => {
     panel = { n, attrs: attrs || {}, latar: null, latarEmosi: null, karakter: [], dialog: [], narasi: [], sfx: [], efek: [], prop: [], produk: null, baris: no };
@@ -50,6 +50,7 @@ KTT.parse = function (teks) {
     // [SLIDE n] ... / [PANEL n] ...
     let m = line.match(/^\[\s*SLIDE\s+(\d+)\s*\]\s*(.*)$/i);
     if (m) {
+      sambung = null;
       const attrs = pecahAtribut(m[2]);
       slide = {
         n: parseInt(m[1], 10), no,
@@ -112,11 +113,16 @@ KTT.parse = function (teks) {
     }
 
     // KUNCI: nilai
-    m = line.match(/^([A-Za-z_]+)\s*:\s*(.*)$/);
+    m = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$/);
     if (m) {
       const kunci = m[1].toUpperCase();
       const nilai = m[2].trim();
       if (!slide) {
+        sambung = null;
+        const panjang = { CAPTION: 'caption', CAPTION_IG: 'captionIg', CAPTION_REELS: 'captionReels', KOMENTAR_PIN: 'komentarPin', STORY: 'story' };
+        if (panjang[kunci]) { hasil.header[panjang[kunci]] = bersihKutip(nilai); sambung = { k: panjang[kunci] }; return; }
+        const mt = kunci.match(/^THREADS?_?(\d*)$/);
+        if (mt) { const i = hasil.header.threads.length; hasil.header.threads.push(bersihKutip(nilai)); sambung = { k: 'threads', i }; return; }
         switch (kunci) {
           case 'KATALOG': hasil.header.katalog = norm(nilai); break;
           case 'JUDUL': hasil.header.judul = bersihKutip(nilai); break;
@@ -144,6 +150,7 @@ KTT.parse = function (teks) {
         case 'LATAR_EMOSI': p.latarEmosi = { no, id: norm(isi) }; break;
         case 'NARASI': p.narasi.push({ no, teks: bersihKutip(nilai) }); break;
         case 'JUDUL_SLIDE': slide.judulSlide = bersihKutip(nilai); slide.judulNo = no; break;
+        case 'HOOK': { const ms = sisa.join('|').match(/sub\s*=\s*(.+)$/i); slide.hook = { teks: bersihKutip(isi), sub: ms ? bersihKutip(ms[1]) : '' }; slide.hookNo = no; break; }
         case 'SFX': {
           const mm = nilai.match(/^(.*?)(?:@\s*([A-Za-z_]+))?\s*$/);
           p.sfx.push({ no, teks: bersihKutip(mm[1]), target: mm[2] || '' });
@@ -159,6 +166,12 @@ KTT.parse = function (teks) {
         case 'CTA': slide.cta = bersihKutip(isi); slide.kataKunci = (attrs.kata_kunci || 'LINK').toUpperCase(); slide.ctaNo = no; break;
         default: hasil.masalahParse.push({ no, pesan: `Baris "${kunci}:" tidak dikenal di dalam slide.` });
       }
+      return;
+    }
+    if (!slide && sambung) {
+      // lanjutan teks panjang di header (caption beberapa baris)
+      if (sambung.k === 'threads') hasil.header.threads[sambung.i] += '\n' + bersihKutip(line);
+      else hasil.header[sambung.k] += '\n' + bersihKutip(line);
       return;
     }
     hasil.masalahParse.push({ no, pesan: `Baris tidak dikenali: "${line.slice(0, 50)}"` });

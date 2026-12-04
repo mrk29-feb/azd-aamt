@@ -15,6 +15,8 @@
     $('subId').value = (paket.subjudul && paket.subjudul.id) || ''; $('subEn').value = (paket.subjudul && paket.subjudul.en) || '';
     $('lini').value = paket.lini; $('bahasa').value = paket.bahasa; $('kertas').value = paket.kertas;
     $('usia').value = paket.usia || ''; $('bingkai').value = paket.bingkai; $('kataKunci').value = paket.kataKunci || '';
+    $('cekGratis').checked = !!paket.gratis; const lj = paket.lanjutan || {}; $('lanjutJudul').value = lj.judul ? lj.judul.id : ''; $('lanjutKk').value = lj.kataKunci || '';
+    document.querySelectorAll('.baris-gratis').forEach(e => { e.hidden = !paket.gratis; });
     $('tokohCover').innerHTML = '<option value="">(otomatis)</option>' + isiTokoh().map(e => `<option value="${e.id}">${e.id}</option>`).join('');
     $('tokohCover').value = paket.tokohCover || '';
     $('seed').value = paket.seed;
@@ -38,12 +40,16 @@
     else paket.kertas = $('kertas').value;
     paket.usia = $('usia').value.trim(); paket.bingkai = $('bingkai').value;
     paket.kataKunci = $('kataKunci').value.trim().toUpperCase(); paket.tokohCover = $('tokohCover').value;
+    paket.gratis = $('cekGratis').checked;
+    if (paket.gratis) { const lj = paket.lanjutan || {}, jd = $('lanjutJudul').value.trim(); paket.lanjutan = { judul: jd ? { id: jd, en: lj.judul && lj.judul.id === jd ? lj.judul.en : jd } : null, kataKunci: $('lanjutKk').value.trim().toUpperCase() }; }
+    document.querySelectorAll('.baris-gratis').forEach(e => { e.hidden = !paket.gratis; });
     paket.seed = Number($('seed').value) || 1;
     paket.palet = $('palet').value === 'bebas' ? { id: 'bebas', warna: $('warnaBebas').value } : { id: $('palet').value };
     $('warnaBebas').disabled = $('palet').value !== 'bebas';
     contohPalet();
   }
-  ['judulId', 'judulEn', 'subId', 'subEn', 'usia', 'kataKunci', 'seed'].forEach(id => $(id).addEventListener('input', () => { bacaForm(); jadwalRender(); }));
+  $('cekGratis').addEventListener('change', () => { bacaForm(); jadwalRender(); });
+  ['judulId', 'judulEn', 'subId', 'subEn', 'usia', 'kataKunci', 'seed', 'lanjutJudul', 'lanjutKk'].forEach(id => $(id).addEventListener('input', () => { bacaForm(); jadwalRender(); }));
   ['lini', 'bahasa', 'kertas', 'bingkai', 'tokohCover', 'palet'].forEach(id => $(id).addEventListener('change', () => { bacaForm(); jadwalRender(); }));
   $('warnaBebas').addEventListener('input', () => { bacaForm(); jadwalRender(); });
   $('btnAcak').onclick = () => { paket.seed = L.seedBaru(); $('seed').value = paket.seed; jadwalRender(); };
@@ -132,7 +138,7 @@
       const c = L.renderHalaman(paket, semua, i, 0.95, ringkas);
       d.appendChild(c);
       const lbl = document.createElement('div'); lbl.className = 'lbl';
-      lbl.textContent = `${i + 1} · ${x.jenis === 'cover' ? 'Cover' : x.jenis === 'petunjuk' ? 'Petunjuk' : x.jenis === 'kunci' ? 'Kunci jawaban' : x.jenis === 'lisensi' ? 'Lisensi' : L.mesin[x.hal.mesin].nama.id}`;
+      lbl.textContent = `${i + 1} · ${x.jenis === 'cover' ? 'Cover' : x.jenis === 'petunjuk' ? 'Petunjuk' : x.jenis === 'kunci' ? 'Kunci jawaban' : x.jenis === 'lisensi' ? 'Lisensi' : x.jenis === 'ajakan' ? 'Ajakan' : L.mesin[x.hal.mesin].nama.id}`;
       d.appendChild(lbl);
       d.onclick = () => bukaBesar(i);
       grid.appendChild(d);

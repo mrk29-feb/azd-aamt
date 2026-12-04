@@ -310,3 +310,38 @@ KTT.gambarSfx = function (ctx, r, teks) {
   ctx.fillStyle = G.sfxIsi; ctx.fillText(teks, 0, 0);
   ctx.restore();
 };
+
+/* Hook: teks besar di slide pembuka (untuk menghentikan scroll), dengan subteks opsional di pita gelap. */
+KTT.ukurHook = function (ctx, hook) {
+  const G = KTT.gaya, u = Math.round(G.ukuranJudul * 1.1);
+  ctx.font = `${u}px ${G.fontJudul}`;
+  const baris = KTT.bungkusTeks(ctx, hook.teks.toUpperCase(), 1000);
+  const tb = u * 1.0;
+  let w = Math.max(...baris.map(b => ctx.measureText(b).width), 10) + 50;
+  let h = baris.length * tb + 26;
+  let sub = null;
+  if (hook.sub) {
+    ctx.font = `40px ${G.fontBalon}`;
+    const sw = ctx.measureText(hook.sub).width + 56;
+    sub = { w: sw, h: 66 }; w = Math.max(w, sw); h += 78;
+  }
+  return { w, h, baris, tinggiBaris: tb, u, sub, teksSub: hook.sub };
+};
+KTT.gambarHook = function (ctx, r, uk) {
+  const G = KTT.gaya;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = `${uk.u}px ${G.fontJudul}`;
+  uk.baris.forEach((b, i) => {
+    const y = r.y + 13 + uk.tinggiBaris * (i + 0.5), x = r.x + r.w / 2;
+    ctx.lineWidth = 24; ctx.strokeStyle = G.garis; ctx.strokeText(b, x, y);
+    ctx.fillStyle = i === uk.baris.length - 1 ? '#FFFFFF' : G.judulIsi; ctx.fillText(b, x, y);
+  });
+  if (uk.sub) {
+    const y = r.y + 13 + uk.tinggiBaris * uk.baris.length + 8;
+    const x = r.x + (r.w - uk.sub.w) / 2;
+    ctx.beginPath(); ctx.roundRect(x, y, uk.sub.w, uk.sub.h, 33); ctx.fillStyle = G.garis; ctx.fill();
+    ctx.font = `40px ${G.fontBalon}`; ctx.fillStyle = '#FFFFFF'; ctx.fillText(uk.teksSub, r.x + r.w / 2, y + uk.sub.h / 2 + 2);
+  }
+  ctx.restore();
+};

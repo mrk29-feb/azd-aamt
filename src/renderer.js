@@ -110,8 +110,18 @@ KTT.renderSlide = function (ctx, opsi) {
   const terpakai = [];
   let atasTersedia = 28;
 
+  // --- hook (teks besar pembuka feed) ---
+  if (slide.hook && slide.hook.teks) {
+    const uk = KTT.ukurHook(ctx, slide.hook);
+    let r = { x: (W - uk.w) / 2, y: 30, w: uk.w, h: uk.h };
+    r = pakaiGeser('hook', r);
+    terpakai.push(r);
+    atasTersedia = Math.max(atasTersedia, r.y + r.h + 10);
+    elemen.push({ kunci: 'hook', r, gambar: () => KTT.gambarHook(ctx, r, uk) });
+  }
+
   // --- judul cover ---
-  if (slide.judulSlide) {
+  if (slide.judulSlide && !(slide.hook && slide.hook.teks)) {
     const uk = KTT.ukurJudul(ctx, slide.judulSlide);
     let r = { x: (W - uk.w) / 2, y: 36, w: uk.w, h: uk.h };
     r = pakaiGeser('judul', r);

@@ -98,6 +98,9 @@
         <label>Usia<input id="usia" placeholder="4–8"></label>
         <label>Bingkai<select id="bingkai"><option value="misi">Misi bernomor</option><option value="biasa">Biasa</option></select></label>
         <label>Kata kunci promosi<input id="kataKunci" placeholder="MISI"></label>
+        <label class="penuh" style="flex-direction:row;align-items:center;gap:6px"><input id="cekGratis" type="checkbox" style="width:auto"> Produk gratis (tanpa tanda air, boleh dibagikan utuh, ditutup halaman ajakan)</label>
+        <label class="baris-gratis">Paket lanjutan (judul)<input id="lanjutJudul" placeholder="mis. Misi Libur Pipit"></label>
+        <label class="baris-gratis">Kata kunci paket lanjutan<input id="lanjutKk" placeholder="MISI"></label>
         <label>Tokoh cover<select id="tokohCover"></select></label>
         <label>Seed<span style="display:flex;gap:6px"><input id="seed" type="number"><button id="btnAcak" type="button" title="Acak semua teka-teki">Acak</button></span></label>
         <label>Palet warna<select id="palet"></select></label>
@@ -220,6 +223,8 @@
 <script src="src/lembar/paket.js"></script>
 <script src="src/lembar/mesin_lanjut.js"></script>
 <script src="src/lembar/mesin_ibu.js"></script>
+<script src="src/lembar/mesin_warna.js"></script>
+<script src="src/lembar/caption_promosi.js"></script>
 <script src="src/lembar/app.js"></script>
 </body>
 </html>

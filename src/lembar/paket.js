@@ -107,7 +107,7 @@ window.KTT = window.KTT || {};
     for (let i = 0; i < berkunci.length; i += 2) halKunci.push({ jenis: 'kunci', daftar: berkunci.slice(i, i + 2) });
     const sertifikat = isi.filter(x => x.hal.mesin === 'sertifikat');
     const biasa = isi.filter(x => x.hal.mesin !== 'sertifikat');
-    const semua = [{ jenis: 'cover' }, { jenis: 'petunjuk' }, ...biasa, ...sertifikat, ...halKunci, { jenis: 'lisensi' }];
+    const semua = [{ jenis: 'cover' }, { jenis: 'petunjuk' }, ...biasa, ...sertifikat, ...halKunci, ...(paket.gratis ? [{ jenis: 'ajakan' }] : []), { jenis: 'lisensi' }];
     // area isi untuk kunci (sama dengan bingkai kepala)
     const K = L.ukuranKertas(paket);
     halKunci.forEach(hk => hk.daftar.forEach(d => {
@@ -132,6 +132,7 @@ window.KTT = window.KTT || {};
     else if (x.jenis === 'petunjuk') L.gambarPetunjuk(ctx, paket, ringkas, i + 1, total);
     else if (x.jenis === 'kunci') L.gambarKunci(ctx, paket, x.daftar, i + 1, total);
     else if (x.jenis === 'lisensi') L.gambarLisensi(ctx, paket, i + 1, total);
+    else if (x.jenis === 'ajakan') halamanAjakan(ctx, paket, L.ukuranKertas(paket), ringkas);
     else L.gambarHalamanIsi(ctx, paket, x.hal, x.siap, i + 1, total, x.nomorMisi, opsi);
   };
 
@@ -197,6 +198,19 @@ window.KTT = window.KTT || {};
   function halamanAjakan(ctx, paket, K, ringkas) {
     const bhs = paket.bahasa, W = K.w;
     ctx.fillStyle = L.warna.krem; ctx.fillRect(0, 0, W, K.h);
+    if (paket.gratis) {
+      const lj = paket.lanjutan || {}, kkL = lj.kataKunci || paket.kataKunci || 'MISI';
+      L.tulis(ctx, L.tb({ id: 'Suka lembar gratisnya?', en: 'Enjoyed this free pack?' }, bhs), W / 2, 36, { ukuran: 12, jenis: 'judul', rata: 'center', lebar: W - 30, ukuranEn: 7 });
+      let y = 64;
+      if (lj.judul) y += L.tulis(ctx, L.tb({ id: `Petualangan berlanjut di "${lj.judul.id}"!`, en: `The adventure continues in "${lj.judul.en}"!` }, bhs), W / 2, y, { ukuran: 6.4, rata: 'center', lebar: W - 50, ukuranEn: 5, jenis: 'judul' }) + 6;
+      y += L.tulis(ctx, L.tb({ id: `Komen ${kkL} di Instagram ${KTT.merek.akun}, tautannya dikirim lewat DM.`, en: `Comment ${kkL} on Instagram ${KTT.merek.akun} and we'll DM you the link.` }, bhs), W / 2, y, { ukuran: 6, rata: 'center', lebar: W - 50, ukuranEn: 5 }) + 8;
+      L.kotakBulat(ctx, 30, y, W - 60, 30, 6, L.warna.sorot1, L.warna.garis, 0.6);
+      L.tulis(ctx, L.tb({ id: 'Boleh dibagikan ke teman dan grup, asalkan berkasnya utuh dan kreditnya tidak dihapus. Terima kasih sudah ikut menyebarkan!', en: 'Feel free to share it with friends, as long as the file stays whole and the credits stay on. Thank you for spreading the word!' }, bhs), W / 2, y + 5, { ukuran: 4.8, rata: 'center', lebar: W - 72, ukuranEn: 4 });
+      L.gambarPustaka(ctx, paket.lini === 'dewasa' ? 'dodo_jempol' : 'pipit_melambai', 30, y + 40, 70, 90, 'kiri');
+      L.gambarPustaka(ctx, 'pakrt_menghakimi', W - 100, y + 60, 70, 70, 'kanan');
+      L.stempel(ctx, W / 2, y + 100, 20, bhs);
+      return;
+    }
     L.tulis(ctx, L.tb({ id: 'Suka sampelnya?', en: 'Enjoyed the sample?' }, bhs), W / 2, 40, { ukuran: 12, jenis: 'judul', rata: 'center', lebar: W - 30, ukuranEn: 7 });
     L.tulis(ctx, L.tb({ id: `Versi lengkapnya berisi ${ringkas.jumlah} lembar, termasuk kunci jawaban dan sertifikat.`, en: `The full pack has ${ringkas.jumlah} pages, including the answer key and a certificate.` }, bhs), W / 2, 70, { ukuran: 6, rata: 'center', lebar: W - 50, ukuranEn: 5 });
     const kk = paket.kataKunci || 'MISI';
@@ -235,7 +249,7 @@ window.KTT = window.KTT || {};
       if (halIsi[1]) tempelHalaman(ctx, halIsi[1], 700, 760, 520, 0.1);
       if (halIsi[0]) tempelHalaman(ctx, halIsi[0], 380, 760, 520, -0.09);
       tempelHalaman(ctx, halCover, 540, 720, 600, 0);
-      pita(ctx, `${ringkas.jumlah} ${L.datar(L.t('lembar', bhs === 'dwi' ? 'id' : bhs), '')} · PDF`, 540, 1240);
+      pita(ctx, `${paket.gratis ? (bhs === 'en' ? 'FREE · ' : 'GRATIS · ') : ''}${ringkas.jumlah} ${L.datar(L.t('lembar', bhs === 'dwi' ? 'id' : bhs), '')} · PDF`, 540, 1240);
       ctx.font = `30px ${L.font.isi}`; ctx.fillStyle = L.warna.tinta; ctx.textAlign = 'center';
       ctx.fillText(`${KTT.merek.toko} · ${KTT.kredit(false)} · ${KTT.merek.akun}`, 540, 1318);
       berkas['cover_4x5.png'] = c;
@@ -273,6 +287,7 @@ window.KTT = window.KTT || {};
       tantangan = { soal, jawab };
     }
     berkas['deskripsi.txt'] = deskripsi(paket, ringkas, judul);
+    Object.assign(berkas, L.captionPromosi(paket, ringkas, judul, !!tantangan));
     progres && progres(1);
     return { berkas, tantangan, judul, ringkas };
   };
@@ -286,6 +301,12 @@ window.KTT = window.KTT || {};
 
   function deskripsi(paket, ringkas, judul) {
     const en = paket.bahasa === 'en';
+    if (paket.gratis) {
+      const lj = paket.lanjutan || {};
+      return en
+        ? `FREE · ${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'en'), '')}\n\nInside (${ringkas.jumlah} printable pages):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nFree to download and share, as long as the file stays whole and the credits stay on.\n${lj.judul ? `Loved it? The adventure continues in "${lj.judul.en}".\n` : ''}Starring the Kos Tanggal Tua characters by ${KTT.merek.toko} (${KTT.kredit(false)}).\n`
+        : `GRATIS · ${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'id'), '')}\n\nIsi (${ringkas.jumlah} lembar siap cetak):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nGratis diunduh dan boleh dibagikan, asalkan berkasnya utuh dan kreditnya tidak dihapus.\n${lj.judul ? `Suka? Petualangannya berlanjut di "${lj.judul.id}" (komen ${lj.kataKunci || paket.kataKunci} di ${KTT.merek.akun}).\n` : ''}Bersama tokoh komik Kos Tanggal Tua oleh ${KTT.merek.toko} (${KTT.kredit(false)}).\n`;
+    }
     const kertas = L.kertas[paket.kertas].nama;
     if (en) return `${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'en'), '')}\n\nWhat's inside (${ringkas.jumlah} printable pages):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nAges: ${paket.usia || 'all ages'}\nFormat: PDF, ${kertas}, print at home as many times as you like.\nStarring Pipit, Dodo and Pak RT from the Kos Tanggal Tua comic by ${KTT.merek.toko} (${KTT.kredit(false)}).\n\nFor personal and family use only.\n`;
     return `${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'id'), '')}\n\nIsi paket (${ringkas.jumlah} lembar siap cetak):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nUsia: ${paket.usia || 'semua umur'}\nFormat: PDF ${kertas}, bisa dicetak berulang kali di rumah.\nBersama Pipit, Dodo, dan Pak RT dari komik Kos Tanggal Tua oleh ${KTT.merek.toko} (${KTT.kredit(false)}).\n\nKomen ${paket.kataKunci || 'MISI'} di ${KTT.merek.akun} untuk tautannya.\nUntuk pemakaian pribadi dan keluarga.\n`;

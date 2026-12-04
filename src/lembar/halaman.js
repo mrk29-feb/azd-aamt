@@ -47,7 +47,7 @@ window.KTT = window.KTT || {};
     const lini = L.namaLini(paket), mk = KTT.merek;
     ctx.fillText(`${typeof lini === 'string' ? lini : lini.id} · © ${new Date().getFullYear()} ${mk.toko} · ${mk.akun}`, M, K.h - 11);
     ctx.textAlign = 'right';
-    const kanan = [L.lisensiUntuk ? `${paket.bahasa === 'en' ? 'Licensed to' : 'Lisensi'}: ${L.lisensiUntuk}` : '', nomor ? `${nomor}${total ? ' / ' + total : ''}` : ''].filter(Boolean).join('   ·   ');
+    const kanan = [!L.lisensiUntuk && paket.gratis ? (paket.bahasa === 'en' ? 'Free to share (keep it whole)' : 'Gratis, boleh dibagikan utuh') : '', L.lisensiUntuk ? `${paket.bahasa === 'en' ? 'Licensed to' : 'Lisensi'}: ${L.lisensiUntuk}` : '', nomor ? `${nomor}${total ? ' / ' + total : ''}` : ''].filter(Boolean).join('   ·   ');
     if (kanan) ctx.fillText(kanan, K.w - M, K.h - 11);
     ctx.restore();
   }
@@ -133,6 +133,12 @@ window.KTT = window.KTT || {};
     ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, W / 2, H - 45.6);
     ctx.restore();
     L.kredit(ctx, W / 2, H - 33, 1);
+    if (paket.gratis) {
+      ctx.save(); ctx.translate(W - 30, 18); ctx.rotate(0.18);
+      L.kotakBulat(ctx, -22, -8, 44, 16, 8, '#E5484D', L.warna.garis, 0.9);
+      ctx.font = L.fontPx(7, 'judul'); ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(bhs === 'en' ? 'FREE' : 'GRATIS', 0, 0.6); ctx.restore();
+    }
   };
 
   /* ---------- blok kredit: toko, created by, akun ---------- */
@@ -157,10 +163,12 @@ window.KTT = window.KTT || {};
       en: `© ${th} ${mk.kreator} · ${mk.toko}. All illustrations, the Kos Tanggal Tua characters (Pipit, Dodo, Tata, Pak RT and family), text, puzzles and designs in this file are original works protected by copyright law.` });
     if (L.lisensiUntuk) par({ id: `Lisensi berkas ini diberikan kepada: ${L.lisensiUntuk}.`, en: `This copy is licensed to: ${L.lisensiUntuk}.` }, 5);
     y += 2; L.tulis(ctx, L.tb({ id: 'Boleh', en: 'You may' }, bhs), M, y, { ukuran: 5.4, jenis: 'judul', warna: L.warna.aksen, ukuranEn: 3.8 }); y += 9;
-    [{ id: 'Mencetak berulang kali untuk anak dan keluarga sendiri.', en: 'Print as many copies as you like for your own children and family.' },
-     { id: 'Guru: mencetak untuk satu kelas yang diajar sendiri.', en: 'Teachers: print for the one class you teach.' }].forEach(o => par(o));
+    (paket.gratis ? [{ id: 'Mencetak berulang kali untuk anak, keluarga, atau kelas yang diajar.', en: 'Print as many copies as you like for your children, family or class.' },
+      { id: 'Membagikan berkas ini secara gratis ke teman, keluarga, atau grup, selama berkasnya utuh dan tidak diubah.', en: 'Share this file for free with friends, family or groups, as long as it stays whole and unchanged.' }]
+    : [{ id: 'Mencetak berulang kali untuk anak dan keluarga sendiri.', en: 'Print as many copies as you like for your own children and family.' },
+     { id: 'Guru: mencetak untuk satu kelas yang diajar sendiri.', en: 'Teachers: print for the one class you teach.' }]).forEach(o => par(o));
     y += 2; L.tulis(ctx, L.tb({ id: 'Tidak boleh', en: 'You may not' }, bhs), M, y, { ukuran: 5.4, jenis: 'judul', warna: '#C2412D', ukuranEn: 3.8 }); y += 9;
-    [{ id: 'Menjual ulang, membagikan, atau mengunggah ulang berkas ini (utuh maupun sebagian), termasuk di grup chat dan marketplace.', en: 'Resell, share or re-upload this file, in whole or in part, including in chat groups and marketplaces.' },
+    [paket.gratis ? { id: 'Menjual berkas ini, atau memotong dan mengunggah ulang sebagian halamannya tanpa kredit.', en: 'Sell this file, or cut out and re-upload pages without the credits.' } : { id: 'Menjual ulang, membagikan, atau mengunggah ulang berkas ini (utuh maupun sebagian), termasuk di grup chat dan marketplace.', en: 'Resell, share or re-upload this file, in whole or in part, including in chat groups and marketplaces.' },
      { id: 'Menghapus atau mengganti nama pencipta, nama toko, dan tanda akun.', en: 'Remove or replace the creator credit, shop name or account mark.' },
      { id: 'Memakai tokoh atau desain untuk produk lain tanpa izin tertulis.', en: 'Use the characters or designs in other products without written permission.' }].forEach(o => par(o));
     y += 4;
@@ -186,7 +194,8 @@ window.KTT = window.KTT || {};
       { id: 'Kerjakan satu misi per hari. Bacakan balon instruksinya bersama anak.', en: 'Do one mission a day and read the speech bubble together.' },
       { id: 'Kunci jawaban ada di bagian akhir ("Kunci dari Pak RT"). Cocokkan bersama, bukan untuk menilai.', en: 'Answers are at the back ("Pak RT\'s Answer Key"). Check them together; it is not a test.' },
       { id: `Setelah semua misi selesai, isi sertifikat dan rayakan! Foto anak bersama sertifikatnya boleh dibagikan dan tandai ${KTT.merek.akun}.`, en: `When every mission is done, fill in the certificate and celebrate! Share a photo and tag ${KTT.merek.akun}.` },
-      { id: 'Untuk pemakaian pribadi dan keluarga. Mohon tidak dijual atau dibagikan ulang.', en: 'For personal and family use only. Please do not resell or share the file.' }
+      paket.gratis ? { id: 'Lembar gratis: boleh dibagikan ke teman dan grup selama berkasnya utuh dan kreditnya tidak dihapus. Mohon tidak dijual.', en: 'Free pack: feel free to share it as long as the file stays whole and the credits stay on. Please do not sell it.' }
+        : { id: 'Untuk pemakaian pribadi dan keluarga. Mohon tidak dijual atau dibagikan ulang.', en: 'For personal and family use only. Please do not resell or share the file.' }
     ];
     let y = 34;
     poin.forEach((p, i) => {

@@ -263,7 +263,7 @@ window.KTT = window.KTT || {};
     }
   }
   L.mesin.mewarnai = {
-    nama: { id: 'Mewarnai pola', en: 'Colouring page' }, kelompok: 'kreasi', tanpaKunci: true, tokoh: 'pipit_menang',
+    nama: { id: 'Mewarnai', en: 'Colouring' }, kelompok: 'kreasi', tanpaKunci: true, tokoh: 'pipit_menang',
     opsiBawaan: { pola: 'hati', teks: '' },
     opsiUI: [
       { kunci: 'pola', label: 'Pola', jenis: 'pilih', pilihan: [['hati', 'Hati penuh bunga'], ['buket', 'Buket bunga dalam vas']] },

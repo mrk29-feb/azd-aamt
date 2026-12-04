@@ -3,7 +3,7 @@
 window.KTT = window.KTT || {};
 (function () {
   const KUNCI = 'ktt-tokoh';
-  const bawaanId = new Set(['dodo', 'tata', 'pak_rt', 'pak_irit', 'bu_sigap', 'pipit', 'bu_tagih', 'mbah_kapan', 'bu_warung', 'kurir', 'bos', 'teman']);
+  const bawaanId = new Set(['dodo', 'tata', 'pak_rt', 'pak_irit', 'bu_sigap', 'pipit', 'bu_tagih', 'mbah_kapan', 'bu_warung', 'kurir', 'bos', 'teman', 'pak_dhani']);
 
   // pose awal yang ditawarkan saat membuat tokoh baru (deskripsi dalam bahasa Inggris untuk prompt gambar)
   KTT.poseAwal = [

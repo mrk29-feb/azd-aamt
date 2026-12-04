@@ -18,6 +18,11 @@ KTT.katalog = {
       "tier": "ringan",
       "bicara": false
     },
+    "pak_dhani": {
+      "nama": "Pak Dhani",
+      "tier": "ringan",
+      "bicara": true
+    },
     "pak_irit": {
       "nama": "Pak Irit",
       "tier": "ringan",
