@@ -276,3 +276,13 @@ KTT.produkDipakai = function (skrip) {
   skrip.slides.forEach(sl => sl.panels.forEach(p => { if (p.produk && p.produk.id) set.add(p.produk.id); }));
   return [...set];
 };
+
+/* Jenis produk: 'affiliate' atau 'sendiri'. Pilihan manual menang; bila 'auto',
+   ditebak dari tautan (lynk.id, gumroad, dsb. = produk sendiri). */
+KTT.domainSendiri = ['lynk.id', 'gumroad.com', 'payhip.com', 'karyakarsa.com', 'trakteer.id', 'myr.id', 'mayar.id', 'mayar.link', 'etsy.com'];
+KTT.jenisProduk = function (id) {
+  const pr = ((KTT.dataProduk || {})[id]) || {};
+  if (pr.jenis === 'affiliate' || pr.jenis === 'sendiri') return pr.jenis;
+  const t = (pr.tautan || '').toLowerCase();
+  return KTT.domainSendiri.some(d => t.includes(d)) ? 'sendiri' : 'affiliate';
+};

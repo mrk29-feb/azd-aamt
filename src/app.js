@@ -3,6 +3,7 @@
   const $ = id => document.getElementById(id);
   const G = KTT.gaya;
   let proyek = KTT.proyekBaru();
+  Object.defineProperty(KTT, 'dataProduk', { get: () => proyek.produk, configurable: true });
   let skrip = KTT.parse('');
   let masalah = [];
   let slideAktif = null;     // indeks slide di editor
@@ -153,7 +154,12 @@
         <div>
           <b>${escapeHtml(id)}</b> ${dipakai.includes(id) ? '<span class="chip">dipakai skrip</span>' : '<span class="chip kurang">tidak dipakai skrip</span>'}
           <input type="text" class="nama" placeholder="Nama singkat, mis. Botol lipat 600 ml" value="${escapeHtml(pr.nama || '')}">
-          <input type="text" class="tautan" placeholder="Tautan affiliate (untuk dibalas lewat DM)" value="${escapeHtml(pr.tautan || '')}">
+          <input type="text" class="tautan" placeholder="Tautan produk: affiliate atau lynk (untuk dibalas lewat DM)" value="${escapeHtml(pr.tautan || '')}">
+          <select class="jenis" title="Menentukan label kecil di slide penutup">
+            <option value="auto"${!pr.jenis || pr.jenis === 'auto' ? ' selected' : ''}>Jenis: otomatis dari tautan (${KTT.jenisProduk(id) === 'sendiri' ? 'produk sendiri' : 'affiliate'})</option>
+            <option value="affiliate"${pr.jenis === 'affiliate' ? ' selected' : ''}>Affiliate (label "link affiliate")</option>
+            <option value="sendiri"${pr.jenis === 'sendiri' ? ' selected' : ''}>Produk sendiri (label "produk original")</option>
+          </select>
           <div class="baris-tombol">
             ${pr.asli ? '<button class="potong">Potong &amp; latar</button>' : ''}
             <button class="pilih">${pr.asli ? 'Ganti foto' : 'Pilih foto'}</button>
@@ -179,8 +185,9 @@
       const ubah = (kelas, kunci) => div.querySelector(kelas).addEventListener('change', e => {
         (proyek.produk[id] = proyek.produk[id] || {})[kunci] = e.target.value.trim();
         simpan(); masalah = KTT.validasi(skrip).concat(cekProduk()); tampilkanValidasi();
+        if (kunci !== 'nama') { prosesSkrip(); }
       });
-      ubah('.nama', 'nama'); ubah('.tautan', 'tautan');
+      ubah('.nama', 'nama'); ubah('.tautan', 'tautan'); ubah('.jenis', 'jenis');
       wadah.appendChild(div);
     });
   }

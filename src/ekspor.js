@@ -21,7 +21,7 @@ KTT.teksCaption = function (skrip) {
   return bagian.join('\n\n') + '\n';
 };
 
-// daftar tautan affiliate untuk dibalas lewat DM (tidak tampil di gambar)
+// daftar tautan produk (affiliate atau milik sendiri) untuk dibalas lewat DM (tidak tampil di gambar)
 KTT.teksTautan = function (skrip, proyek) {
   const ids = KTT.produkDipakai ? KTT.produkDipakai(skrip) : [];
   const kk = (skrip.slides.find(s => s.tipe === 'cta') || {}).kataKunci;

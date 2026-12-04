@@ -287,13 +287,17 @@ KTT.renderCta = function (ctx, slide, skrip, pakaiGeser, elemen, geser) {
   const tinggiKotak = imgProduk ? 150 : 170;
   ctx.font = `${imgProduk ? 104 : 120}px ${G.fontJudul}`;
   const lk = ctx.measureText(kk).width + 120;
-  const ky = r.y + baris.length * tinggiBaris + (imgProduk ? 50 : 80);
+  const ky = r.y + baris.length * tinggiBaris + (imgProduk ? 36 : 80);
   ctx.fillStyle = G.aksen;
   ctx.beginPath(); ctx.roundRect((W - lk) / 2, ky, lk, tinggiKotak, 34); ctx.fill();
   ctx.lineWidth = 6; ctx.strokeStyle = G.garis; ctx.stroke();
   ctx.fillStyle = '#FFFFFF'; ctx.fillText(kk, W / 2, ky + tinggiKotak / 2 + 4);
 
-  const yTtd = Math.max(H - 275, ky + tinggiKotak + 60);
+  // label di bawah akun: affiliate (wajib diungkap) atau produk sendiri
+  const labelProduk = idProduk ? (KTT.jenisProduk(idProduk) === 'sendiri' ? 'produk original' : 'link affiliate') : '';
+  const rapat = !!labelProduk;
+  const yTtd = Math.max(H - 275, ky + tinggiKotak + (rapat ? 52 : 60));
+  const dK = rapat ? 44 : 50, dA = rapat ? 86 : 98, dL = rapat ? 128 : 150;
   ctx.fillStyle = G.tinta;
   ctx.font = `56px ${G.fontBalon}`;
   ctx.fillText(G.tandaTangan, W / 2, yTtd);
@@ -301,16 +305,16 @@ KTT.renderCta = function (ctx, slide, skrip, pakaiGeser, elemen, geser) {
   const kredit = KTT.kredit ? KTT.kredit(false) : '';
   if (kredit) {
     ctx.font = `30px ${G.fontBalon}`; ctx.fillStyle = G.aksen;
-    ctx.fillText(kredit, W / 2, yTtd + 50);
+    ctx.fillText(kredit, W / 2, yTtd + dK);
     const lw = ctx.measureText(kredit).width / 2 + 26;
-    [-1, 1].forEach(a => kilauKecil(ctx, W / 2 + a * lw, yTtd + 50, 11, G));
+    [-1, 1].forEach(a => kilauKecil(ctx, W / 2 + a * lw, yTtd + dK, 11, G));
   }
   ctx.font = `36px ${G.fontBalon}`; ctx.fillStyle = G.tinta;
-  ctx.fillText(G.tandaAkun, W / 2, yTtd + 98);
-  if (idProduk) {
+  ctx.fillText(G.tandaAkun, W / 2, yTtd + dA);
+  if (labelProduk) {
     ctx.font = `28px ${G.fontBalon}`;
     ctx.fillStyle = 'rgba(46,31,40,0.7)';
-    ctx.fillText('link affiliate', W / 2, yTtd + 150);
+    ctx.fillText(labelProduk, W / 2, yTtd + dL);
   }
 };
 
