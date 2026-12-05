@@ -239,6 +239,7 @@ L.kilau = function (ctx, x, y, r) {
     return L.paletSiap[p.id] || L.paletSiap.krem;
   };
   L.terapkanPalet = function (paket) {
+    L.kosakataAktif = !!(paket.kosakata && paket.bahasa === 'en');
     const p = L.ambilPalet(paket);
     Object.assign(L.warna, L.warnaAsal, { krem: p.latar, aksen: p.aksen, kuning: p.kuning, sorot1: p.sorot1, sorot2: p.sorot2, sorot3: p.sorot3, muda: p.muda });
     return p;

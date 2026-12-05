@@ -64,20 +64,33 @@ window.KTT = window.KTT || {};
     },
     discover_id: {
       nama: 'Discover Indonesia with Pipit (English)',
-      paket: { judul: { id: 'Jelajah Indonesia Bersama Pipit', en: 'Discover Indonesia with Pipit' }, subjudul: { id: 'Satwa, budaya, makanan, dan tempat terkenal', en: 'Animals, culture, food and famous places of Indonesia' }, lini: 'anak', bahasa: 'en', kertas: 'letter', usia: '5–10', bingkai: 'misi', kataKunci: 'INDONESIA', tokohCover: 'pipit_melambai', palet: { id: 'persik' } },
+      paket: { judul: { id: 'Jelajah Indonesia Bersama Pipit', en: 'Discover Indonesia with Pipit' }, subjudul: { id: 'Satwa, budaya, makanan, dan tempat terkenal', en: 'Animals, culture, food and famous places of Indonesia' }, lini: 'anak', bahasa: 'en', kosakata: true, kertas: 'letter', usia: '5–10', bingkai: 'misi', kataKunci: 'INDONESIA', tokohCover: 'pipit_melambai', palet: { id: 'persik' } },
       halaman: [
         { mesin: 'carikata', opsi: { tema: 'satwa_id', tingkat: 'mudah' } },
-        { mesin: 'labirin', opsi: { tingkat: 'mudah', bentuk: 'kotak', cerita: 2 } },
+        { mesin: 'labirin', opsi: { tingkat: 'mudah', bentuk: 'kotak', cerita: 7 } },
         { mesin: 'menebalkan', opsi: { isi: 'kata', tema: 'satwa_id' } },
+        { mesin: 'pasangkan', opsi: { sumber: 'tema', tema: 'budaya', jumlah: 5 } },
         { mesin: 'carikata', opsi: { tema: 'budaya', tingkat: 'sedang' } },
-        { mesin: 'bingo', opsi: { tema: 'budaya', tema2: 'tempat', ukuran: 4 } },
+        { mesin: 'bingo', opsi: { tema: 'budaya', tema2: 'wisata_id', ukuran: 4 } },
         { mesin: 'carikata', opsi: { tema: 'makanan', tingkat: 'sedang' } },
-        { mesin: 'berhitung', opsi: { format: 'cerita', operasi: 'campur', tingkat: 'mudah', tema: 'buah' } },
-        { mesin: 'carikata', opsi: { tema: 'tempat', tingkat: 'sedang' } },
-        { mesin: 'menebalkan', opsi: { isi: 'kata', tema: 'tempat' } },
-        { mesin: 'labirin', opsi: { tingkat: 'sedang', bentuk: 'bintang', cerita: 4 } },
-        { mesin: 'bingo', opsi: { tema: 'budaya', tema2: 'tempat', ukuran: 4, panggil: true } },
-        { mesin: 'sertifikat', opsi: {} }
+        { mesin: 'uang', opsi: { format: 'kembalian', tingkat: 'mudah', tema: 'makanan' } },
+        { mesin: 'carikata', opsi: { tema: 'wisata_id', tingkat: 'sedang' } },
+        { mesin: 'menebalkan', opsi: { isi: 'kata', tema: 'wisata_id' } },
+        { mesin: 'labirin', opsi: { tingkat: 'sedang', bentuk: 'bintang', cerita: 6 } },
+        { mesin: 'mewarnai', opsi: { pola: 'ikon', tema: 'satwa_id', contoh: true } },
+        { mesin: 'bingo', opsi: { tema: 'budaya', tema2: 'wisata_id', ukuran: 4, panggil: true } },
+        { mesin: 'sertifikat', opsi: { judul: { id: 'Penjelajah Indonesia', en: 'Indonesia Explorer' } } }
+      ]
+    },
+    gratis_discover: {
+      nama: 'GRATIS · Discover Indonesia Mini Pack (English)',
+      paket: { gratis: true, judul: { id: 'Jelajah Indonesia Mini', en: 'Discover Indonesia: Free Mini Pack' }, subjudul: { id: 'Sampel gratis', en: 'Free printable sampler with Indonesian words' }, lini: 'anak', bahasa: 'en', kosakata: true, kertas: 'letter', usia: '5–10', bingkai: 'misi', kataKunci: 'INDONESIA', tokohCover: 'pipit_melambai', palet: { id: 'persik' },
+        lanjutan: { judul: { id: 'Jelajah Indonesia Bersama Pipit', en: 'Discover Indonesia with Pipit (full pack)' }, kataKunci: 'INDONESIA' } },
+      halaman: [
+        { mesin: 'carikata', opsi: { tema: 'makanan', tingkat: 'mudah' } },
+        { mesin: 'labirin', opsi: { tingkat: 'mudah', bentuk: 'kotak', cerita: 6 } },
+        { mesin: 'pasangkan', opsi: { sumber: 'tema', tema: 'satwa_id', jumlah: 5 } },
+        { mesin: 'sertifikat', opsi: { judul: { id: 'Penjelajah Indonesia', en: 'Indonesia Explorer' } } }
       ]
     }
   };
@@ -288,9 +301,104 @@ window.KTT = window.KTT || {};
     }
     berkas['deskripsi.txt'] = deskripsi(paket, ringkas, judul);
     Object.assign(berkas, L.captionPromosi(paket, ringkas, judul, !!tantangan));
+    // paket berbahasa Inggris: pin Pinterest 2:3 dan teks etalase Gumroad/Etsy
+    if (bhs === 'en') {
+      const sub = L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'en'), '');
+      const info = `${paket.usia ? 'Ages ' + paket.usia + ' · ' : ''}${ringkas.jumlah} printable pages`;
+      const judulPin = (ctx, atas, bawah, warnaLatar) => {
+        ctx.fillStyle = warnaLatar; ctx.fillRect(0, 0, 1000, 330);
+        ctx.textAlign = 'center'; ctx.fillStyle = L.warna.tinta;
+        let u = 74; ctx.font = `${u}px ${L.font.judul}`;
+        const kata = atas.split(' '), baris = []; let b = '';
+        kata.forEach(w => { const c = b ? b + ' ' + w : w; if (ctx.measureText(c).width > 900 && b) { baris.push(b); b = w; } else b = c; }); baris.push(b);
+        baris.slice(0, 3).forEach((t, i) => ctx.fillText(t, 500, 100 + i * 82));
+        ctx.font = `38px ${L.font.isi}`; ctx.fillText(bawah, 500, 100 + Math.min(3, baris.length) * 82 + 10);
+      };
+      { const { c, ctx } = kanvasPx(1000, 1500); ctx.fillStyle = L.warna.krem; ctx.fillRect(0, 0, 1000, 1500);
+        judulPin(ctx, judul, info, L.warna.sorot1);
+        if (halIsi[0]) tempelHalaman(ctx, halIsi[0], 690, 930, 520, 0.08);
+        tempelHalaman(ctx, halCover, 400, 920, 620, -0.04);
+        pita(ctx, paket.gratis ? 'FREE PRINTABLE' : 'PRINTABLE PDF', 500, 1400);
+        berkas['pin_1_cover.png'] = c; }
+      { const { c, ctx } = kanvasPx(1000, 1500); ctx.fillStyle = L.warna.krem; ctx.fillRect(0, 0, 1000, 1500);
+        judulPin(ctx, "What's inside", paket.kosakata ? 'Indonesian words with English meanings' : sub, L.warna.sorot2);
+        const hs = [halCover].concat(halIsi).slice(0, 4);
+        hs.forEach((h, i) => tempelHalaman(ctx, h, 270 + (i % 2) * 460, 640 + Math.floor(i / 2) * 560, 400, (i % 2 ? 1 : -1) * 0.03));
+        berkas['pin_2_isi.png'] = c; }
+      if (halIsi[1]) { const { c, ctx } = kanvasPx(1000, 1500); ctx.fillStyle = L.warna.krem; ctx.fillRect(0, 0, 1000, 1500);
+        judulPin(ctx, paket.kosakata ? 'Learn Indonesian words with Pipit' : 'Screen-free fun for kids', `${judul}`, L.warna.sorot3);
+        tempelHalaman(ctx, halIsi[1], 500, 930, 820, 0);
+        berkas['pin_3_halaman.png'] = c; }
+      berkas['etalase_gumroad.txt'] = teksEtalase(paket, ringkas, judul, sub);
+      berkas['pinterest.txt'] = teksPinterest(paket, ringkas, judul);
+    }
     progres && progres(1);
     return { berkas, tantangan, judul, ringkas };
   };
+
+  function teksEtalase(paket, ringkas, judul, sub) {
+    const daftar = ringkas.daftar.map(d => '- ' + d).join('\n');
+    const usia = paket.usia ? `Ages ${paket.usia}` : 'Kids';
+    const kunci = paket.kosakata ? 'Indonesian Words for Kids' : 'Kids Activity Pack';
+    const lisensi = paket.gratis
+      ? 'Free to print and share, as long as the file stays whole and the credits stay on. Please do not sell it.'
+      : 'Personal and family use; teachers may print for one class. Please do not resell or share the file. Ask about a classroom/school license.';
+    return `TITLE (searchable)
+${judul} | ${kunci} | Printable Worksheets ${usia} | ${paket.gratis ? 'Free Sample' : 'Instant Download PDF'}
+
+SHORT SUMMARY
+${sub}. ${ringkas.jumlah} printable pages starring Pipit and Pak RT the cat.
+
+DESCRIPTION
+${judul} is a printable activity pack for ${usia.toLowerCase()} starring Pipit, an Indonesian girl, and Pak RT, the very judgmental orange cat.${paket.kosakata ? '\nEvery word is in Indonesian with its English meaning, so children learn real Indonesian vocabulary (like bakso = meatballs) while they play. Perfect for Indonesian families abroad, homeschool country studies and culture classes.' : ''}
+
+WHO IT'S FOR
+- Parents who want screen-free, meaningful activities
+- Homeschoolers studying countries and cultures${paket.kosakata ? '\n- Indonesian diaspora families keeping the language alive at home' : ''}
+- Teachers (one class per purchase)
+
+WHAT'S INSIDE (${ringkas.jumlah} pages)
+${daftar}
+
+HOW TO USE
+Print at home on A4 or US Letter paper (both sizes included). One page a day works great. Answer key included.
+
+LICENSE
+${lisensi}
+
+FAQ
+Q: Which paper size? A: Both A4 and US Letter are included.
+Q: Is it digital? A: Yes, a PDF download. Nothing is shipped.
+Q: What age? A: ${usia}. Younger children may need a little help reading.
+
+Made by ${KTT.merek.toko} (${KTT.kredit(true)}). Instagram: ${KTT.merek.akun}
+`;
+  }
+  function teksPinterest(paket, ringkas, judul) {
+    const k = paket.kosakata;
+    const ide = [
+      [`${judul} (printable)`, `${ringkas.jumlah} printable activity pages for kids starring Pipit. Instant PDF download.`],
+      [k ? 'Indonesian words for kids: printable worksheets' : 'Screen-free printable activities for kids', k ? 'Learn Indonesian words like bakso, batik and komodo with English meanings. Word search, mazes and more.' : 'Mazes, word searches and puzzles to print at home.'],
+      ['Country study: Indonesia for kids', 'Homeschool geography unit on Indonesia: animals, food, culture and famous places.'],
+      ['Indonesian culture activities for kids', 'Batik, wayang, angklung and more in kid-friendly puzzles.'],
+      ['Komodo, orangutan & more: animals of Indonesia', 'Printable word search and tracing pages about Indonesian animals.'],
+      ['Indonesian food word search for kids', 'Nasi goreng, sate, bakso and klepon. A tasty printable puzzle.'],
+      ['Rainy day printable pack', 'Keep kids busy with mazes, bingo and word searches. Print and play.'],
+      ['Printable bingo game for kids', 'Picture bingo cards plus calling cards. Great for classrooms and family game night.'],
+      ['Diaspora family activity: learn Indonesian', 'Help your kids connect with Indonesia through play. Printable PDF.'],
+      ['Kids certificate + activity pack', 'Finish every mission and earn an Indonesia Explorer certificate!']
+    ];
+    const umum = [
+      [`${judul} (printable)`, `${ringkas.jumlah} printable activity pages for kids starring Pipit. Instant PDF download.`],
+      ['Screen-free printable activities for kids', 'Mazes, word searches and puzzles to print at home.'],
+      ['Rainy day printable pack', 'Keep kids busy with fun pages. Print and play.'],
+      ['Homeschool printable worksheets', 'Ready-to-print pages with an answer key and a certificate.'],
+      ['Quiet time activities for kids', 'Calm, screen-free puzzles for afternoons and travel.'],
+      ['Kids certificate + activity pack', 'Finish every mission and earn a certificate!']
+    ];
+    const daftarPin = k || /indonesia/i.test(judul) ? ide : umum;
+    return daftarPin.map(([t, d], i) => `${i + 1}. ${t}\n   ${d}`).join('\n\n') + '\n\nTip: pin 1 image per day; link each pin to the product page.\n';
+  }
 
   function pita(ctx, teks, x, y) {
     ctx.save(); ctx.font = `52px ${L.font.judul}`; const w = ctx.measureText(teks).width + 80;

@@ -56,7 +56,7 @@ KTT.pustakaLembar = [
     ['orangutan', 'orangutan', 'an orangutan'], ['komodo', 'komodo dragon', 'a komodo dragon'], ['bekantan', 'proboscis monkey', 'a proboscis monkey'],
     ['harimau', 'sumatran tiger', 'a sumatran tiger'], ['badak', 'javan rhino', 'a one-horned javan rhino'], ['cenderawasih', 'bird of paradise', 'a bird of paradise'],
     ['jalak bali', 'bali starling', 'a white bali starling'], ['anoa', 'anoa', 'an anoa dwarf buffalo'], ['tarsius', 'tarsier', 'a tarsier with huge eyes'],
-    ['gajah', 'elephant', 'a sumatran elephant'], ['penyu', 'sea turtle', 'a green sea turtle'], ['pesut', 'dolphin', 'an irrawaddy river dolphin'] ] },
+    ['gajah', 'sumatran elephant', 'a sumatran elephant'], ['penyu', 'sea turtle', 'a green sea turtle'], ['pesut', 'irrawaddy dolphin', 'an irrawaddy river dolphin'] ] },
   { id: 'ikon_kendaraan', jenis: 'ikon', nama: 'Kendaraan', isi: [
     ['angkot', 'minibus', 'a small public minibus'], ['becak', 'pedicab', 'a pedicab (becak)'], ['motor', 'motorbike', 'a scooter motorbike'],
     ['bus', 'bus', 'a city bus'], ['kereta', 'train', 'a train'], ['kapal', 'ship', 'a passenger ship'], ['pesawat', 'airplane', 'an airplane'],
@@ -99,9 +99,16 @@ KTT.pustakaLembar = [
     ['yoyo', 'yo-yo', 'a yo-yo'], ['bola', 'ball', 'a ball'], ['boneka', 'doll', 'a doll'], ['lompat tali', 'jump rope', 'a jump rope'],
     ['kapal otok', 'toy boat', 'a tin toy boat'], ['puzzle', 'puzzle', 'a jigsaw puzzle piece'], ['karet gelang', 'rubber bands', 'a chain of rubber bands'], ['catur', 'chess', 'a chess piece'] ] },
   { id: 'ikon_tempat', jenis: 'ikon', nama: 'Tempat terkenal Indonesia', isi: [
-    ['borobudur', 'borobudur', 'borobudur temple'], ['monas', 'national monument', 'the national monument of jakarta'], ['prambanan', 'prambanan', 'prambanan temple'], ['danau toba', 'lake toba', 'a lake with an island'],
-    ['raja ampat', 'raja ampat', 'small green islands in clear sea'], ['bromo', 'mount bromo', 'a volcano with smoke'], ['tanah lot', 'tanah lot', 'a sea temple on a rock'], ['jam gadang', 'clock tower', 'a traditional clock tower'],
+    ['borobudur', 'borobudur', 'borobudur temple'], ['monas', 'National Monument', 'the national monument of jakarta'], ['prambanan', 'prambanan', 'prambanan temple'], ['danau toba', 'Lake Toba', 'a lake with an island'],
+    ['raja ampat', 'raja ampat', 'small green islands in clear sea'], ['bromo', 'Mount Bromo', 'a volcano with smoke'], ['tanah lot', 'tanah lot', 'a sea temple on a rock'], ['jam gadang', 'jam gadang', 'a traditional clock tower'],
     ['pantai', 'beach', 'a beach with a palm tree'], ['sawah', 'rice terraces', 'green rice terraces'], ['pasar', 'market', 'a traditional market stall'], ['mercusuar', 'lighthouse', 'a lighthouse'] ] },
+  { id: 'ikon_landmark', jenis: 'ikon', nama: 'Landmark Indonesia', isi: [
+    ['pulau komodo', 'Komodo Island', 'a rocky green island with a komodo dragon on the shore'], ['kawah ijen', 'Ijen Crater', 'a volcano crater with glowing blue fire and a turquoise lake'],
+    ['danau kelimutu', 'Kelimutu Lakes', 'three small crater lakes in different colors: turquoise, dark green and brown'], ['masjid istiqlal', 'Istiqlal Mosque', 'a large white mosque with one big dome and a tall minaret'],
+    ['gedung sate', 'Gedung Sate', 'a white colonial building with a central roof spire topped by six small skewer-like ornaments'], ['lawang sewu', 'lawang sewu', 'a long white colonial building with many arched doors and two small towers'],
+    ['jembatan ampera', 'Ampera Bridge', 'a red bridge with two tall square towers over a river'], ['tugu jogja', 'Tugu Monument', 'a white pointed monument column with a golden tip at a crossroad'],
+    ['pura ulun danu', 'Ulun Danu Temple', 'a Balinese temple with tall tiered black thatched roofs standing on a lake'], ['pulau derawan', 'Derawan Island', 'a white sand island with a wooden water villa and a sea turtle in clear blue water'],
+    ['gunung rinjani', 'Mount Rinjani', 'a tall volcano with a crescent-shaped blue lake in its crater'], ['benteng rotterdam', 'Fort Rotterdam', 'an old fort with thick stone walls and a red-roofed white building inside'] ] },
   { id: 'ikon_hiasan', jenis: 'ikon', nama: 'Hiasan dan hadiah', isi: [
     ['bintang', 'star', 'a yellow star'], ['hati', 'heart', 'a red heart'], ['medali', 'medal', 'a gold medal'], ['piala', 'trophy', 'a gold trophy'],
     ['hadiah', 'gift', 'a wrapped gift box'], ['balon', 'balloon', 'a balloon'], ['kilau', 'sparkle', 'a sparkle'], ['pita', 'ribbon', 'a ribbon bow'],

@@ -9,7 +9,8 @@ window.KTT = window.KTT || {};
   /* ======================= BERHITUNG ======================= */
   const tokohNama = ['Pipit', 'Dodo', 'Tata', 'Bu Sigap', 'Mbah'];
   const jamak = w => /(s|sh|ch|x)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /(fish|sheep|deer)$/.test(w) ? w : w + 's';
-  const bendaEn = (k, n) => n === 1 ? k.en : (/s$/.test(k.en) ? k.en : jamak(k.en));
+  const bendaEn0 = (k, n) => n === 1 ? k.en : (/s$/.test(k.en) ? k.en : jamak(k.en));
+  const bendaEn = (k, n) => L.kosakataAktif ? `${k.id} (${bendaEn0(k, n)})` : bendaEn0(k, n);
 
   function soal(rng, operasi, tingkat) {
     const maks = { mudah: 10, sedang: 20, sulit: 100 }[tingkat] || 20;
@@ -22,18 +23,20 @@ window.KTT = window.KTT || {};
   function buatBerhitung(rng, opsi) {
     const tema = L.ambilTema(opsi.tema || 'buah');
     if (opsi.format === 'gambar') {
-      const baris = Array.from({ length: 6 }, () => {
-        const k = rng.pilih(tema.kata);
+      const urut = rng.kocok(tema.kata);
+      const baris = Array.from({ length: 6 }, (_, i) => {
+        const k = urut[i % urut.length];
         if (opsi.operasi === 'tambah' || opsi.operasi === 'campur') { const a = rng.int(1, 4), b = rng.int(1, 4); return { k, a, b, hasil: a + b, jenis: 'tambah' }; }
         const n = rng.int(1, opsi.tingkat === 'mudah' ? 5 : 10); return { k, a: n, hasil: n, jenis: 'hitung' };
       });
       return { format: 'gambar', baris };
     }
     if (opsi.format === 'cerita') {
-      const daftar = Array.from({ length: 4 }, () => {
+      const urutC = rng.kocok(tema.kata);
+      const daftar = Array.from({ length: 4 }, (_, i) => {
         const s = soal(rng, opsi.operasi === 'kali' ? 'kali' : rng.pilih(['tambah', 'kurang', opsi.operasi === 'campur' ? 'tambah' : opsi.operasi]), opsi.tingkat === 'sulit' ? 'sedang' : opsi.tingkat);
         const [A, B] = rng.kocok(tokohNama);
-        return { ...s, A, B, k: rng.pilih(tema.kata) };
+        return { ...s, A, B, k: urutC[i % urutC.length] };
       });
       return { format: 'cerita', daftar };
     }
@@ -136,9 +139,9 @@ window.KTT = window.KTT || {};
   function buatMenebalkan(rng, opsi, konteks) {
     if (opsi.isi === 'kata') {
       const t = L.ambilTema(opsi.tema || 'buah');
-      const bhs = konteks.bahasa === 'id' ? 'id' : 'en';
+      const bhs = konteks.bahasa === 'id' || L.kosakataAktif ? 'id' : 'en';
       const kata = rng.kocok(t.kata).filter(k => k[bhs].length <= 9).slice(0, 7);
-      return { jenis: 'kata', baris: kata.map(k => ({ teks: k[bhs], ikon: k.ikon, arti: konteks.bahasa === 'dwi' ? k.id : null })) };
+      return { jenis: 'kata', baris: kata.map(k => ({ teks: k[bhs], ikon: k.ikon, arti: L.kosakataAktif ? k.en : konteks.bahasa === 'dwi' ? k.id : null })) };
     }
     const semua = isiMenebalkan[opsi.isi] ? isiMenebalkan[opsi.isi]() : isiMenebalkan.huruf_besar();
     const mulai = Math.max(0, Math.min(semua.length - 1, Number(opsi.mulai) || 0));
@@ -310,7 +313,7 @@ window.KTT = window.KTT || {};
     ],
     judul: (opsi, bhs) => L.tb({
       bintang: { id: 'Tabel bintang minggu ini', en: 'My star chart' }, bantu_ibu: { id: 'Seminggu membantu Ibu', en: 'My helping-Mom week' }, jadwal: { id: 'Jadwal harianku', en: 'My daily schedule' },
-      kebiasaan: { id: 'Pelacak kebiasaan 30 hari', en: '30-day habit tracker' }, hemat: { id: `Tantangan Hemat ${opsi.hari || 30} Hari`, en: `${opsi.hari || 30}-Day Savings Challenge` },
+      kebiasaan: { id: `Pelacak kebiasaan ${opsi.hari || 30} hari`, en: `${opsi.hari || 30}-day habit tracker` }, hemat: { id: `Tantangan Hemat ${opsi.hari || 30} Hari`, en: `${opsi.hari || 30}-Day Savings Challenge` },
       anggaran: { id: 'Anggaran bulan ini', en: 'Monthly budget' }
     }[opsi.varian] || { id: 'Pelacak', en: 'Tracker' }, bhs),
     tokohVarian: { bantu_ibu: 'busigap_kertas', bintang: 'pipit_menang', jadwal: 'busigap_kertas', kebiasaan: 'tata_catatan', hemat: 'dodo_receh', anggaran: 'tata_catatan' },
@@ -348,10 +351,11 @@ window.KTT = window.KTT || {};
   function sel(ctx, k, x, y, w, h, bhs) {
     const adaIkon = k.ikon && L.gambarPustaka(ctx, k.ikon, x + w * 0.15, y + 1.5, w * 0.7, h * 0.58);
     ctx.fillStyle = L.warna.tinta; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const teks = bhs === 'id' ? k.id : k.en;
+    const teks = bhs === 'id' || L.kosakataAktif ? k.id : k.en;
     ctx.font = L.fontPx(Math.min(4.2, w * 0.13), 'judul');
     ctx.fillText(teks.toUpperCase(), x + w / 2, adaIkon ? y + h * 0.8 : y + h / 2);
-    if (bhs === 'dwi') { ctx.font = L.fontPx(Math.min(3, w * 0.1), 'isi'); ctx.fillStyle = '#7A6A72'; ctx.fillText(k.id, x + w / 2, adaIkon ? y + h * 0.92 : y + h / 2 + 4.5); }
+    const kedua = L.kosakataAktif ? k.en : bhs === 'dwi' ? k.id : '';
+    if (kedua) { ctx.font = L.fontPx(Math.min(3, w * 0.1), 'isi'); ctx.fillStyle = '#7A6A72'; ctx.fillText(kedua, x + w / 2, adaIkon ? y + h * 0.92 : y + h / 2 + 4.5); }
   }
 
   function gambarBingo(ctx, area, d, og, konteks) {

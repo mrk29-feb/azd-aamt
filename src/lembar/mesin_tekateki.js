@@ -42,7 +42,11 @@ window.KTT = window.KTT || {};
     { judul: { id: 'Ke sekolah', en: 'Off to school' }, tokoh: 'pipit_menulis', mulaiIkon: 'pipit_melambai', tujuanIkon: 'ikon_sekolah#4',
       instruksi: { id: 'Tasku ketinggalan! Ayo cari jalan ke tas sekolahku.', en: 'I forgot my bag! Find the way to my school backpack.' } },
     { judul: { id: 'Hadiah untuk Bu Sigap', en: 'A gift for Mom' }, tokoh: 'pipit_menunjuk', mulaiIkon: 'pipit_melambai', tujuanIkon: 'busigap_tepuk',
-      instruksi: { id: 'Aku mau kasih hadiah ke Ibu. Bantu aku sampai ke dapur!', en: 'I have a gift for Mom. Help me get to the kitchen!' } }
+      instruksi: { id: 'Aku mau kasih hadiah ke Ibu. Bantu aku sampai ke dapur!', en: 'I have a gift for Mom. Help me get to the kitchen!' } },
+    { judul: { id: 'Menuju Borobudur', en: 'The way to Borobudur' }, tokoh: 'pipit_menunjuk', mulaiIkon: 'pipit_melambai', tujuanIkon: 'ikon_tempat#0',
+      instruksi: { id: 'Kita jalan-jalan ke Borobudur! Temukan jalannya, yuk.', en: "We're visiting Borobudur, a huge old temple in Java! Help me find the way." } },
+    { judul: { id: 'Bertemu komodo', en: 'Meet the Komodo dragon' }, tokoh: 'pipit_mencari', mulaiIkon: 'pipit_mencari', tujuanIkon: 'ikon_satwa_id#1',
+      instruksi: { id: 'Komodo hanya ada di Indonesia. Cari jalan untuk melihatnya dari dekat!', en: 'Komodo dragons live only in Indonesia. Find the path to see one up close!' } }
   ];
 
   function buatLabirin(rng, opsi) {
@@ -177,7 +181,7 @@ window.KTT = window.KTT || {};
     const n = { mudah: 8, sedang: 11, sulit: 13 }[opsi.tingkat] || 11;
     const arahSemua = { mudah: [[1, 0], [0, 1]], sedang: [[1, 0], [0, 1], [1, 1]], sulit: [[1, 0], [0, 1], [1, 1], [-1, 0], [0, -1], [1, -1], [-1, 1], [-1, -1]] }[opsi.tingkat] || [[1, 0], [0, 1], [1, 1]];
     const tema = L.ambilTema(opsi.tema);
-    const bahasaGrid = bhs === 'id' ? 'id' : 'en';
+    const bahasaGrid = bhs === 'id' || L.kosakataAktif ? 'id' : 'en';
     let calon = rng.kocok(tema.kata).map(k => ({ ...k, isi: bersihkan(k[bahasaGrid]) })).filter(k => k.isi.length >= 3 && k.isi.length <= n);
     calon = calon.slice(0, Math.min(calon.length, opsi.jumlah || (n <= 8 ? 6 : n <= 11 ? 9 : 11)));
     calon.sort((a, b) => b.isi.length - a.isi.length);
@@ -264,9 +268,10 @@ window.KTT = window.KTT || {};
       ctx.strokeStyle = L.warna.garis; ctx.lineWidth = 0.35; ctx.strokeRect(tx, ky + 3.2, 3.6, 3.6); // kotak centang
       ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = L.warna.tinta;
       ctx.font = L.fontPx(4.6, 'judul');
-      const utama = bhs === 'id' ? k.id : k.en;
+      const utama = bhs === 'id' || L.kosakataAktif ? k.id : k.en;
       ctx.fillText(utama.toUpperCase(), tx + 5.4, ky + 2.2);
-      if (bhs === 'dwi') { ctx.font = L.fontPx(3.4, 'isi'); ctx.fillStyle = '#7A6A72'; ctx.fillText(k.id, tx + 5.4, ky + 7.4); }
+      const kedua = L.kosakataAktif ? k.en : bhs === 'dwi' ? k.id : '';
+      if (kedua) { ctx.font = L.fontPx(3.4, 'isi'); ctx.fillStyle = '#7A6A72'; ctx.fillText(kedua, tx + 5.4, ky + 7.4); }
       ctx.restore();
     });
     ctx.restore();
@@ -282,7 +287,7 @@ window.KTT = window.KTT || {};
     judul: (opsi, bhs) => L.tb(L.ambilTema(opsi.tema).nama, bhs),
     instruksi: (opsi, bhs) => {
       const t = L.ambilTema(opsi.tema).nama;
-      return L.tb({ id: `Temukan semua kata bertema ${t.id.toLowerCase()}. Centang kotaknya kalau sudah ketemu!`, en: `Find all the ${t.en.toLowerCase()} words. Tick each box when you find one!` }, bhs);
+      return L.tb({ id: `Temukan semua kata bertema ${t.id.toLowerCase()}. Centang kotaknya kalau sudah ketemu!`, en: L.kosakataAktif ? 'Find all the Indonesian words hidden in the grid. The English meaning is under each word. Tick each box when you find one!' : 'Find all the hidden words in the grid. Tick each box when you find one!' }, bhs);
     },
     buat: (rng, opsi, konteks) => buatCariKata(rng, opsi, konteks),
     gambar: gambarCariKata,

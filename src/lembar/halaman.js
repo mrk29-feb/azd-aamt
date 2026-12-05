@@ -58,7 +58,8 @@ window.KTT = window.KTT || {};
     const mesin = L.mesin[hal.mesin];
     if (!mesin) return null;
     const rng = L.rng((paket.seed || 1) + (indeks + 1) * 7919 + (hal.seedTambah || 0) * 104729);
-    const konteks = { bahasa: paket.bahasa, paket, indeks };
+    L.kosakataAktif = !!(paket.kosakata && paket.bahasa === 'en');
+    const konteks = { bahasa: paket.bahasa, paket, indeks, kosakata: L.kosakataAktif };
     const opsi = Object.assign({}, mesin.opsiBawaan || {}, hal.opsi || {});
     const cerita = mesin.cerita ? (opsi.cerita !== undefined && mesin.cerita[opsi.cerita] ? mesin.cerita[opsi.cerita] : rng.pilih(mesin.cerita)) : null;
     const data = mesin.buat(rng, opsi, konteks, cerita);
@@ -162,12 +163,12 @@ window.KTT = window.KTT || {};
     par({ id: `© ${th} ${mk.kreator} · ${mk.toko}. Seluruh ilustrasi, tokoh Kos Tanggal Tua (Pipit, Dodo, Tata, Pak RT, dan keluarganya), teks, teka-teki, dan desain dalam berkas ini adalah ciptaan yang dilindungi Undang-Undang Hak Cipta.`,
       en: `© ${th} ${mk.kreator} · ${mk.toko}. All illustrations, the Kos Tanggal Tua characters (Pipit, Dodo, Tata, Pak RT and family), text, puzzles and designs in this file are original works protected by copyright law.` });
     if (L.lisensiUntuk) par({ id: `Lisensi berkas ini diberikan kepada: ${L.lisensiUntuk}.`, en: `This copy is licensed to: ${L.lisensiUntuk}.` }, 5);
-    y += 2; L.tulis(ctx, L.tb({ id: 'Boleh', en: 'You may' }, bhs), M, y, { ukuran: 5.4, jenis: 'judul', warna: L.warna.aksen, ukuranEn: 3.8 }); y += 9;
+    y += 2; y += L.tulis(ctx, L.tb({ id: 'Boleh', en: 'You may' }, bhs), M, y, { ukuran: 5.4, jenis: 'judul', warna: L.warna.aksen, ukuranEn: 3.8 }) + 2;
     (paket.gratis ? [{ id: 'Mencetak berulang kali untuk anak, keluarga, atau kelas yang diajar.', en: 'Print as many copies as you like for your children, family or class.' },
       { id: 'Membagikan berkas ini secara gratis ke teman, keluarga, atau grup, selama berkasnya utuh dan tidak diubah.', en: 'Share this file for free with friends, family or groups, as long as it stays whole and unchanged.' }]
     : [{ id: 'Mencetak berulang kali untuk anak dan keluarga sendiri.', en: 'Print as many copies as you like for your own children and family.' },
      { id: 'Guru: mencetak untuk satu kelas yang diajar sendiri.', en: 'Teachers: print for the one class you teach.' }]).forEach(o => par(o));
-    y += 2; L.tulis(ctx, L.tb({ id: 'Tidak boleh', en: 'You may not' }, bhs), M, y, { ukuran: 5.4, jenis: 'judul', warna: '#C2412D', ukuranEn: 3.8 }); y += 9;
+    y += 2; y += L.tulis(ctx, L.tb({ id: 'Tidak boleh', en: 'You may not' }, bhs), M, y, { ukuran: 5.4, jenis: 'judul', warna: '#C2412D', ukuranEn: 3.8 }) + 2;
     [paket.gratis ? { id: 'Menjual berkas ini, atau memotong dan mengunggah ulang sebagian halamannya tanpa kredit.', en: 'Sell this file, or cut out and re-upload pages without the credits.' } : { id: 'Menjual ulang, membagikan, atau mengunggah ulang berkas ini (utuh maupun sebagian), termasuk di grup chat dan marketplace.', en: 'Resell, share or re-upload this file, in whole or in part, including in chat groups and marketplaces.' },
      { id: 'Menghapus atau mengganti nama pencipta, nama toko, dan tanda akun.', en: 'Remove or replace the creator credit, shop name or account mark.' },
      { id: 'Memakai tokoh atau desain untuk produk lain tanpa izin tertulis.', en: 'Use the characters or designs in other products without written permission.' }].forEach(o => par(o));
@@ -185,12 +186,12 @@ window.KTT = window.KTT || {};
     L.tulis(ctx, judul, M, 14, { ukuran: 8, jenis: 'judul', lebar: W - 2 * M, ukuranEn: 5 });
     const dewasa = paket.lini === 'dewasa';
     const poin = dewasa ? [
-      { id: 'Cetak di kertas A4 (atau simpan sebagai PDF dan isi di tablet).', en: 'Print on A4 or US Letter paper, or fill it in on a tablet.' },
+      { id: `Cetak di kertas ${L.kertas[paket.kertas].nama} (atau simpan sebagai PDF dan isi di tablet).`, en: 'Print on A4 or US Letter paper, or fill it in on a tablet.' },
       { id: 'Isi sedikit setiap hari. Yang penting konsisten, bukan sempurna.', en: 'Fill in a little every day. Consistency beats perfection.' },
       { id: 'Tempel di tempat yang sering dilihat: pintu lemari, meja kerja, atau dinding kos.', en: 'Stick it somewhere you look every day: a wardrobe door, your desk, your wall.' },
       { id: 'Kalau gagal sehari, lanjut besok. Pak RT tetap menghakimi, tapi diam-diam bangga.', en: 'Missed a day? Carry on tomorrow. Pak RT still judges, but secretly he is proud.' }
     ] : [
-      { id: 'Cetak di kertas A4. Setiap lembar bisa dipakai berulang: cetak lagi kapan saja.', en: 'Print on A4 or US Letter paper. Print again any time for another round.' },
+      { id: `Cetak di kertas ${L.kertas[paket.kertas].nama}. Setiap lembar bisa dipakai berulang: cetak lagi kapan saja.`, en: 'Print on A4 or US Letter paper. Print again any time for another round.' },
       { id: 'Kerjakan satu misi per hari. Bacakan balon instruksinya bersama anak.', en: 'Do one mission a day and read the speech bubble together.' },
       { id: 'Kunci jawaban ada di bagian akhir ("Kunci dari Pak RT"). Cocokkan bersama, bukan untuk menilai.', en: 'Answers are at the back ("Pak RT\'s Answer Key"). Check them together; it is not a test.' },
       { id: `Setelah semua misi selesai, isi sertifikat dan rayakan! Foto anak bersama sertifikatnya boleh dibagikan dan tandai ${KTT.merek.akun}.`, en: `When every mission is done, fill in the certificate and celebrate! Share a photo and tag ${KTT.merek.akun}.` },
@@ -255,8 +256,9 @@ window.KTT = window.KTT || {};
       const p = konteks.paket, bhs = p.bahasa, W = area.x * 2 + area.w, H = area.y * 2 + area.h + 14;
       ctx.save();
       ctx.fillStyle = L.warna.krem; ctx.fillRect(0, 0, W, H);
-      L.kotakBulat(ctx, 10, 10, W - 20, H - 20, 6, null, L.warna.garis, 1.4);
-      L.kotakBulat(ctx, 14, 14, W - 28, H - 28, 4, null, L.warna.aksen, 0.5);
+      // bingkai berhenti di atas kaki halaman agar teks kaki tidak menimpa garis
+      L.kotakBulat(ctx, 10, 10, W - 20, H - 28, 6, null, L.warna.garis, 1.4);
+      L.kotakBulat(ctx, 14, 14, W - 28, H - 36, 4, null, L.warna.aksen, 0.5);
       ctx.restore();
       const dewasa = p.lini === 'dewasa';
       const judul = opsi.judul ? L.datar(L.tb(opsi.judul, bhs), ' / ') : L.datar(L.t('sertifikat', bhs), ' / ');
@@ -276,7 +278,7 @@ window.KTT = window.KTT || {};
       ctx.save(); ctx.strokeStyle = L.warna.garis; ctx.lineWidth = 0.4;
       ctx.beginPath(); ctx.moveTo(30, H - 50); ctx.lineTo(95, H - 50); ctx.stroke(); ctx.restore();
       L.tulis(ctx, L.datar(L.t('tanggal', bhs), ' / '), 30, H - 47, { ukuran: 4 });
-      L.tulis(ctx, `${KTT.merek.toko}  ·  ${KTT.kredit(true)}  ·  ${KTT.merek.akun}`, W / 2, H - 25, { ukuran: 3.4, rata: 'center', warna: '#7A6A72', lebar: W - 40 });
+      L.tulis(ctx, `${KTT.merek.toko}  ·  ${KTT.kredit(true)}  ·  ${KTT.merek.akun}`, W / 2, H - 31, { ukuran: 3.4, rata: 'center', warna: '#7A6A72', lebar: W - 40 });
     }
   };
 })();

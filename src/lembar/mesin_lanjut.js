@@ -83,7 +83,7 @@ window.KTT = window.KTT || {};
         ctx.fillStyle = L.warna.tinta; ctx.font = L.fontPx(5, 'judul'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText(`${t.no}.`, x, y + 7);
         const ada = t.k.ikon && L.gambarPustaka(ctx, t.k.ikon, x + 8, y, 15, 14, 'kiri');
-        const petunjuk = ada ? `(${t.k.isi.length})` : `${bhs === 'id' ? t.k.en : t.k.id} (${t.k.isi.length})`;
+        const petunjuk = ada ? `(${t.k.isi.length})` : `${bhs === 'id' || L.kosakataAktif ? t.k.en : t.k.id} (${t.k.isi.length})`;
         ctx.font = L.fontPx(4.2, 'isi'); ctx.fillText(petunjuk, x + (ada ? 25 : 8), y + 7);
       });
     });
@@ -264,15 +264,17 @@ window.KTT = window.KTT || {};
   const formatUang = (v, bhs) => bhs === 'en' ? (v >= 100 ? `$${(v / 100).toFixed(v % 100 ? 2 : 0)}` : `${v}¢`) : `Rp${v.toLocaleString('id-ID')}`;
 
   function buatUang(rng, opsi, konteks) {
-    const bhs = konteks.bahasa === 'en' ? 'en' : 'id';
+    // mode kosakata Indonesia: pakai rupiah (mengenal uang Indonesia), kalimat tetap bahasa Inggris
+    const bhs = konteks.bahasa === 'en' && !L.kosakataAktif ? 'en' : 'id';
     const P = pecahan[bhs];
     const pakai = opsi.tingkat === 'mudah' ? P.kertas.slice(0, bhs === 'en' ? 2 : 3) : opsi.tingkat === 'sedang' ? P.kertas : [...P.koin, ...P.kertas];
     const tema = L.ambilTema(opsi.tema || 'buah');
     if (opsi.format === 'kembalian') {
-      return { format: 'kembalian', bhs, soal: Array.from({ length: 4 }, () => {
+      const barang = rng.kocok(tema.kata);
+      return { format: 'kembalian', bhs, soal: Array.from({ length: 4 }, (_, i) => {
         const bayar = rng.pilih(bhs === 'en' ? [500, 1000, 2000] : [5000, 10000, 20000, 50000]);
         const harga = Math.max(bhs === 'en' ? 25 : 500, Math.round(bayar * (0.2 + rng() * 0.7) / (bhs === 'en' ? 25 : 500)) * (bhs === 'en' ? 25 : 500));
-        return { k: rng.pilih(tema.kata), harga, bayar, kembali: bayar - harga, nama: rng.pilih(['Pipit', 'Dodo', 'Tata']) };
+        return { k: barang[i % barang.length], harga, bayar, kembali: bayar - harga, nama: rng.pilih(['Pipit', 'Dodo', 'Tata']) };
       }) };
     }
     return { format: 'hitung', bhs, baris: Array.from({ length: 5 }, () => {
@@ -327,8 +329,9 @@ window.KTT = window.KTT || {};
         // label harga
         L.kotakBulat(ctx, area.x + 4, y + 29, 30, 9, 2, L.warna.sorot1, L.warna.garis, 0.4);
         ctx.fillStyle = L.warna.tinta; ctx.font = L.fontPx(4.2, 'judul'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(formatUang(s.harga, bhs), area.x + 19, y + 33.7);
-        const nama = bhs === 'en' ? s.k.en : s.k.id;
-        const t = L.tb({ id: `${s.nama} membeli ${nama} seharga ${formatUang(s.harga, 'id')} dan membayar ${formatUang(s.bayar, 'id')}. Berapa kembaliannya?`, en: `${s.nama} buys a ${nama} for ${formatUang(s.harga, 'en')} and pays ${formatUang(s.bayar, 'en')}. How much change?` }, konteks.bahasa);
+        const nama = L.kosakataAktif ? `${s.k.id} (${s.k.en})` : bhs === 'en' ? s.k.en : s.k.id;
+        const sebut = n => /^[aeiou]/i.test(n) ? 'an ' + n : /s$|\(.*s\)$|rice|tea|tempeh|rendang|satay|soto|gado|martabak|klepon/i.test(n) ? 'some ' + n : 'a ' + n;
+        const t = L.tb({ id: `${s.nama} membeli ${nama} seharga ${formatUang(s.harga, 'id')} dan membayar ${formatUang(s.bayar, 'id')}. Berapa kembaliannya?`, en: `${s.nama} buys ${L.kosakataAktif ? nama : sebut(nama)} for ${formatUang(s.harga, bhs)} and pays ${formatUang(s.bayar, bhs)}. How much change?` }, konteks.bahasa);
         L.tulis(ctx, t, area.x + 40, y + 7, { ukuran: 4.8, lebar: area.w - 46, ukuranEn: 3.8 });
         gambarPecahan(ctx, s.bayar, area.x + 40, y + h - 22, 13, bhs);
         L.kotakBulat(ctx, area.x + area.w - 44, y + h - 20, 38, 11, 2, '#FFFFFF', L.warna.garis, 0.5);
@@ -344,7 +347,7 @@ window.KTT = window.KTT || {};
     opsiUI: [{ kunci: 'format', label: 'Format', jenis: 'pilih', pilihan: [['hitung', 'Hitung jumlah uang'], ['kembalian', 'Belanja & kembalian']] }, { kunci: 'tingkat', label: 'Tingkat', jenis: 'pilih', pilihan: [['mudah', 'Mudah'], ['sedang', 'Sedang'], ['sulit', 'Sulit (dengan koin)']] }, { kunci: 'tema', label: 'Tema barang', jenis: 'tema' }],
     judul: (opsi, bhs) => L.tb(opsi.format === 'kembalian' ? { id: 'Belanja di warung', en: 'Shopping time' } : { id: 'Hitung uang Kak Dodo', en: "Count Dodo's money" }, bhs),
     instruksi: (opsi, bhs) => L.tb(opsi.format === 'kembalian'
-      ? { id: 'Bantu hitung kembaliannya, biar tanggal tua tetap aman!', en: 'Help work out the change so nobody gets short-changed!' }
+      ? { id: 'Bantu hitung kembaliannya, biar tanggal tua tetap aman!', en: L.kosakataAktif ? 'Prices are in Indonesian rupiah (Rp). Work out the change for each purchase!' : 'Help work out the change so nobody gets short-changed!' }
       : { id: 'Tanggal tua nih! Bantu Kakak hitung semua uangnya, tulis jumlahnya di kotak.', en: 'Payday is far away! Help me add up the money and write the total.' }, bhs),
     buat: buatUang, gambar: gambarUang, ringkas: opsi => `${opsi.format}, ${opsi.tingkat}`
   };

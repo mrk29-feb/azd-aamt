@@ -103,7 +103,7 @@ window.KTT = window.KTT || {};
           L.kotakBulat(ctx, x + 2, y + 2, w - 4, h - 4, 5, null, L.warna.garis, 0.5);
           const ok = gambarKanvas(ctx, L.garisPustaka(it.ikon), x + 8, y + 6, w - 16, h - 24);
           if (!ok) kotakKosong(ctx, x + 10, y + 10, w - 20, h - 32, it.ikon);
-          L.tulis(ctx, L.datar(L.tb({ id: it.id, en: it.en }, bhs), ' / '), x + w / 2, y + h - 15, { ukuran: 5.2, rata: 'center', jenis: 'judul', lebar: w - 10 });
+          L.tulis(ctx, L.datar(L.tb({ id: it.id, en: it.en }, L.kosakataAktif ? 'id' : bhs), ' / ') + (L.kosakataAktif ? ` (${it.en})` : ''), x + w / 2, y + h - 15, { ukuran: 5.2, rata: 'center', jenis: 'judul', lebar: w - 10 });
           if (opsi.contoh) L.gambarPustaka(ctx, it.ikon, x + w - 20, y + 6, 14, 14);
         });
         return;
@@ -230,7 +230,7 @@ window.KTT = window.KTT || {};
     d.kanan.forEach((idx, j) => {
       const y = area.y + j * h, cy = y + h / 2, it = d.item[idx];
       L.kotakBulat(ctx, xKanan, cy - 9, wKanan, 18, 9, j % 2 ? L.warna.sorot2 : L.warna.sorot1, L.warna.garis, 0.5);
-      const t = L.tb(it.label, bhs);
+      const t = L.tb(it.label, L.kosakataAktif && it.gambar ? 'dwi' : bhs);
       L.tulis(ctx, t, xKanan + wKanan / 2, cy - (bhs === 'dwi' && it.label.id !== it.label.en ? 6.5 : 4), { ukuran: 6, rata: 'center', jenis: 'judul', lebar: wKanan - 6, ukuranEn: 3.6 });
       titikKanan[idx] = [xTitikKanan, cy];
     });

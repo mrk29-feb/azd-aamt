@@ -13,7 +13,7 @@
   function isiForm() {
     $('judulId').value = paket.judul.id || ''; $('judulEn').value = paket.judul.en || '';
     $('subId').value = (paket.subjudul && paket.subjudul.id) || ''; $('subEn').value = (paket.subjudul && paket.subjudul.en) || '';
-    $('lini').value = paket.lini; $('bahasa').value = paket.bahasa; $('kertas').value = paket.kertas;
+    $('lini').value = paket.lini; $('bahasa').value = paket.bahasa === 'en' && paket.kosakata ? 'en_kosakata' : paket.bahasa; $('kertas').value = paket.kertas;
     $('usia').value = paket.usia || ''; $('bingkai').value = paket.bingkai; $('kataKunci').value = paket.kataKunci || '';
     $('cekGratis').checked = !!paket.gratis; const lj = paket.lanjutan || {}; $('lanjutJudul').value = lj.judul ? lj.judul.id : ''; $('lanjutKk').value = lj.kataKunci || '';
     document.querySelectorAll('.baris-gratis').forEach(e => { e.hidden = !paket.gratis; });
@@ -35,7 +35,7 @@
     const si = $('subId').value.trim(), se = $('subEn').value.trim();
     paket.subjudul = si || se ? { id: si || se, en: se || si } : null;
     const bahasaLama = paket.bahasa;
-    paket.lini = $('lini').value; paket.bahasa = $('bahasa').value;
+    paket.lini = $('lini').value; paket.kosakata = $('bahasa').value === 'en_kosakata'; paket.bahasa = paket.kosakata ? 'en' : $('bahasa').value;
     if (bahasaLama !== paket.bahasa) { paket.kertas = paket.bahasa === 'en' ? 'letter' : 'a4'; $('kertas').value = paket.kertas; }
     else paket.kertas = $('kertas').value;
     paket.usia = $('usia').value.trim(); paket.bingkai = $('bingkai').value;
@@ -143,7 +143,7 @@
       d.onclick = () => bukaBesar(i);
       grid.appendChild(d);
     });
-    status(`${semua.length} halaman · ${L.kertas[paket.kertas].nama} · ${{ id: 'Indonesia', en: 'English', dwi: 'Dwibahasa' }[paket.bahasa]}`);
+    status(`${semua.length} halaman · ${L.kertas[paket.kertas].nama} · ${{ id: 'Indonesia', en: paket.kosakata ? 'English + kosakata Indonesia' : 'English', dwi: 'Dwibahasa' }[paket.bahasa]}`);
   }
 
   function gambarBesar() {
@@ -178,7 +178,7 @@
     try {
       const lisensiUntuk = sampel ? '' : $('lisensi').value.trim();
       const blob = await L.buatPdf(paket, { sampel, lisensiUntuk }, p => status(`Membuat PDF ${Math.round(p * 100)}%`));
-      const bhs = paket.bahasa === 'en' ? 'EN' : paket.bahasa === 'dwi' ? 'ID-EN' : 'ID';
+      const bhs = paket.bahasa === 'en' ? (paket.kosakata ? 'EN-kosakata' : 'EN') : paket.bahasa === 'dwi' ? 'ID-EN' : 'ID';
       const dasar = `${KTT.slug(paket.judul.id)}_${bhs}_${L.kertas[paket.kertas].nama.replace(/\s/g, '')}${lisensiUntuk ? '_' + KTT.slug(lisensiUntuk) : ''}`;
       KTT.unduh(blob, `${dasar}${sampel ? '_SAMPEL' : ''}.pdf`);
       if (!sampel && $('cekHemat').checked && (paket.palet || {}).id !== 'hemat') {
@@ -187,6 +187,13 @@
         await new Promise(r => setTimeout(r, 600));
         KTT.unduh(b2, `${dasar}_HEMAT-TINTA.pdf`);
         L.terapkanPalet(paket);
+      }
+      if (!sampel && $('cekDuaKertas').checked) {
+        const lain = paket.kertas === 'a4' ? 'letter' : 'a4';
+        const salinan = Object.assign({}, paket, { kertas: lain });
+        const b3 = await L.buatPdf(salinan, { lisensiUntuk }, p => status(`Versi ${L.kertas[lain].nama} ${Math.round(p * 100)}%`));
+        await new Promise(r => setTimeout(r, 600));
+        KTT.unduh(b3, `${dasar.replace(L.kertas[paket.kertas].nama.replace(/\s/g, ''), L.kertas[lain].nama.replace(/\s/g, ''))}.pdf`);
       }
       status(`PDF selesai (${(blob.size / 1048576).toFixed(1).replace('.', ',')} MB)`);
     } catch (e) { console.error(e); status('Gagal membuat PDF: ' + e.message); }
