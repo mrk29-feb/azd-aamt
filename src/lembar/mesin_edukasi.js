@@ -352,8 +352,14 @@ window.KTT = window.KTT || {};
     const adaIkon = k.ikon && L.gambarPustaka(ctx, k.ikon, x + w * 0.15, y + 1.5, w * 0.7, h * 0.58);
     ctx.fillStyle = L.warna.tinta; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const teks = bhs === 'id' || L.kosakataAktif ? k.id : k.en;
-    ctx.font = L.fontPx(Math.min(4.2, w * 0.13), 'judul');
-    ctx.fillText(teks.toUpperCase(), x + w / 2, adaIkon ? y + h * 0.8 : y + h / 2);
+    if (adaIkon) { ctx.font = L.fontPx(Math.min(4.2, w * 0.13), 'judul'); ctx.fillText(teks.toUpperCase(), x + w / 2, y + h * 0.8); }
+    else {
+      // kartu kata-saja: huruf lebih besar, boleh dua baris
+      let u = Math.min(6, w * 0.16); ctx.font = L.fontPx(u, 'judul');
+      let baris = L.bungkus(ctx, teks.toUpperCase(), w - 3);
+      while ((baris.length > 2 || baris.some(b => ctx.measureText(b).width > w - 3)) && u > 2.4) { u -= 0.2; ctx.font = L.fontPx(u, 'judul'); baris = L.bungkus(ctx, teks.toUpperCase(), w - 3); }
+      baris.forEach((b, i) => ctx.fillText(b, x + w / 2, y + h / 2 + (i - (baris.length - 1) / 2) * u * 1.15));
+    }
     const kedua = L.kosakataAktif ? k.en : bhs === 'dwi' ? k.id : '';
     if (kedua) { ctx.font = L.fontPx(Math.min(3, w * 0.1), 'isi'); ctx.fillStyle = '#7A6A72'; ctx.fillText(kedua, x + w / 2, adaIkon ? y + h * 0.92 : y + h / 2 + 4.5); }
   }
@@ -405,7 +411,7 @@ window.KTT = window.KTT || {};
     judul: (opsi, bhs) => L.tb(opsi.panggil ? { id: 'Kartu panggil bingo', en: 'Bingo calling cards' } : { id: `Bingo ${L.ambilTema(opsi.tema).nama.id.toLowerCase()}`, en: `${L.ambilTema(opsi.tema).nama.en} Bingo` }, bhs),
     instruksi: (opsi, bhs) => L.tb(opsi.panggil
       ? { id: 'Gunting kartu-kartu ini, masukkan ke kotak, lalu ambil satu per satu dan sebutkan!', en: 'Cut out these cards, put them in a box, then draw and call them one by one!' }
-      : { id: 'Tandai gambar yang disebut. Satu baris penuh? Teriak BINGO!', en: 'Mark each picture that gets called. Full row? Shout BINGO!' }, bhs),
+      : L.ambilTema(opsi.tema).lembarIkon ? { id: 'Tandai gambar yang disebut. Satu baris penuh? Teriak BINGO!', en: 'Mark each picture that gets called. Full row? Shout BINGO!' } : { id: 'Tandai kata yang disebut. Satu baris penuh? Teriak BINGO!', en: 'Mark each word that gets called. Full row? Shout BINGO!' }, bhs),
     buat: (rng, opsi) => buatBingo(rng, opsi),
     gambar: gambarBingo,
     ringkas: opsi => `${opsi.tema}${opsi.tema2 ? '+' + opsi.tema2 : ''}, ${opsi.ukuran}×${opsi.ukuran}${opsi.panggil ? ', kartu panggil' : ''}`

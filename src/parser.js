@@ -23,6 +23,9 @@ KTT.parse = function (teks) {
     return out;
   };
 
+  // TATA=2 → satu gambar berisi dua panel bertumpuk; selain itu 1 panel
+  const tataDari = a => (String(a.tata || '').replace(/\D/g, '') === '2' ? 2 : 1);
+
   const lines = (teks || '').replace(/\r/g, '').split('\n');
   let slide = null, panel = null, adaBarisIsi = false, sambung = null;
 
@@ -60,6 +63,7 @@ KTT.parse = function (teks) {
         beat: norm(attrs.beat || ''),
         shot: norm(attrs.shot || ''),
         layout: norm(attrs.layout || ''),
+        tata: tataDari(attrs),
         atributLain: attrs,
         panels: [], judulSlide: '', cta: '', kataKunci: ''
       };
@@ -69,7 +73,7 @@ KTT.parse = function (teks) {
     }
     // atribut slide yang ditulis di baris tersendiri setelah [SLIDE n]
     // (mis. "MODE=adegan | GAMBAR=01 | TIPE=cover | BEAT=hook")
-    if (slide && /^(MODE|GAMBAR|TIPE|BEAT|SHOT|LAYOUT)\s*=/i.test(line)) {
+    if (slide && /^(MODE|GAMBAR|TIPE|BEAT|SHOT|LAYOUT|TATA)\s*=/i.test(line)) {
       const a = pecahAtribut(line);
       if (a.tipe) slide.tipe = norm(a.tipe);
       if (a.mode) slide.mode = norm(a.mode);
@@ -77,6 +81,7 @@ KTT.parse = function (teks) {
       if (a.beat) slide.beat = norm(a.beat);
       if (a.shot) slide.shot = norm(a.shot);
       if (a.layout) slide.layout = norm(a.layout);
+      if (a.tata) slide.tata = tataDari(a);
       Object.assign(slide.atributLain, a);
       return;
     }
@@ -163,7 +168,7 @@ KTT.parse = function (teks) {
           nilai.split(',').forEach(e => { const [id, t] = e.split('@'); if (id.trim()) p.prop.push({ no, id: norm(id), target: (t || '').trim() }); });
           break;
         case 'PRODUK': p.produk = { no, id: norm(isi), wadah: norm(attrs.wadah || ''), dipegang: (attrs.dipegang || '').toUpperCase(), fokus: norm(attrs.fokus || ''), teks: attrs.teks || '' }; break;
-        case 'CTA': slide.cta = bersihKutip(isi); slide.kataKunci = (attrs.kata_kunci || 'LINK').toUpperCase(); slide.ctaNo = no; break;
+        case 'CTA': slide.cta = bersihKutip(isi); slide.kataKunci = (attrs.kata_kunci || '').toUpperCase().trim(); slide.ctaNo = no; break;
         default: hasil.masalahParse.push({ no, pesan: `Baris "${kunci}:" tidak dikenal di dalam slide.` });
       }
       return;

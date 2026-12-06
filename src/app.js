@@ -11,6 +11,8 @@
 
   /* ---------- skrip & validasi ---------- */
   function prosesSkrip() {
+    KTT.ctaKomen = proyek.ctaKomen !== false;
+    if ($('cekCtaKomen')) $('cekCtaKomen').checked = KTT.ctaKomen;
     skrip = KTT.parse(proyek.skrip);
     masalah = KTT.validasi(skrip).concat(cekProduk());
     tampilkanValidasi();
@@ -178,7 +180,7 @@
           <select class="jenis" title="Menentukan label kecil di slide penutup">
             <option value="auto"${!pr.jenis || pr.jenis === 'auto' ? ' selected' : ''}>Jenis: otomatis dari tautan (${KTT.jenisProduk(id) === 'sendiri' ? 'produk sendiri' : 'affiliate'})</option>
             <option value="affiliate"${pr.jenis === 'affiliate' ? ' selected' : ''}>Affiliate (label "link affiliate")</option>
-            <option value="sendiri"${pr.jenis === 'sendiri' ? ' selected' : ''}>Produk sendiri (label "produk original")</option>
+            <option value="sendiri"${pr.jenis === 'sendiri' ? ' selected' : ''}>Produk sendiri (tanpa label)</option>
           </select>
           <div class="baris-tombol">
             ${pr.asli ? '<button class="potong">Potong &amp; latar</button>' : ''}
@@ -319,9 +321,12 @@
   });
 
   /* ---------- pratinjau grid ---------- */
+  // kunci tanda: "A" untuk panel 1, "A#2" untuk panel 2 di slide TATA=2
+  const kunciTanda = (sl, p, alias) => (sl.tata === 2 && p && p.n >= 2) ? alias + '#2' : alias;
   function statusTanda(sl) {
     if (sl.mode !== 'adegan') return null;
-    const pembicara = [...new Set(KTT.semuaDialog(sl).map(d => d.alias))];
+    const pembicara = [];
+    sl.panels.forEach(p => p.dialog.forEach(d => { const k = kunciTanda(sl, p, d.alias); if (!pembicara.includes(k)) pembicara.push(k); }));
     const t = (proyek.tanda[sl.n]) || {};
     const kurang = pembicara.filter(a => !(t[a] && t[a].wajah && t[a].mulut));
     return { pembicara, kurang };
@@ -377,7 +382,9 @@
     $('judulEditor').textContent = `Slide ${sl.n} · ${sl.tipe}${sl.mode === 'adegan' ? ' · GAMBAR=' + sl.gambar : ''}`;
     const pilih = $('pilihAlias');
     const sebelumnya = pilih.value;
-    pilih.innerHTML = aliasSlide(sl).map(a => `<option value="${a}">${a} = ${KTT.katalog.pemeran[skrip.header.pemeran[a]].nama}</option>`).join('');
+    const daftarA = aliasSlide(sl);
+    const kunci = sl.tata === 2 ? daftarA.map(a => a).concat(daftarA.map(a => a + '#2')) : daftarA;
+    pilih.innerHTML = kunci.map(k => { const a = k.replace('#2', ''); return `<option value="${k}">${a} = ${KTT.katalog.pemeran[skrip.header.pemeran[a]].nama}${sl.tata === 2 ? (k.endsWith('#2') ? ' (panel 2)' : ' (panel 1)') : ''}</option>`; }).join('');
     if ([...pilih.options].some(o => o.value === sebelumnya)) pilih.value = sebelumnya;
     const st = statusTanda(sl);
     if (st && st.kurang.length) { pilih.value = st.kurang[0]; setMode('wajah'); }
@@ -408,6 +415,13 @@
     if (sementara) {
       ctxE.save(); ctxE.strokeStyle = '#E8455A'; ctxE.lineWidth = 4;
       ctxE.strokeRect(sementara.x, sementara.y, sementara.w, sementara.h); ctxE.restore();
+    }
+    $('alatPanel').hidden = !(sl.mode === 'adegan' && sl.tata === 2);
+    if (!$('alatPanel').hidden) {
+      const ps = KTT.posisiPisah(sl, proyek);
+      const v = Math.round(ps.y / G.H * 100);
+      if (document.activeElement !== $('geserPisah')) $('geserPisah').value = v;
+      $('nilaiPisah').textContent = `${v}%${ps.manual ? ' (manual)' : ps.otomatis ? ' (terdeteksi)' : ' (tengah)'}`;
     }
     const st = statusTanda(sl);
     $('statusTanda').textContent = !st ? 'Slide modular atau CTA: penandaan wajah tidak diperlukan.'
@@ -491,6 +505,32 @@
     requestAnimationFrame(() => renderEditor());
   };
   $('ukuranProduk').onchange = () => { simpan(); renderGrid(); };
+  $('geserPisah').oninput = e => {
+    const sl = skrip.slides[slideAktif]; if (!sl) return;
+    (proyek.pisah = proyek.pisah || {})[sl.n] = Number(e.target.value) / 100;
+    requestAnimationFrame(() => renderEditor());
+  };
+  $('geserPisah').onchange = () => { simpan(); renderGrid(); };
+  $('btnPisahOtomatis').onclick = () => {
+    const sl = skrip.slides[slideAktif]; if (!sl || !proyek.pisah) return;
+    delete proyek.pisah[sl.n]; simpan(); renderEditor(); renderGrid();
+  };
+  $('cekCtaKomen').onchange = e => { proyek.ctaKomen = e.target.checked; simpan(); prosesSkrip(); };
+
+  /* ---------- perintah pembuka untuk Gemini ---------- */
+  $('btnSalinMulai').onclick = async () => {
+    const tata = $('mulaiTata').value, ide = $('mulaiIde').value.trim(), produk = $('mulaiProduk').value.trim();
+    const teks = [
+      'Buat skrip KOMIK v1 baru untuk Kos Tanggal Tua.',
+      ide ? `Ide: ${ide}` : 'Ide: bebas, pilih dari situasi tanggal tua yang relevan minggu ini.',
+      `TATA PANEL: ${tata === 'campur' ? 'campur (pilih 2–3 slide cerita yang cocok jadi 2 panel bertumpuk; cover, slide produk, dan CTA tetap 1 panel)' : tata === '2' ? '2 panel bertumpuk di semua slide cerita (cover, slide produk, dan CTA tetap 1 panel)' : '1 panel per slide'}`,
+      produk ? `Produk: ${produk}` : 'Produk: tanpa produk, kecuali ada yang sangat cocok dari produk_saya.',
+      `CTA: tanpa nama platform, arahkan ke link di bio${$('mulaiKomen').checked ? ', sertakan KATA_KUNCI' : ', tanpa KATA_KUNCI'}.`,
+      'Sertakan prompt gambar per slide sesuai tata panelnya.'
+    ].join('\n');
+    try { await navigator.clipboard.writeText(teks); $('infoMulai').textContent = 'Tersalin. Tempel di Gemini.'; }
+    catch (e) { prompt('Salin teks ini:', teks); }
+  };
 
   /* ---------- simpan, buka, ekspor ---------- */
   function simpan() { KTT.simpanOtomatis(proyek); }

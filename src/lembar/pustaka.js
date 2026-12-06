@@ -46,7 +46,10 @@ window.KTT = window.KTT || {};
       if (!e) return { ok: false, pesan: `${file.name}: nama file tidak cocok dengan ID pustaka mana pun.` };
       const url = await new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = gagal; r.readAsDataURL(file); });
       const img = await muat(url);
-      if (e.jenis === 'tokoh') {
+      if (e.jenis === 'ilustrasi' || e.jenis === 'sampul') {
+        // ilustrasi byLia & sampul novel: dipakai apa adanya (tanpa hapus latar)
+        data[e.id] = perkecil(img, 1600, 'image/jpeg');
+      } else if (e.jenis === 'tokoh') {
         const hasil = await muat(KTT.prosesProduk(img, null, true));
         data[e.id] = perkecil(hasil, 900);
       } else {
@@ -80,12 +83,12 @@ window.KTT = window.KTT || {};
     }
   };
 
-  function perkecil(img, maks) {
+  function perkecil(img, maks, jenis) {
     const s = Math.min(1, maks / Math.max(img.width, img.height));
     const c = document.createElement('canvas');
     c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/png');
+    return jenis === 'image/jpeg' ? c.toDataURL('image/jpeg', 0.9) : c.toDataURL('image/png');
   }
 
   // potong lembar ikon menjadi kolom x baris memakai celah kosong; cadangan: bagi rata

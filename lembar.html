@@ -9,6 +9,14 @@
 <style>
   @font-face { font-family: "Patrick Hand"; src: url("fonts/PatrickHand.woff2") format("woff2"); font-display: block; }
   @font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "Playfair Display"; src: url("fonts/PlayfairDisplay-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+  @font-face { font-family: "Playfair Display"; src: url("fonts/PlayfairDisplay-700.woff2") format("woff2"); font-weight: 700; font-display: block; }
+  @font-face { font-family: "Playfair Display"; src: url("fonts/PlayfairDisplay-400i.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: block; }
+  @font-face { font-family: "Lora"; src: url("fonts/Lora-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+  @font-face { font-family: "Lora"; src: url("fonts/Lora-700.woff2") format("woff2"); font-weight: 700; font-display: block; }
+  @font-face { font-family: "Lora"; src: url("fonts/Lora-400i.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: block; }
+  @font-face { font-family: "Amiri"; src: url("fonts/Amiri-arabic-400.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; font-display: block; }
+  @font-face { font-family: "Amiri"; src: url("fonts/Amiri-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0100-024F, U+1E00-1EFF; font-display: block; }
   :root { --garis:#3A222E; --tinta:#2E1F28; --kertas:#FFF8EE; --panel:#FFFFFF; --aksen:#489496; --kuning:#E9A137; --abu:#7A6E73; --batas:#E7DCCB; --merah:#C2412D; }
   * { box-sizing:border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); background:var(--kertas); }
@@ -79,6 +87,8 @@
   <button id="btnSimpanResep">Simpan resep</button>
   <span style="flex:1"></span>
   <span id="status" class="ringkas" style="color:#F3E6DA"></span>
+  <button id="btnBerkas" hidden title="Template Excel/Word yang ikut dalam paket">Unduh template</button>
+  <button id="btnPngPaket" hidden title="Stiker, bingkai, atau wallpaper dalam PNG">Unduh PNG</button>
   <button id="btnPromosi">Bahan promosi</button>
   <button id="btnSampel">Unduh sampel</button>
   <button id="btnPdf" class="utama">Unduh PDF</button>
@@ -92,7 +102,8 @@
         <label>Judul (English)<input id="judulEn"></label>
         <label>Subjudul (Indonesia)<input id="subId"></label>
         <label>Subjudul (English)<input id="subEn"></label>
-        <label>Lini<select id="lini"><option value="anak">Lembar Main Pipit (anak)</option><option value="dewasa">Survive Tanggal Tua (dewasa)</option></select></label>
+        <label>Profil merek<select id="profil"><option value="lfl">little finds by Lia (ceria, tokoh komik)</option><option value="bylia">byLia (elegan, nama pena penulis)</option></select></label>
+        <label>Lini<select id="lini"><option value="anak">Lembar Main Pipit (anak)</option><option value="dewasa">Survive Tanggal Tua (dewasa)</option><option value="umum">Umum (planner, template, keluarga)</option></select></label>
         <label>Bahasa lembar<select id="bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="dwi">Dwibahasa</option><option value="en_kosakata">English + kosakata Indonesia (diaspora)</option></select></label>
         <label>Kertas<select id="kertas"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
         <label>Usia<input id="usia" placeholder="4–8"></label>
@@ -225,6 +236,13 @@
 <script src="src/lembar/mesin_lanjut.js"></script>
 <script src="src/lembar/mesin_ibu.js"></script>
 <script src="src/lembar/mesin_warna.js"></script>
+<script src="data/preset_lembar.js"></script>
+<script src="src/lembar/profil.js"></script>
+<script src="src/lembar/mesin_planner.js"></script>
+<script src="src/lembar/mesin_kreatif.js"></script>
+<script src="src/lembar/mesin_anak2.js"></script>
+<script src="src/lembar/ekspor_dokumen.js"></script>
+<script src="src/lembar/resep_produk.js"></script>
 <script src="src/lembar/caption_promosi.js"></script>
 <script src="src/lembar/app.js"></script>
 </body>

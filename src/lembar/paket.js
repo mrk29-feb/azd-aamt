@@ -115,7 +115,7 @@ window.KTT = window.KTT || {};
       isi.push({ jenis: 'isi', hal, siap, nomorMisi: jadiMisi ? misi : null });
     });
     // kunci: semua halaman isi yang punya solusi
-    const berkunci = isi.filter(x => !x.siap.mesin.tanpaKunci && !(x.siap.mesin === L.mesin.bingo));
+    const berkunci = isi.filter(x => !x.siap.mesin.tanpaKunci && !(x.siap.mesin.tanpaKunciVarian && x.siap.mesin.tanpaKunciVarian(x.siap.opsi.varian)) && !(x.siap.mesin === L.mesin.bingo));
     const halKunci = [];
     for (let i = 0; i < berkunci.length; i += 2) halKunci.push({ jenis: 'kunci', daftar: berkunci.slice(i, i + 2) });
     const sertifikat = isi.filter(x => x.hal.mesin === 'sertifikat');
@@ -133,9 +133,10 @@ window.KTT = window.KTT || {};
   L.ringkasan = function (paket, semua) {
     const bhs = paket.bahasa === 'en' ? 'en' : 'id';
     const hitung = {};
-    semua.filter(x => x.jenis === 'isi').forEach(x => { const n = L.tb(x.siap.mesin.nama, bhs); hitung[n] = (hitung[n] || 0) + 1; });
+    semua.filter(x => x.jenis === 'isi').forEach(x => { const n = L.tb(x.siap.mesin.namaIsi ? x.siap.mesin.namaIsi(x.siap.opsi) : x.siap.mesin.nama, bhs); hitung[n] = (hitung[n] || 0) + 1; });
     const daftar = Object.entries(hitung).map(([n, j]) => `${j} × ${n}`);
-    if (semua.some(x => x.jenis === 'kunci')) daftar.push(bhs === 'en' ? "Pak RT's answer key" : 'Kunci jawaban dari Pak RT');
+    if (semua.some(x => x.jenis === 'kunci')) daftar.push(L.byLia && L.byLia() ? (bhs === 'en' ? 'Answer key' : 'Kunci jawaban') : bhs === 'en' ? "Pak RT's answer key" : 'Kunci jawaban dari Pak RT');
+    (paket.berkasTambahan || []).forEach(b => { const d = L.berkasInfo && L.berkasInfo[b]; if (d) daftar.push(L.tb(d.nama, bhs)); });
     return { jumlah: semua.length, daftar };
   };
 
@@ -208,15 +209,34 @@ window.KTT = window.KTT || {};
     ctx.fillStyle = 'rgba(232,69,90,0.13)'; ctx.fillText(teks, 0, 0); ctx.restore();
   }
 
+  // kalimat arah tautan: link di bio, kata kunci komen opsional
+  L.kalimatLink = function (paket, kk) {
+    const akun = KTT.merek.akun;
+    return kk ? { id: `Tautannya ada di bio Instagram ${akun}. Bisa juga komen ${kk}, nanti dikirim lewat DM.`, en: `The link is in the bio of ${akun} on Instagram, or comment ${kk} and we'll DM it to you.` }
+      : { id: `Tautannya ada di bio Instagram ${akun}.`, en: `The link is in the bio of ${akun} on Instagram.` };
+  };
   function halamanAjakan(ctx, paket, K, ringkas) {
     const bhs = paket.bahasa, W = K.w;
     ctx.fillStyle = L.warna.krem; ctx.fillRect(0, 0, W, K.h);
+    if (L.byLia()) {
+      L.kotakBulat(ctx, 9, 9, W - 18, K.h - 18, 2, null, L.warna.garis, 0.7);
+      const lj = paket.lanjutan || {}, kk = (paket.gratis ? lj.kataKunci : '') || paket.kataKunci || '';
+      L.tulis(ctx, L.tb(paket.gratis ? { id: 'Terima kasih sudah mengunduh', en: 'Thank you for downloading' } : { id: 'Suka sampelnya?', en: 'Enjoyed the sample?' }, bhs), W / 2, 34, { ukuran: 10, jenis: 'judul', rata: 'center', lebar: W - 40, ukuranEn: 6 });
+      let y = 60;
+      if (!paket.gratis) y += L.tulis(ctx, L.tb({ id: `Versi lengkapnya berisi ${ringkas.jumlah} halaman.`, en: `The full version has ${ringkas.jumlah} pages.` }, bhs), W / 2, y, { ukuran: 5, rata: 'center', lebar: W - 50, gaya: 'italic' }) + 5;
+      if (paket.gratis && lj.judul) y += L.tulis(ctx, L.tb({ id: `Lanjutannya ada di "${lj.judul.id}".`, en: `There is more in "${lj.judul.en}".` }, bhs), W / 2, y, { ukuran: 5, rata: 'center', lebar: W - 50, gaya: 'italic' }) + 5;
+      y += L.tulis(ctx, L.tb(L.kalimatLink(paket, kk), bhs), W / 2, y, { ukuran: 4.8, rata: 'center', lebar: W - 50, ukuranEn: 4 }) + 8;
+      L.ornamen.garisHias(ctx, W / 2 - 30, W / 2 + 30, y);
+      L.ornamen.ilustrasiAtauPemandangan(ctx, paket.ilustrasiCover || 'bylia_cover', 34, y + 10, W - 68, K.h - y - 70, (paket.seed || 1) + 9, 4);
+      L.segelByLia(ctx, W - 40, K.h - 40, 15);
+      return;
+    }
     if (paket.gratis) {
       const lj = paket.lanjutan || {}, kkL = lj.kataKunci || paket.kataKunci || 'MISI';
       L.tulis(ctx, L.tb({ id: 'Suka lembar gratisnya?', en: 'Enjoyed this free pack?' }, bhs), W / 2, 36, { ukuran: 12, jenis: 'judul', rata: 'center', lebar: W - 30, ukuranEn: 7 });
       let y = 64;
       if (lj.judul) y += L.tulis(ctx, L.tb({ id: `Petualangan berlanjut di "${lj.judul.id}"!`, en: `The adventure continues in "${lj.judul.en}"!` }, bhs), W / 2, y, { ukuran: 6.4, rata: 'center', lebar: W - 50, ukuranEn: 5, jenis: 'judul' }) + 6;
-      y += L.tulis(ctx, L.tb({ id: `Komen ${kkL} di Instagram ${KTT.merek.akun}, tautannya dikirim lewat DM.`, en: `Comment ${kkL} on Instagram ${KTT.merek.akun} and we'll DM you the link.` }, bhs), W / 2, y, { ukuran: 6, rata: 'center', lebar: W - 50, ukuranEn: 5 }) + 8;
+      y += L.tulis(ctx, L.tb(L.kalimatLink(paket, kkL), bhs), W / 2, y, { ukuran: 6, rata: 'center', lebar: W - 50, ukuranEn: 5 }) + 8;
       L.kotakBulat(ctx, 30, y, W - 60, 30, 6, L.warna.sorot1, L.warna.garis, 0.6);
       L.tulis(ctx, L.tb({ id: 'Boleh dibagikan ke teman dan grup, asalkan berkasnya utuh dan kreditnya tidak dihapus. Terima kasih sudah ikut menyebarkan!', en: 'Feel free to share it with friends, as long as the file stays whole and the credits stay on. Thank you for spreading the word!' }, bhs), W / 2, y + 5, { ukuran: 4.8, rata: 'center', lebar: W - 72, ukuranEn: 4 });
       L.gambarPustaka(ctx, paket.lini === 'dewasa' ? 'dodo_jempol' : 'pipit_melambai', 30, y + 40, 70, 90, 'kiri');
@@ -227,7 +247,7 @@ window.KTT = window.KTT || {};
     L.tulis(ctx, L.tb({ id: 'Suka sampelnya?', en: 'Enjoyed the sample?' }, bhs), W / 2, 40, { ukuran: 12, jenis: 'judul', rata: 'center', lebar: W - 30, ukuranEn: 7 });
     L.tulis(ctx, L.tb({ id: `Versi lengkapnya berisi ${ringkas.jumlah} lembar, termasuk kunci jawaban dan sertifikat.`, en: `The full pack has ${ringkas.jumlah} pages, including the answer key and a certificate.` }, bhs), W / 2, 70, { ukuran: 6, rata: 'center', lebar: W - 50, ukuranEn: 5 });
     const kk = paket.kataKunci || 'MISI';
-    L.tulis(ctx, L.tb({ id: `Komen ${kk} di Instagram ${KTT.merek.akun}, tautannya dikirim lewat DM.`, en: `Comment ${kk} on Instagram ${KTT.merek.akun} and we'll DM you the link.` }, bhs), W / 2, 95, { ukuran: 6, rata: 'center', lebar: W - 50, ukuranEn: 5 });
+    L.tulis(ctx, L.tb(L.kalimatLink(paket, kk), bhs), W / 2, 95, { ukuran: 6, rata: 'center', lebar: W - 50, ukuranEn: 5 });
     L.gambarPustaka(ctx, 'pakrt_menghakimi', W / 2 - 40, 130, 80, 90);
     L.stempel(ctx, W - 50, 220, 20, bhs);
   }
@@ -264,7 +284,7 @@ window.KTT = window.KTT || {};
       tempelHalaman(ctx, halCover, 540, 720, 600, 0);
       pita(ctx, `${paket.gratis ? (bhs === 'en' ? 'FREE · ' : 'GRATIS · ') : ''}${ringkas.jumlah} ${L.datar(L.t('lembar', bhs === 'dwi' ? 'id' : bhs), '')} · PDF`, 540, 1240);
       ctx.font = `30px ${L.font.isi}`; ctx.fillStyle = L.warna.tinta; ctx.textAlign = 'center';
-      ctx.fillText(`${KTT.merek.toko} · ${KTT.kredit(false)} · ${KTT.merek.akun}`, 540, 1318);
+      ctx.fillText(L.byLia() ? `byLia · ${KTT.merek.akun}` : `${KTT.merek.toko} · ${KTT.kredit(false)} · ${KTT.merek.akun}`, 540, 1318);
       berkas['cover_4x5.png'] = c;
     }
     // thumbnail 1:1
@@ -409,15 +429,22 @@ Made by ${KTT.merek.toko} (${KTT.kredit(true)}). Instagram: ${KTT.merek.akun}
 
   function deskripsi(paket, ringkas, judul) {
     const en = paket.bahasa === 'en';
+    if (paket.deskripsi) {
+      // deskripsi dari resep (produk umum & byLia)
+      const d = L.tb(paket.deskripsi, en ? 'en' : 'id');
+      const daftar = ringkas.daftar.map(x => '- ' + x).join('\n');
+      const asal = L.byLia() ? (en ? `Designed by byLia (${KTT.merek.akun}).` : `Dirancang oleh byLia (${KTT.merek.akun}).`) : (en ? `By ${KTT.merek.toko} (${KTT.kredit(false)}).` : `Oleh ${KTT.merek.toko} (${KTT.kredit(false)}).`);
+      return `${paket.gratis ? (en ? 'FREE · ' : 'GRATIS · ') : ''}${judul}\n\n${d}\n\n${en ? `What's inside (${ringkas.jumlah} pages):` : `Isi (${ringkas.jumlah} halaman):`}\n${daftar}\n\n${en ? `Format: PDF ${L.kertas[paket.kertas].nama}` : `Format: PDF ${L.kertas[paket.kertas].nama}`}${(paket.berkasTambahan || []).length ? (en ? ' + editable template files' : ' + berkas template yang bisa diedit') : ''}.\n${asal}\n${L.tb(L.kalimatLink(paket, ''), en ? 'en' : 'id')}\n`;
+    }
     if (paket.gratis) {
       const lj = paket.lanjutan || {};
       return en
         ? `FREE · ${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'en'), '')}\n\nInside (${ringkas.jumlah} printable pages):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nFree to download and share, as long as the file stays whole and the credits stay on.\n${lj.judul ? `Loved it? The adventure continues in "${lj.judul.en}".\n` : ''}Starring the Kos Tanggal Tua characters by ${KTT.merek.toko} (${KTT.kredit(false)}).\n`
-        : `GRATIS · ${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'id'), '')}\n\nIsi (${ringkas.jumlah} lembar siap cetak):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nGratis diunduh dan boleh dibagikan, asalkan berkasnya utuh dan kreditnya tidak dihapus.\n${lj.judul ? `Suka? Petualangannya berlanjut di "${lj.judul.id}" (komen ${lj.kataKunci || paket.kataKunci} di ${KTT.merek.akun}).\n` : ''}Bersama tokoh komik Kos Tanggal Tua oleh ${KTT.merek.toko} (${KTT.kredit(false)}).\n`;
+        : `GRATIS · ${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'id'), '')}\n\nIsi (${ringkas.jumlah} lembar siap cetak):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nGratis diunduh dan boleh dibagikan, asalkan berkasnya utuh dan kreditnya tidak dihapus.\n${lj.judul ? `Suka? Petualangannya berlanjut di "${lj.judul.id}" (tautannya ada di bio ${KTT.merek.akun}).\n` : ''}Bersama tokoh komik Kos Tanggal Tua oleh ${KTT.merek.toko} (${KTT.kredit(false)}).\n`;
     }
     const kertas = L.kertas[paket.kertas].nama;
     if (en) return `${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'en'), '')}\n\nWhat's inside (${ringkas.jumlah} printable pages):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nAges: ${paket.usia || 'all ages'}\nFormat: PDF, ${kertas}, print at home as many times as you like.\nStarring Pipit, Dodo and Pak RT from the Kos Tanggal Tua comic by ${KTT.merek.toko} (${KTT.kredit(false)}).\n\nFor personal and family use only.\n`;
-    return `${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'id'), '')}\n\nIsi paket (${ringkas.jumlah} lembar siap cetak):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nUsia: ${paket.usia || 'semua umur'}\nFormat: PDF ${kertas}, bisa dicetak berulang kali di rumah.\nBersama Pipit, Dodo, dan Pak RT dari komik Kos Tanggal Tua oleh ${KTT.merek.toko} (${KTT.kredit(false)}).\n\nKomen ${paket.kataKunci || 'MISI'} di ${KTT.merek.akun} untuk tautannya.\nUntuk pemakaian pribadi dan keluarga.\n`;
+    return `${judul}\n\n${L.datar(L.tb(paket.subjudul || { id: '', en: '' }, 'id'), '')}\n\nIsi paket (${ringkas.jumlah} lembar siap cetak):\n${ringkas.daftar.map(d => '- ' + d).join('\n')}\n\nUsia: ${paket.usia || 'semua umur'}\nFormat: PDF ${kertas}, bisa dicetak berulang kali di rumah.\nBersama Pipit, Dodo, dan Pak RT dari komik Kos Tanggal Tua oleh ${KTT.merek.toko} (${KTT.kredit(false)}).\n\n${L.tb(L.kalimatLink(paket, ''), 'id')}\nUntuk pemakaian pribadi dan keluarga.\n`;
   }
 
   /* ---------- video tantangan 9:16 (memakai mesin ekspor Reel) ---------- */
@@ -431,7 +458,7 @@ Made by ${KTT.merek.toko} (${KTT.kredit(true)}). Instagram: ${KTT.merek.akun}
         ctx.fillStyle = R.pita; ctx.fillRect(0, 0, R.W, R.H);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.font = `70px ${L.font.judul}`; ctx.lineWidth = 10; ctx.strokeStyle = L.warna.garis; ctx.lineJoin = 'round';
-        const atas = t < tSoal ? (bhs === 'en' ? 'Can you solve it?' : 'Bisa selesaikan?') : t < tSoal + tJawab ? (bhs === 'en' ? 'The answer!' : 'Jawabannya!') : (paket.lini === 'dewasa' ? 'Survive Tanggal Tua' : 'Lembar Main Pipit');
+        const atas = t < tSoal ? (bhs === 'en' ? 'Can you solve it?' : 'Bisa selesaikan?') : t < tSoal + tJawab ? (bhs === 'en' ? 'The answer!' : 'Jawabannya!') : (() => { const n = L.namaLini(paket); return typeof n === 'string' ? n : n.id; })();
         ctx.strokeText(atas, R.W / 2, 160); ctx.fillStyle = L.warna.kuning; ctx.fillText(atas, R.W / 2, 160);
         const img = t < tSoal ? tantangan.soal : tantangan.jawab;
         if (t < tSoal + tJawab) {
@@ -449,9 +476,8 @@ Made by ${KTT.merek.toko} (${KTT.kredit(true)}). Instagram: ${KTT.merek.akun}
           ctx.fillStyle = L.warna.krem; ctx.fillRect(80, 420, R.W - 160, 1000);
           ctx.fillStyle = L.warna.tinta; ctx.font = `64px ${L.font.judul}`;
           ctx.fillText(bhs === 'en' ? 'Want the full pack?' : 'Mau paket lengkapnya?', R.W / 2, 600);
-          ctx.font = `52px ${L.font.isi}`;
-          ctx.fillText(bhs === 'en' ? 'Comment' : 'Komen', R.W / 2, 760);
-          ctx.font = `120px ${L.font.judul}`; ctx.fillStyle = L.warna.aksen; ctx.fillText(paket.kataKunci || 'MISI', R.W / 2, 900);
+          ctx.font = `110px ${L.font.judul}`; ctx.fillStyle = L.warna.aksen; ctx.fillText(bhs === 'en' ? 'LINK IN BIO' : 'LINK DI BIO', R.W / 2, 800);
+          if (paket.kataKunci) { ctx.font = `48px ${L.font.isi}`; ctx.fillStyle = L.warna.tinta; ctx.fillText(bhs === 'en' ? `or comment ${paket.kataKunci}` : `atau komen ${paket.kataKunci}`, R.W / 2, 930); }
           ctx.font = `44px ${L.font.isi}`; ctx.fillStyle = L.warna.tinta; ctx.fillText(KTT.merek.akun, R.W / 2, 1100);
           ctx.font = `36px ${L.font.isi}`; ctx.fillStyle = L.warna.aksen; ctx.fillText(`${KTT.merek.toko} · ${KTT.kredit(false)}`, R.W / 2, 1170);
         }

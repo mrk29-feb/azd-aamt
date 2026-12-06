@@ -35,11 +35,15 @@ window.KTT = window.KTT || {};
 
   KTT.buatCaption = function (skrip) {
     const h = skrip.header, akun = (KTT.merek && KTT.merek.akun) || '@littlefindsbylia';
-    const cta = ctaSlide(skrip), kk = cta ? cta.kataKunci : '';
+    const cta = ctaSlide(skrip);
     const aff = adaAffiliate(skrip), produk = adaProduk(skrip), pg = KTT.panggung(skrip);
-    const kalimatCta = kk ? `Komen ${kk}, nanti aku kirim link-nya lewat DM ✨` : '';
+    // produk: arahkan ke link di bio; kata kunci komen hanya bila diaktifkan
+    const kk = cta && (!produk || KTT.ctaKomen !== false) ? cta.kataKunci : '';
+    const kalimatCta = produk
+      ? (kk ? `Link-nya ada di bio ✨ Atau komen ${kk}, nanti aku kirim lewat DM.` : 'Link-nya ada di bio ✨')
+      : (kk ? `Komen ${kk}, nanti aku kirim link-nya lewat DM ✨` : '');
     const label = aff ? '(link affiliate)' : '';
-    const pakaiCta = (teks, kalimat) => (kk && !new RegExp(`\\b${kk}\\b`).test(teks)) ? `${teks}\n\n${kalimat}` : teks;
+    const pakaiCta = (teks, kalimat) => (kalimat && !/link-?nya ada di bio/i.test(teks) && !(kk && new RegExp(`\\b${kk}\\b`).test(teks))) ? `${teks}\n\n${kalimat}` : teks;
 
     const igDasar = (h.captionIg || h.caption || h.judul || '').trim();
     let ig = pakaiCta(igDasar, kalimatCta);
@@ -54,9 +58,9 @@ window.KTT = window.KTT || {};
 
     let threads = (h.threads || []).filter(Boolean);
     if (!threads.length && igDasar) threads = [igDasar.replace(/#\S+/g, '').trim()];
-    if (produk && kk) threads = threads.concat([`(balasan) Yang nanya link-nya: ada di ${akun} — atau komen ${kk} di postingan IG-nya.`]);
+    if (produk) threads = threads.concat([`(balasan) Yang nanya link-nya: ada di bio ${akun}${kk ? ` — atau komen ${kk} di postingan IG-nya` : ''}.`]);
 
-    const pin = (h.komentarPin || '').trim() || (kk ? `👉 Komen ${kk}, link-nya aku kirim lewat DM.${label ? ' ' + label : ''}` : '');
+    const pin = (h.komentarPin || '').trim() || (produk ? `👉 Link-nya ada di bio ${akun}${kk ? `, atau komen ${kk} biar aku kirim lewat DM` : ''}.${label ? ' ' + label : ''}` : (kk ? `👉 Komen ${kk}, link-nya aku kirim lewat DM.${label ? ' ' + label : ''}` : ''));
     let story = (h.story || '').trim();
     if (!story && KTT.timReel) { const t = KTT.timReel(skrip); story = `Polling: Tim ${t[0].nama} atau Tim ${t[1].nama}?`; }
 
@@ -71,8 +75,7 @@ window.KTT = window.KTT || {};
     if (baris1.length > 125) tambah('peringatan', `Baris pertama ${baris1.length} karakter; Instagram memotongnya di sekitar 125 karakter sebelum "selengkapnya". Taruh hook di awal.`);
     if (igDasar && !/\?/.test(igDasar)) tambah('info', 'Caption feed belum punya pertanyaan untuk pembaca.');
     if (pancingan.test(ig + '\n' + reels + '\n' + threads.join('\n'))) tambah('peringatan', 'Ada kalimat pancingan ("tag teman", "komen ya", "like kalau..."). Meta menurunkan jangkauan post seperti ini; ganti dengan pertanyaan yang alami.');
-    if (/https?:\/\/|lynk\.id|shopee\.|s\.id\//i.test(igDasar + (h.captionReels || ''))) tambah('peringatan', 'Ada tautan di caption Instagram; tautan di sana tidak bisa diklik. Pakai kata kunci + DM.');
-    if (!kk && h.produk) tambah('info', 'Post punya produk tapi tidak ada slide CTA dengan kata kunci.');
+    if (/https?:\/\/|lynk\.id|shopee\.|s\.id\//i.test(igDasar + (h.captionReels || ''))) tambah('peringatan', 'Ada tautan di caption Instagram; tautan di sana tidak bisa diklik. Arahkan ke link di bio.');
     threads.forEach((t, i) => { if (t.length > 500) tambah('peringatan', `Threads ${i + 1}: ${t.length} karakter (batas 500).`); });
     const jmlTag = (h.hashtag || '').split(/\s+/).filter(t => t.startsWith('#')).length;
     if (jmlTag > 8) tambah('info', `HASHTAG dari skrip ${jmlTag} buah; caption memakai 5 yang paling relevan.`);

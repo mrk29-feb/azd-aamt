@@ -10,6 +10,8 @@ KTT.gaya = {
   judulIsi: '#FFE066',
   sfxIsi: '#FFE066',
   aksen: '#489496',
+  sorotTeks: '#C23B5E',      // warna judul produk yang disorot
+  sorotStabilo: '#FFE066',   // sapuan stabilo di belakang judul
   fontBalon: '"Patrick Hand", "Comic Sans MS", cursive',
   fontJudul: '"Lilita One", "Arial Black", sans-serif',
   ukuranBalon: 44,

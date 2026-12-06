@@ -151,7 +151,10 @@ const pasKotak = (img, lw, lh) => { const s = Math.min(lw / img.width, lh / img.
    mengembalikan { kunci, r, gambar } atau null */
 KTT.siapkanProdukAdegan = function (ctx, info) {
   const G = KTT.gaya, W = G.W, H = G.H;
-  const { produk, indeks, tanda, terlarang, terpakai, geser, skrip, slide } = info;
+  const { indeks, tanda, terlarang, terpakai, geser, skrip, slide } = info;
+  const produk = { ...info.produk, teks: KTT.buangPlatform ? KTT.buangPlatform(info.produk.teks) : info.produk.teks };
+  // wilayah panel (slide 2 panel); bawaan seluruh slide
+  const wil = info.wilayah || { y0: 0, y1: H };
   const kunci = 'produk-' + indeks;
   const g = geser[kunci] || {};
   const skala = g.s || 1;
@@ -169,14 +172,15 @@ KTT.siapkanProdukAdegan = function (ctx, info) {
     const isi = pasKotak(img, 300 * skala, 300 * skala);
     const uk = { w: isi.w + 120, h: isi.h + 100, padX: 60, padY: 50, gambar: img };
     const target = t.mulut || (wajah ? { x: wajah.x + wajah.w / 2, y: wajah.y + wajah.h * 0.7 } : KTT.targetDefault(alias, skrip));
-    const pos = KTT.posisikanBalon(uk, target, terlarang, terpakai, null, 'pikir', H * 0.72, 0);
+    const pos = KTT.posisikanBalon(uk, target, terlarang, terpakai, null, 'pikir', Math.min(H * 0.72, wil.y1 - 12), 0, wil.y0 + 12);
     const r = geserR({ x: pos.x, y: pos.y, w: uk.w, h: uk.h });
     return { kunci, r, gambar: () => KTT.gambarBalon(ctx, { jenis: 'pikir' }, r, uk, target, wajah) };
   }
 
   if (wadah === 'sorotan') {
     const isi = pasKotak(img, 600 * skala, 600 * skala);
-    let r = { x: (W - isi.w) / 2, y: H * 0.56 - isi.h / 2, w: isi.w, h: isi.h };
+    const pusatY = info.wilayah ? (wil.y0 + wil.y1) / 2 : H * 0.56;
+    let r = { x: (W - isi.w) / 2, y: pusatY - isi.h / 2, w: isi.w, h: isi.h };
     r = geserR(r);
     return {
       kunci, r, gambar: () => {
@@ -223,10 +227,12 @@ KTT.siapkanProdukAdegan = function (ctx, info) {
     const arah = fx < W / 2 ? 1 : -1;
     ideal = { x: fx + arah * (wajah.w * 0.5 + cw * 0.55 + 20), y: wajah.y + wajah.h + ch * 0.3 };
   } else {
-    ideal = { x: W * 0.5, y: H * 0.6 };
+    ideal = { x: W * 0.5, y: info.wilayah ? (wil.y0 + wil.y1) / 2 : H * 0.6 };
   }
   let terbaik = null, skorMin = Infinity;
-  for (let y = 110; y <= H - ch - 90; y += 20) for (let x = 28; x <= W - cw - 28; x += 20) {
+  let yA = Math.max(110, wil.y0 + 12), yB = Math.min(H - ch - 90, wil.y1 - ch - 12);
+  if (yB < yA) { yA = Math.max(20, wil.y0); yB = Math.max(yA, wil.y1 - ch); }
+  for (let y = yA; y <= yB; y += 20) for (let x = 28; x <= W - cw - 28; x += 20) {
     const c = { x, y, w: cw, h: ch };
     let skor = Math.hypot(x + cw / 2 - ideal.x, y + ch / 2 - ideal.y);
     terlarang.forEach(f => { skor += KTT.luasTumpang(c, f) * 50; });

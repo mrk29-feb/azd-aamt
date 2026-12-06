@@ -85,7 +85,7 @@ L.siapkanKanvas = function (kertas, pxPerMm) {
   return { c, ctx };
 };
 
-L.fontPx = (ukuranMm, jenis) => `${ukuranMm}px ${jenis === 'judul' ? L.font.judul : L.font.isi}`;
+L.fontPx = (ukuranMm, jenis, gaya) => `${gaya ? gaya + ' ' : ''}${jenis === 'judul' && L.font.beratJudul ? L.font.beratJudul + ' ' : ''}${ukuranMm}px ${jenis === 'judul' ? L.font.judul : jenis === 'arab' ? '"Amiri", serif' : L.font.isi}`;
 
 L.bungkus = function (ctx, teks, lebar) {
   const kata = String(teks).split(/\s+/);
@@ -100,14 +100,14 @@ L.bungkus = function (ctx, teks, lebar) {
 
 // teks (string atau {id,en}) dalam kotak; mengembalikan tinggi terpakai
 L.tulis = function (ctx, teks, x, y, opsi) {
-  const o = Object.assign({ ukuran: 5, jenis: 'isi', warna: L.warna.tinta, lebar: 1000, rata: 'left', jarak: 1.25, ukuranEn: null }, opsi || {});
+  const o = Object.assign({ ukuran: 5, jenis: 'isi', warna: L.warna.tinta, lebar: 1000, rata: 'left', jarak: 1.25, ukuranEn: null, gaya: '' }, opsi || {});
   const blok = typeof teks === 'string' ? [{ t: teks, u: o.ukuran, w: o.warna }] :
-    [{ t: teks.id, u: o.ukuran, w: o.warna }, { t: teks.en, u: o.ukuranEn || o.ukuran * 0.8, w: '#7A6A72' }];
+    [{ t: teks.id, u: o.ukuran, w: o.warna }, { t: teks.en, u: o.ukuranEn || o.ukuran * 0.8, w: (L.profilAktif && L.profilAktif.abuTeks) || '#7A6A72' }];
   ctx.save();
   ctx.textAlign = o.rata; ctx.textBaseline = 'top';
   let yy = y;
   for (const b of blok) {
-    ctx.font = L.fontPx(b.u, o.jenis);
+    ctx.font = L.fontPx(b.u, o.jenis, o.gaya);
     ctx.fillStyle = b.w;
     for (const baris of L.bungkus(ctx, b.t, o.lebar)) { ctx.fillText(baris, x, yy); yy += b.u * o.jarak; }
   }
@@ -116,12 +116,12 @@ L.tulis = function (ctx, teks, x, y, opsi) {
 };
 
 L.ukurTeks = function (ctx, teks, opsi) {
-  const o = Object.assign({ ukuran: 5, jenis: 'isi', lebar: 1000, jarak: 1.25, ukuranEn: null }, opsi || {});
+  const o = Object.assign({ ukuran: 5, jenis: 'isi', lebar: 1000, jarak: 1.25, ukuranEn: null, gaya: '' }, opsi || {});
   const blok = typeof teks === 'string' ? [{ t: teks, u: o.ukuran }] : [{ t: teks.id, u: o.ukuran }, { t: teks.en, u: o.ukuranEn || o.ukuran * 0.8 }];
   ctx.save();
   let h = 0, w = 0;
   for (const b of blok) {
-    ctx.font = L.fontPx(b.u, o.jenis);
+    ctx.font = L.fontPx(b.u, o.jenis, o.gaya);
     const baris = L.bungkus(ctx, b.t, o.lebar);
     baris.forEach(x => { w = Math.max(w, ctx.measureText(x).width); });
     h += baris.length * b.u * o.jarak;
@@ -242,13 +242,14 @@ L.kilau = function (ctx, x, y, r) {
     L.kosakataAktif = !!(paket.kosakata && paket.bahasa === 'en');
     const p = L.ambilPalet(paket);
     Object.assign(L.warna, L.warnaAsal, { krem: p.latar, aksen: p.aksen, kuning: p.kuning, sorot1: p.sorot1, sorot2: p.sorot2, sorot3: p.sorot3, muda: p.muda });
+    if (L.terapkanProfil) L.terapkanProfil(paket);
     return p;
   };
 
   /* ---------- pelindung: teks mikro samar di seluruh halaman ---------- */
   L.teksMikro = function (ctx, K) {
     if (!KTT.merek || !KTT.merek.teksMikro) return;
-    const t = `${KTT.merek.toko} · ${KTT.merek.akun} · ${KTT.kredit(true)} · `;
+    const t = `${L.byLia && L.byLia() ? 'byLia' : KTT.merek.toko} · ${KTT.merek.akun} · ${KTT.kredit(true)} · `;
     ctx.save();
     ctx.globalAlpha = 0.055; ctx.fillStyle = '#3A222E';
     ctx.font = L.fontPx(1.5, 'isi'); ctx.textBaseline = 'top';

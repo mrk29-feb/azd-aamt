@@ -13,7 +13,7 @@
   function isiForm() {
     $('judulId').value = paket.judul.id || ''; $('judulEn').value = paket.judul.en || '';
     $('subId').value = (paket.subjudul && paket.subjudul.id) || ''; $('subEn').value = (paket.subjudul && paket.subjudul.en) || '';
-    $('lini').value = paket.lini; $('bahasa').value = paket.bahasa === 'en' && paket.kosakata ? 'en_kosakata' : paket.bahasa; $('kertas').value = paket.kertas;
+    $('profil').value = paket.profil || 'lfl'; $('lini').value = paket.lini; $('bahasa').value = paket.bahasa === 'en' && paket.kosakata ? 'en_kosakata' : paket.bahasa; $('kertas').value = paket.kertas;
     $('usia').value = paket.usia || ''; $('bingkai').value = paket.bingkai; $('kataKunci').value = paket.kataKunci || '';
     $('cekGratis').checked = !!paket.gratis; const lj = paket.lanjutan || {}; $('lanjutJudul').value = lj.judul ? lj.judul.id : ''; $('lanjutKk').value = lj.kataKunci || '';
     document.querySelectorAll('.baris-gratis').forEach(e => { e.hidden = !paket.gratis; });
@@ -35,7 +35,7 @@
     const si = $('subId').value.trim(), se = $('subEn').value.trim();
     paket.subjudul = si || se ? { id: si || se, en: se || si } : null;
     const bahasaLama = paket.bahasa;
-    paket.lini = $('lini').value; paket.kosakata = $('bahasa').value === 'en_kosakata'; paket.bahasa = paket.kosakata ? 'en' : $('bahasa').value;
+    paket.profil = $('profil').value; paket.lini = $('lini').value; paket.kosakata = $('bahasa').value === 'en_kosakata'; paket.bahasa = paket.kosakata ? 'en' : $('bahasa').value;
     if (bahasaLama !== paket.bahasa) { paket.kertas = paket.bahasa === 'en' ? 'letter' : 'a4'; $('kertas').value = paket.kertas; }
     else paket.kertas = $('kertas').value;
     paket.usia = $('usia').value.trim(); paket.bingkai = $('bingkai').value;
@@ -50,7 +50,7 @@
   }
   $('cekGratis').addEventListener('change', () => { bacaForm(); jadwalRender(); });
   ['judulId', 'judulEn', 'subId', 'subEn', 'usia', 'kataKunci', 'seed', 'lanjutJudul', 'lanjutKk'].forEach(id => $(id).addEventListener('input', () => { bacaForm(); jadwalRender(); }));
-  ['lini', 'bahasa', 'kertas', 'bingkai', 'tokohCover', 'palet'].forEach(id => $(id).addEventListener('change', () => { bacaForm(); jadwalRender(); }));
+  ['profil', 'lini', 'bahasa', 'kertas', 'bingkai', 'tokohCover', 'palet'].forEach(id => $(id).addEventListener('change', () => { bacaForm(); jadwalRender(); }));
   $('warnaBebas').addEventListener('input', () => { bacaForm(); jadwalRender(); });
   $('btnAcak').onclick = () => { paket.seed = L.seedBaru(); $('seed').value = paket.seed; jadwalRender(); };
 
@@ -143,6 +143,8 @@
       d.onclick = () => bukaBesar(i);
       grid.appendChild(d);
     });
+    $('btnBerkas').hidden = !(paket.berkasTambahan && paket.berkasTambahan.length);
+    $('btnPngPaket').hidden = !L.adaPng(paket);
     status(`${semua.length} halaman · ${L.kertas[paket.kertas].nama} · ${{ id: 'Indonesia', en: paket.kosakata ? 'English + kosakata Indonesia' : 'English', dwi: 'Dwibahasa' }[paket.bahasa]}`);
   }
 
@@ -200,6 +202,26 @@
     tombol.disabled = false;
   }
   $('btnPdf').onclick = () => unduhPdf(false);
+  $('btnBerkas').onclick = async () => {
+    $('btnBerkas').disabled = true; status('Menyiapkan template...');
+    try {
+      const f = await L.buatBerkasTambahan(paket);
+      if (f.length === 1) KTT.unduh(f[0].blob, f[0].nama);
+      else { const zip = new JSZip(); f.forEach(x => zip.file(x.nama, x.blob)); KTT.unduh(await zip.generateAsync({ type: 'blob' }), `${KTT.slug(paket.judul.id)}_template.zip`); }
+      status(`${f.length} berkas template diunduh.`);
+    } catch (e) { console.error(e); status('Gagal membuat template: ' + e.message); }
+    $('btnBerkas').disabled = false;
+  };
+  $('btnPngPaket').onclick = async () => {
+    $('btnPngPaket').disabled = true; status('Menyiapkan PNG...');
+    try {
+      const f = L.kumpulkanPng(paket), zip = new JSZip();
+      for (const x of f) zip.file(x.nama, await new Promise(ok => x.kanvas.toBlob(ok, 'image/png')));
+      KTT.unduh(await zip.generateAsync({ type: 'blob' }), `${KTT.slug(paket.judul.id)}_png.zip`);
+      status(`${f.length} PNG diunduh.`);
+    } catch (e) { console.error(e); status('Gagal membuat PNG: ' + e.message); }
+    $('btnPngPaket').disabled = false;
+  };
   $('btnSampel').onclick = () => unduhPdf(true);
 
   let promosi = null;
@@ -243,7 +265,7 @@
       const d = document.createElement('div'); d.className = 'item-pus' + (ada ? ' ada' : '');
       const img = L.pustaka.ambil(e.jenis === 'ikon' ? e.id + '#0' : e.id);
       d.innerHTML = `<div class="gb">${img ? `<img src="${img.src}" alt="">` : ''}</div>
-        <div class="tx"><b>${e.id}</b><span class="ringkas">${e.jenis === 'tokoh' ? 'tokoh · lampirkan ' + KTT.promptPustaka(e).lampiran[0] : 'lembar ikon · ' + e.nama}</span><br>
+        <div class="tx"><b>${e.id}</b><span class="ringkas">${e.jenis === 'tokoh' ? 'tokoh · lampirkan ' + KTT.promptPustaka(e).lampiran[0] : e.jenis === 'ilustrasi' ? 'ilustrasi byLia · ' + e.nama : e.jenis === 'sampul' ? e.nama : 'lembar ikon · ' + e.nama}</span><br>
         <button data-a="salin">Salin prompt</button> <button data-a="pilih">Pilih file</button>${ada ? ' <button data-a="hapus">Hapus</button>' : ''}</div>`;
       d.onclick = async ev => {
         const a = ev.target.dataset.a; if (!a) return;
@@ -338,7 +360,7 @@
 
   /* ---------- mulai ---------- */
   (async () => {
-    if (document.fonts && document.fonts.load) { await Promise.all([document.fonts.load('20px "Lilita One"'), document.fonts.load('20px "Patrick Hand"')]).catch(() => {}); }
+    if (document.fonts && document.fonts.load) { await Promise.all(['20px "Lilita One"', '20px "Patrick Hand"', '700 20px "Playfair Display"', 'italic 20px "Playfair Display"', '20px "Playfair Display"', '20px "Lora"', 'italic 20px "Lora"', '20px "Amiri"'].map(f => document.fonts.load(f, f.includes('Amiri') ? 'بسم' : 'Aa'))).catch(() => {}); }
     await L.pustaka.muatSemua().catch(() => {});
     const tersimpan = await L.ambilKv('paket').catch(() => null);
     paket = tersimpan ? Object.assign(L.paketBaru(), tersimpan) : L.terapkanResep('misi_libur', 'id');

@@ -41,6 +41,9 @@ KTT.pustakaLembar = [
   { id: 'busigap_kertas', jenis: 'tokoh', tokoh: 'bu_sigap', pose: 'holding a neat stack of papers proudly with both hands, confident smile, full body' },
   { id: 'busigap_tepuk', jenis: 'tokoh', tokoh: 'bu_sigap', pose: 'clapping hands proudly, warm smile, full body' },
   { id: 'mbah_senyum', jenis: 'tokoh', tokoh: 'mbah_kapan', pose: 'sitting on a simple wooden chair, warm smile, hands on lap, full body' },
+  { id: 'pak_dhani_menjelaskan', jenis: 'tokoh', tokoh: 'pak_dhani', pose: 'standing calmly and explaining with one open palm raised, friendly confident smile, sleeves rolled up, full body' },
+  { id: 'pak_dhani_kalkulator', jenis: 'tokoh', tokoh: 'pak_dhani', pose: 'holding a simple calculator in one hand and a sheet of paper in the other, focused, full body' },
+  { id: 'pak_dhani_jempol', jenis: 'tokoh', tokoh: 'pak_dhani', pose: 'giving a calm thumbs-up with a reassuring smile, full body' },
 
   // ---------- lembar ikon (15 x 12) ----------
   { id: 'ikon_buah', jenis: 'ikon', nama: 'Buah', isi: [
@@ -115,8 +118,27 @@ KTT.pustakaLembar = [
     ['mahkota', 'crown', 'a crown'], ['stempel', 'stamp', 'a round stamp mark without text'], ['jempol', 'thumbs up', 'a thumbs-up hand'], ['celengan', 'piggy bank', 'a piggy bank'] ] }
 ];
 
+/* ---------- ilustrasi byLia (gaya sampul novel) dan sampul novel ---------- */
+KTT.gayaByLia = `STYLE: Soft painterly semi-anime illustration, the same look as a modern Indonesian romance novel cover.
+Gentle dusk light in lavender, mauve and dusty rose, warm amber lamp glow, light rain or freshly wet pavement with soft reflections.
+Everyday Indonesian setting, calm and wholesome mood. People appear only from behind or far away, faces never visible.
+Clean composition with generous empty sky or wall space. No text, no letters, no numbers, no logos, no watermark, no border.`;
+[
+  ['bylia_cover', 'Sampul umum byLia', 'portrait 3:4. A quiet residential street at dusk after rain, a classic street lamp glowing warmly on the left, a young couple seen from behind sharing one dark umbrella and walking away hand in hand, small houses with lit windows, crescent moon in a lavender sky.'],
+  ['bylia_meja', 'Meja teh & jurnal', 'square 1:1. A wooden desk by a rainy window at dusk: a cup of tea with steam, an open notebook with a pen, a small stack of books, a tiny potted plant, raindrops on the glass, warm desk lamp.'],
+  ['bylia_pernikahan', 'Pernikahan sederhana', 'portrait 3:4. A simple Indonesian garden wedding at golden dusk: a bride in a modest white kebaya with a soft white hijab and a groom in a dark suit, seen from behind walking toward a flower arch with string lights, a few guests far away, petals in the air.'],
+  ['bylia_perjalanan', 'Perjalanan', 'portrait 3:4. A small Indonesian railway station platform at golden hour, a traveller couple seen from behind with one suitcase and a backpack, an old-style station clock, mountains faintly in the distance, soft clouds.'],
+  ['bylia_baca', 'Sudut baca', 'portrait 3:4. A cozy old bookstore cafe corner in a colonial-style building: wooden shelves full of books, a woman seen from behind reading in an armchair, a cup of coffee on a side table, rain outside the tall window, warm hanging lamps.'],
+  ['bylia_menulis', 'Meja menulis', 'portrait 3:4. A writer\'s desk at night: an open laptop, handwritten notes and sticky notes on a cork board, a mug, a warm desk lamp, a window with city lights and light rain, nobody in the frame.'],
+  ['bylia_ramadan', 'Ramadan & Lebaran', 'portrait 3:4. An Indonesian family seen from behind sitting on a house terrace at maghrib during Ramadan, paper lanterns and a ketupat decoration, a crescent moon in a lavender sky, plates of takjil on a low table.'],
+  ['bylia_rumah', 'Rumah & taman', 'landscape 4:3. A small tidy Indonesian house with a front garden at early morning, potted plants, a bicycle by the fence, soft mist, pastel sky.']
+].forEach(([id, nama, isi]) => KTT.pustakaLembar.push({ id, jenis: 'ilustrasi', nama, isi }));
+[1, 2, 3].forEach(n => KTT.pustakaLembar.push({ id: `sampul_novel_${n}`, jenis: 'sampul', nama: `Sampul novel ${n} (unggah dari Novela Studio)` }));
+
 // prompt lengkap untuk satu entri pustaka
 KTT.promptPustaka = function (e) {
+  if (e.jenis === 'ilustrasi') return { lampiran: ['sampul novel byLia (opsional, sebagai acuan gaya)'], teks: `${KTT.gayaByLia}\n\nSCENE (${e.isi})` };
+  if (e.jenis === 'sampul') return { lampiran: [], teks: 'Tidak perlu prompt: unduh gambar sampul final dari Novela Studio lalu unggah di sini.' };
   if (e.jenis === 'tokoh') {
     const lampiran = e.tokoh === 'pak_rt' ? 'sheet_pak_rt.jpg' : `sheet_${e.tokoh}.jpg`;
     return { lampiran: [lampiran], teks: `${KTT.gayaStiker}\n\nSUBJECT: exactly one character from the attached sheet (${lampiran}), ${e.pose}. Square 1:1 image, the character centered with generous white margin on all sides.` };

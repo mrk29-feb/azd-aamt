@@ -105,12 +105,12 @@ KTT.siapkanReel = async function (skrip, proyek, kecepatan, opsiReel) {
         const kc = document.createElement('canvas');
         kc.width = Math.max(1, kotak.w); kc.height = Math.max(1, kotak.h);
         kc.getContext('2d').drawImage(full, kotak.x, kotak.y, kotak.w, kotak.h, 0, 0, kotak.w, kotak.h);
-        ds.lapisan.push({ kunci, r: e.r, kanvas: kc, kotak, muncul: muncul / k, jenis });
+        ds.lapisan.push({ kunci, r: e.r, kanvas: kc, kotak, muncul: muncul / k, jenis, panel: e.panel || 1 });
 
         // titik fokus kamera: wajah pembicara saat balonnya muncul
         if (kunci.startsWith('balon')) {
           const d = dialog[Number(kunci.split('-')[1])];
-          const t = d && tanda[d.alias];
+          const t = d && tanda[(e.panel === 2 && sl.tata === 2) ? d.alias + '#2' : d.alias];
           let f = null;
           if (t && t.wajah) f = { x: t.wajah.x + t.wajah.w / 2, y: t.wajah.y + t.wajah.h / 2 };
           else if (t && t.mulut) f = { x: t.mulut.x, y: t.mulut.y };
@@ -119,6 +119,18 @@ KTT.siapkanReel = async function (skrip, proyek, kecepatan, opsiReel) {
       }
       const urut = kk => kk.startsWith('produk') ? -1 : kk.startsWith('narasi') ? 0 : kk.startsWith('balon') ? 1 : kk.startsWith('sfx') ? 2 : 3;
       ds.lapisan.sort((a, b) => urut(a.kunci) - urut(b.kunci));
+      // slide 2 panel: panel aktif terang, panel lain diredupkan; panel 2 aktif saat elemennya mulai muncul
+      if (sl.mode === 'adegan' && sl.tata === 2) {
+        let p2 = ds.lapisan.filter(l => l.panel === 2 && l.kunci.startsWith('balon')).map(l => l.muncul);
+        if (!p2.length) p2 = ds.lapisan.filter(l => l.panel === 2 && l.kunci.startsWith('narasi')).map(l => l.muncul + 0.6 / k);
+        const pisah = KTT.posisiPisah(sl, proyek);
+        ds.duaPanel = { y: pisah.y, tebal: pisah.tebal, mulai2: p2.length ? Math.max(0.3 / k, Math.min(...p2) - 0.25 / k) : ds.durasi * 0.5 };
+        // narasi panel 2 baru muncul saat panel 2 aktif; SFX mengikuti panelnya
+        ds.lapisan.forEach(l => {
+          if (l.panel === 2 && l.kunci.startsWith('narasi')) l.muncul = Math.max(l.muncul, ds.duaPanel.mulai2 + 0.1 / k);
+          if (l.panel === 2 && l.kunci.startsWith('sfx')) l.muncul = Math.max(l.muncul, ds.duaPanel.mulai2 + 0.15 / k);
+        });
+      }
     }
     model.slides.push(ds);
     mulai += ds.durasi;
@@ -129,7 +141,8 @@ KTT.siapkanReel = async function (skrip, proyek, kecepatan, opsiReel) {
   } else if (cepat || or.bagian === '2') {
     const kar = KTT.timReel(skrip);
     const cta = skrip.slides.find(s => s.kataKunci);
-    model.slides.push({ kartu: { jenis: 'tim', a: kar[0], b: kar[1], kataKunci: cta ? cta.kataKunci : '' }, mulai, durasi: 3.2 / k, lapisan: [], fokus: [] }); mulai += 3.2 / k;
+    const adaProduk = (KTT.produkDipakai ? KTT.produkDipakai(skrip) : []).length > 0;
+    model.slides.push({ kartu: { jenis: 'tim', a: kar[0], b: kar[1], kataKunci: cta && KTT.ctaKomen !== false ? cta.kataKunci : '', adaProduk }, mulai, durasi: 3.2 / k, lapisan: [], fokus: [] }); mulai += 3.2 / k;
   }
   model.durasi = mulai;
   return model;
@@ -197,7 +210,8 @@ KTT.gambarFrameReel = function (ctx, model, t) {
     gx = Math.sin(u * 95) * amp; gy = Math.cos(u * 77) * amp;
   }
   // jaga agar elemen yang tampil tetap di dalam bingkai
-  const tampil = ds.lapisan.filter(l => tl >= l.muncul && l.jenis !== 'sorot');
+  const panelKini = ds.duaPanel ? (tl >= ds.duaPanel.mulai2 ? 2 : 1) : 0;
+  const tampil = ds.lapisan.filter(l => tl >= l.muncul && l.jenis !== 'sorot' && (!panelKini || l.panel === panelKini));
   if (tampil.length) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     tampil.forEach(l => { x0 = Math.min(x0, l.r.x); y0 = Math.min(y0, l.r.y); x1 = Math.max(x1, l.r.x + l.r.w); y1 = Math.max(y1, l.r.y + l.r.h); });
@@ -241,6 +255,16 @@ KTT.gambarFrameReel = function (ctx, model, t) {
       ctx.globalAlpha = easeOutCubic(klem(u / 0.35, 0, 1));
     }
     ctx.drawImage(l.kanvas, l.kotak.x, l.kotak.y);
+    ctx.restore();
+  }
+  if (ds.duaPanel) {
+    // redupkan panel yang tidak aktif (transisi 0,35 dtk)
+    const P = ds.duaPanel;
+    const u = easeOutCubic(klem((tl - P.mulai2) / 0.35, 0, 1));
+    const a1 = 0.5 * u, a2 = 0.5 * (1 - u);
+    ctx.save(); ctx.fillStyle = 'rgba(30,18,26,1)';
+    if (a1 > 0.01) { ctx.globalAlpha = a1; ctx.fillRect(-W, -H, W * 3, H + P.y - P.tebal / 2); }
+    if (a2 > 0.01) { ctx.globalAlpha = a2; ctx.fillRect(-W, P.y + P.tebal / 2, W * 3, H * 2); }
     ctx.restore();
   }
   ctx.restore();
@@ -358,7 +382,7 @@ KTT.gambarKartuReel = function (ctx, kartu, tl) {
     ctx.font = `60px ${G.fontJudul}`; ctx.fillStyle = G.garis; ctx.fillText('atau', W / 2, H * 0.48);
     ctx.font = `46px ${G.fontBalon}`; ctx.fillStyle = G.garis;
     ctx.fillText('Jawab di komentar!', W / 2, H * 0.72);
-    if (kartu.kataKunci) { ctx.fillStyle = G.aksen || '#489496'; ctx.fillText(`Komen ${kartu.kataKunci} untuk link-nya`, W / 2, H * 0.78); }
+    if (kartu.adaProduk) { ctx.fillStyle = G.aksen || '#489496'; ctx.fillText(kartu.kataKunci ? `Link di bio, atau komen ${kartu.kataKunci}` : 'Link-nya ada di bio ✨', W / 2, H * 0.78); }
   }
   ctx.restore();
   ctx.save(); ctx.globalAlpha = 0.85; ctx.font = `34px ${G.fontBalon}`; ctx.fillStyle = G.garis; ctx.textAlign = 'center';

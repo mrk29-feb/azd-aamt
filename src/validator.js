@@ -79,6 +79,23 @@ KTT.validasi = function (s) {
     if (sl.tipe === 'cover' && !sl.judulSlide && !sl.hook) tambah('info', sl.no, `${tag}: cover tanpa JUDUL_SLIDE atau HOOK.`);
     if (sl.n === 1 && !sl.hook) tambah('info', sl.no, `${tag}: belum ada HOOK (teks besar pembuka). Slide pertama yang kuat menaikkan jangkauan.`);
     if (sl.hook && sl.hook.teks.length > 48) tambah('peringatan', sl.hookNo, `${tag}: HOOK ${sl.hook.teks.length} karakter; usahakan di bawah 48 agar terbaca sekilas.`);
+    // CTA & label produk: nama platform dibuang otomatis dari gambar
+    if (sl.cta && KTT.buangPlatform && KTT.buangPlatform(sl.cta) !== sl.cta.trim()) tambah('info', sl.ctaNo, `${tag}: nama platform di CTA tidak ditulis di gambar (jadi "${KTT.buangPlatform(sl.cta)}"). Sebut platformnya di caption saja.`);
+    sl.panels.forEach(p => { if (p.produk && p.produk.teks && KTT.buangPlatform && KTT.buangPlatform(p.produk.teks) !== p.produk.teks.trim()) tambah('info', p.produk.no, `${tag}: nama platform di label produk dibuang dari gambar.`); });
+    // tata 2 panel
+    if (sl.tata === 2) {
+      if (sl.mode !== 'adegan') tambah('peringatan', sl.no, `${tag}: TATA=2 hanya berlaku untuk MODE=adegan.`);
+      else {
+        const p2 = sl.panels.filter(p => p.n >= 2);
+        if (!p2.length || !p2.some(p => p.dialog.length || p.narasi.length || p.sfx.length)) tambah('peringatan', sl.no, `${tag}: TATA=2 tapi tidak ada isi [PANEL 2]. Tulis [PANEL 1] dan [PANEL 2] sebelum dialog masing-masing.`);
+        if (sl.tipe === 'cover' || sl.beat === 'hook' || sl.tipe === 'produk') tambah('info', sl.no, `${tag}: slide ${sl.tipe === 'produk' ? 'produk' : 'pembuka'} lebih kuat sebagai 1 panel.`);
+        sl.panels.forEach(p => {
+          p.dialog.forEach(d => { if ((d.teks || '').length > 60) tambah('info', d.no, `${tag} panel ${p.n}: balon ${d.teks.length} karakter; di panel kecil usahakan di bawah 60.`); });
+        });
+      }
+    } else if (sl.panels.some(p => p.n >= 2) && sl.mode === 'adegan') {
+      tambah('info', sl.no, `${tag}: ada [PANEL 2] tapi slide tidak memakai TATA=2; semua isi digambar di satu panel.`);
+    }
 
     let balonSlide = 0;
     sl.panels.forEach(p => {
@@ -123,7 +140,10 @@ KTT.validasi = function (s) {
         }
       }
     });
-    if (balonSlide > 2) tambah('peringatan', sl.no, `${tag}: ${balonSlide} teks (balon + narasi) dalam satu slide; aturan seri maksimal 2 agar tidak sesak di HP.`);
+    if (sl.tata === 2 && sl.mode === 'adegan') {
+      // 2 panel: batasnya 2 teks per panel
+      sl.panels.forEach(p => { const n = p.dialog.length + p.narasi.length; if (n > 2) tambah('peringatan', p.baris, `${tag} panel ${p.n}: ${n} teks (balon + narasi); maksimal 2 per panel.`); });
+    } else if (balonSlide > 2) tambah('peringatan', sl.no, `${tag}: ${balonSlide} teks (balon + narasi) dalam satu slide; aturan seri maksimal 2 agar tidak sesak di HP.`);
   });
 
   if (jumlahIntensitas3 > 1) tambah('peringatan', 0, `Intensitas 3 dipakai ${jumlahIntensitas3} kali; aturan seri hanya sekali per post.`);

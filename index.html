@@ -112,6 +112,23 @@
 <main>
   <div>
     <section class="kartu">
+      <details id="panelMulai">
+        <summary style="cursor:pointer;font-weight:700">Mulai skrip baru di Gemini <span class="ringkas">pilih tata panel sebelum gambar dibuat</span></summary>
+        <div style="display:grid;gap:6px;margin-top:8px;font-size:13.5px">
+          <label>Tata panel
+            <select id="mulaiTata" style="width:100%;font:inherit;padding:5px;border-radius:8px">
+              <option value="campur">Campur: Gemini memilih slide cerita yang jadi 2 panel (disarankan)</option>
+              <option value="2">2 panel di semua slide cerita</option>
+              <option value="1">1 panel per slide (seperti biasa)</option>
+            </select></label>
+          <label>Ide / tema <input type="text" id="mulaiIde" placeholder="mis. Tata baca novel sampai Dodo salah paham" style="width:100%;font:inherit;padding:5px;border-radius:8px;border:1.5px solid var(--batas)"></label>
+          <label>Produk (opsional) <input type="text" id="mulaiProduk" placeholder="mis. KOTABARU atau id produk" style="width:100%;font:inherit;padding:5px;border-radius:8px;border:1.5px solid var(--batas)"></label>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mulaiKomen" checked> Sertakan kata kunci komen di CTA</label>
+          <div style="display:flex;gap:8px;align-items:center"><button id="btnSalinMulai">Salin perintah untuk Gemini</button><span class="ringkas" id="infoMulai"></span></div>
+        </div>
+      </details>
+    </section>
+    <section class="kartu">
       <h2>Skrip KOMIK v1 <span class="ringkas" id="infoSkrip"></span></h2>
       <textarea id="skrip" spellcheck="false" placeholder="Tempel skrip dari skill penulis-kos-tanggal-tua di sini..."></textarea>
     </section>
@@ -137,6 +154,7 @@
     <section class="kartu">
       <details id="panelProduk">
         <summary><span>Produk <span class="ringkas">(opsional)</span></span><span class="ringkas" id="infoProduk"></span></summary>
+        <label class="ringkas" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="cekCtaKomen" checked> Slide CTA: tampilkan "atau komen KATA_KUNCI" di bawah LINK DI BIO</label>
         <div id="daftarProduk"></div>
       </details>
       <input type="file" id="inProduk" accept="image/*" hidden>
@@ -164,6 +182,11 @@
         <select id="pilihAlias"></select>
       </div>
       <div id="statusTanda" class="ringkas"></div>
+      <div id="alatPanel" hidden>
+        <div class="ringkas" style="margin-bottom:4px">Garis pemisah panel <span id="nilaiPisah"></span></div>
+        <input type="range" id="geserPisah" min="25" max="75" step="1" value="50" style="width:100%">
+        <button id="btnPisahOtomatis" style="margin-top:4px">Deteksi otomatis lagi</button>
+      </div>
       <div id="alatProduk" hidden>
         <div class="ringkas" style="margin-bottom:4px">Ukuran produk <span id="nilaiUkuran"></span></div>
         <input type="range" id="ukuranProduk" min="50" max="160" step="5" value="100" style="width:100%">

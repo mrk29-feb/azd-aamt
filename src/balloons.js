@@ -1,8 +1,97 @@
 /* Balon kata, narasi, judul, SFX: ukur, tata letak, gambar. */
 window.KTT = window.KTT || {};
 
+/* --- sorotan judul produk ---
+   Frasa disorot bila: (a) diapit *...* di skrip, atau (b) cocok dengan nama produk (KTT.frasaSorot,
+   diisi sebelum render). Kata generik di depan nama ("Novel", "Worksheet", ...) tidak ikut disorot. */
+KTT.frasaSorot = [];
+KTT.polos = t => String(t || '').replace(/\*/g, '');
+KTT.siapkanFrasaSorot = function (nama) {
+  const generik = /^(novel|buku|ebook|e-book|worksheet|lembar|paket|produk|planner|template|kalender|jurnal|stiker|printable|bundle)$/i;
+  const out = [];
+  (nama || []).forEach(n => {
+    let k = String(n || '').trim().split(/\s+/).filter(Boolean);
+    while (k.length > 2 && generik.test(k[0])) k = k.slice(1);
+    if (k.length && k.join(' ').length >= 4) out.push(k.join(' '));
+  });
+  KTT.frasaSorot = [...new Set(out)].sort((a, b) => b.length - a.length);
+};
+// tanda sorot per kata untuk teks (setelah * dibuang); dipakai saat menggambar baris
+KTT.benderaSorot = function (teks) {
+  const t = String(teks || '');
+  const kata = [], bendera = [];
+  let dalam = false;
+  t.split(/\s+/).filter(Boolean).forEach(w => {
+    let s = dalam;
+    if (w.startsWith('*')) { s = true; dalam = true; }
+    if (w.replace(/[.,!?;:"')]+$/, '').endsWith('*')) dalam = false;
+    const bersih = KTT.polos(w);
+    if (bersih) { kata.push(bersih); bendera.push(s); }
+  });
+  // cocokkan nama produk (tidak peka huruf besar/kecil, abaikan tanda baca di ujung kata)
+  const kunci = w => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  const kk = kata.map(kunci);
+  (KTT.frasaSorot || []).forEach(f => {
+    const fk = f.split(/\s+/).map(kunci);
+    for (let i = 0; i + fk.length <= kk.length; i++) {
+      if (fk.every((w, j) => kk[i + j] === w)) for (let j = 0; j < fk.length; j++) bendera[i + j] = true;
+    }
+  });
+  return { kata, bendera, ada: bendera.some(Boolean) };
+};
+// menggambar baris-baris hasil bungkusTeks dengan sorotan (stabilo + warna). Teks rata tengah/kiri.
+KTT.tulisBarisSorot = function (ctx, baris, teksAsli, x, yAwal, tinggiBaris, opsi) {
+  const G = KTT.gaya, o = opsi || {};
+  const info = KTT.benderaSorot(teksAsli);
+  if (!info.ada) {
+    baris.forEach((b, i) => ctx.fillText(b, x, yAwal + i * tinggiBaris));
+    return;
+  }
+  const rata = ctx.textAlign;
+  const warnaBiasa = ctx.fillStyle;
+  const spasi = ctx.measureText(' ').width;
+  const ukuranFont = parseFloat(ctx.font) || 40;
+  let p = 0;
+  ctx.save();
+  ctx.textAlign = 'left';
+  baris.forEach((b, i) => {
+    const kata = b.split(/\s+/).filter(Boolean);
+    const lebar = kata.map(w => ctx.measureText(w).width);
+    const total = lebar.reduce((a, c) => a + c, 0) + spasi * Math.max(0, kata.length - 1);
+    let cx = rata === 'center' ? x - total / 2 : rata === 'right' ? x - total : x;
+    const y = yAwal + i * tinggiBaris;
+    const flag = kata.map((_, j) => !!info.bendera[p + j]);
+    // stabilo: satu sapuan per rangkaian kata yang disorot
+    let xx = cx;
+    for (let j = 0; j < kata.length; j++) {
+      if (flag[j] && (j === 0 || !flag[j - 1])) {
+        let ujung = xx, k = j;
+        while (k < kata.length && flag[k]) { ujung += lebar[k] + (k + 1 < kata.length && flag[k + 1] ? spasi : 0); k++; }
+        const h = ukuranFont * 0.62, pad = ukuranFont * 0.16;
+        ctx.save();
+        ctx.fillStyle = o.stabilo || G.sorotStabilo || '#FFE066';
+        ctx.globalAlpha = 0.95;
+        ctx.beginPath();
+        const y0 = y - h * 0.32, x0 = xx - pad, x1 = ujung + pad;
+        ctx.moveTo(x0 + 6, y0); ctx.lineTo(x1, y0 - 3); ctx.lineTo(x1 - 4, y0 + h); ctx.lineTo(x0, y0 + h + 3); ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      xx += lebar[j] + spasi;
+    }
+    xx = cx;
+    kata.forEach((w, j) => {
+      ctx.fillStyle = flag[j] ? (o.warna || G.sorotTeks || '#C23B5E') : warnaBiasa;
+      ctx.fillText(w, xx, y);
+      xx += lebar[j] + spasi;
+    });
+    p += kata.length;
+  });
+  ctx.restore();
+};
+
 KTT.bungkusTeks = function (ctx, teks, lebarMaks) {
-  const kata = (teks || '').split(/\s+/).filter(Boolean);
+  const kata = KTT.polos(teks).split(/\s+/).filter(Boolean);
   const baris = [];
   let kini = '';
   kata.forEach(k => {
@@ -43,7 +132,7 @@ KTT.ukurNarasi = function (ctx, teks) {
   const baris = KTT.bungkusTeks(ctx, teks, 620);
   const lebarTeks = Math.max(...baris.map(b => ctx.measureText(b).width), 60);
   const tb = G.ukuranNarasi * 1.15;
-  return { w: lebarTeks + 44, h: baris.length * tb + 36, baris, tinggiBaris: tb };
+  return { w: lebarTeks + 44, h: baris.length * tb + 36, baris, tinggiBaris: tb, teks };
 };
 
 /* --- geometri bantu --- */
@@ -55,18 +144,19 @@ KTT.luasTumpang = function (a, b) {
 
 /* Pilih posisi balon: dekat (di atas) mulut pembicara, tidak menutup wajah,
    tidak menimpa teks lain, dan mengikuti urutan baca (atas ke bawah, kiri ke kanan). */
-KTT.posisikanBalon = function (ukuran, target, terlarang, terpakai, sebelumnya, jenis, batasBawah, condong) {
+KTT.posisikanBalon = function (ukuran, target, terlarang, terpakai, sebelumnya, jenis, batasBawah, condong, batasAtasY) {
   const G = KTT.gaya, W = G.W;
   const m = 28;
   if (jenis === 'luar_panel_kiri' || jenis === 'luar_panel_kanan') {
     const x = jenis === 'luar_panel_kiri' ? m : W - m - ukuran.w;
-    let y = sebelumnya ? sebelumnya.y + sebelumnya.h + 24 : 120;
+    let y = sebelumnya ? sebelumnya.y + sebelumnya.h + 24 : Math.max(120, (batasAtasY || 0));
     return { x, y };
   }
   let terbaik = null, skorTerbaik = Infinity;
-  const yMaks = Math.max(m, batasBawah - ukuran.h);
+  const yMin = Math.max(m, batasAtasY || 0);
+  const yMaks = Math.max(yMin, batasBawah - ukuran.h);
   const idealX = target.x + (condong || 0) * ukuran.w * 0.35;
-  for (let y = m; y <= yMaks; y += 12) {
+  for (let y = yMin; y <= yMaks; y += 12) {
     for (let x = m; x <= W - m - ukuran.w; x += 12) {
       const r = { x, y, w: ukuran.w, h: ukuran.h };
       let skor = 0;
@@ -251,7 +341,7 @@ KTT.gambarBalon = function (ctx, d, r, uk, target, wajah) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const awalY = r.y + r.h / 2 - ((uk.baris.length - 1) * uk.tinggiBaris) / 2;
-  uk.baris.forEach((b, i) => ctx.fillText(b, r.x + r.w / 2, awalY + i * uk.tinggiBaris + 2));
+  KTT.tulisBarisSorot(ctx, uk.baris, d.teks, r.x + r.w / 2, awalY + 2, uk.tinggiBaris);
   ctx.restore();
 };
 
@@ -265,7 +355,7 @@ KTT.gambarNarasi = function (ctx, r, uk) {
   ctx.fillStyle = G.tinta;
   ctx.font = `${G.ukuranNarasi}px ${G.fontBalon}`;
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  uk.baris.forEach((b, i) => ctx.fillText(b, r.x + 22, r.y + 18 + uk.tinggiBaris * (i + 0.5)));
+  KTT.tulisBarisSorot(ctx, uk.baris, uk.teks, r.x + 22, r.y + 18 + uk.tinggiBaris * 0.5, uk.tinggiBaris, { stabilo: '#FFFFFF' });
   ctx.restore();
 };
 
