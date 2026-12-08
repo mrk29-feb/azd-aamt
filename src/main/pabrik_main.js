@@ -301,7 +301,7 @@
     const t = temaById(id), semua = id === 'SEMUA';
     const v = semua ? S.versiSemua[S.versiSemua.length - 1] : t.versiKode[t.versiKode.length - 1];
     const k = semua ? await kode(MASTER, 'SEMUA', 'SEMUA', v) : await kode(MASTER, (t.prefix || t.id).toUpperCase(), t.id, v);
-    const url = S.alamat || 'https://littlefindsbylia.github.io/taman-main/';
+    const url = S.alamat || 'https://main.littlefindsbylia.my.id/';
     const doc = new jsPDF({ unit: 'mm', format: 'a5' });
     const W = 148, teal = [76, 164, 165], tua = [38, 104, 106];
     doc.setFillColor(...teal); doc.rect(0, 0, W, 40, 'F');
@@ -488,7 +488,7 @@
 
   // ---------- TAB: Pratinjau & Rekam ----------
   function tabPratinjau(w) {
-    const url = S.alamat || 'https://littlefindsbylia.github.io/taman-main/';
+    const url = S.alamat || 'https://main.littlefindsbylia.my.id/';
     w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '📱 Pratinjau & mode rekam Reel' }),
       el('p', { class: 'ket', html: 'Pratinjau memuat Taman Main yang sudah online. Untuk membuka tema berbayar, masukkan kode dari tab Kode & Rilis di Pojok Orang Tua.<br><b>Mode rekam</b> membuka jendela seukuran HP: ketukan terlihat sebagai lingkaran, tombol orang tua disembunyikan. Rekam layar jendela itu untuk Reel.' }),
       el('div', { class: 'baris' }, [el('a', { href: url, target: '_blank' }, el('button', { class: 'b2', teks: 'Buka di tab baru' })),

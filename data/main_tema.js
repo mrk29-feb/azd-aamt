@@ -2,7 +2,7 @@
    Ubah lewat Pabrik Main (main.html); berkas ini hanya titik awal. */
 window.TM_SUMBER = {
   versi: 1,
-  alamat: 'https://littlefindsbylia.github.io/taman-main/',
+  alamat: 'https://main.littlefindsbylia.my.id/',
   tautan: { instagram: 'https://instagram.com/littlefindsbylia', lynk: 'https://lynk.id/kap29' },
   tema: [
     {
