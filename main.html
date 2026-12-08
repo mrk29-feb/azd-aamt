@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pabrik Main · Taman Main</title>
+<style>
+@font-face{font-family:"Lilita One";src:url(fonts/LilitaOne.woff2) format("woff2")}
+@font-face{font-family:"Patrick Hand";src:url(fonts/PatrickHand.woff2) format("woff2")}
+:root{--teal:#4CA4A5;--tua:#26686A;--krem:#FFF6E4;--oranye:#F08C3C;--garis:#E3D9C8}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--krem);color:#3B2F2F;font-size:14px}
+header{background:var(--tua);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-family:"Lilita One";font-weight:normal;margin:0;font-size:24px}
+header a{color:#F3E6DA;text-decoration:none;font-size:13px}
+nav{display:flex;gap:4px;flex-wrap:wrap;padding:8px 18px;background:#fff;border-bottom:1px solid var(--garis);position:sticky;top:0;z-index:5}
+nav button{border:0;background:#F3EFE6;border-radius:18px;padding:7px 14px;font:inherit;cursor:pointer}
+nav button.aktif{background:var(--teal);color:#fff}
+main{padding:16px 18px 60px;max-width:1200px;margin:0 auto}
+.kartu{background:#fff;border:1px solid var(--garis);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.kartu h2{margin:0 0 8px;font-size:18px;color:var(--tua)}
+.kartu h3{margin:14px 0 6px;font-size:15px;color:var(--tua)}
+.ket{color:#7A6E62;font-size:13px;margin:2px 0 8px;line-height:1.45}
+label{display:inline-flex;flex-direction:column;gap:3px;font-size:12px;color:#6B5E52;margin:0 10px 8px 0;vertical-align:top}
+input,select,textarea{font:inherit;font-size:14px;border:1px solid #D6CBB8;border-radius:8px;padding:6px 8px;background:#fff;color:#3B2F2F}
+textarea{width:100%;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+button.b{border:0;border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer;background:var(--teal);color:#fff}
+button.b2{border:1px solid #D6CBB8;border-radius:10px;padding:7px 12px;font:inherit;cursor:pointer;background:#fff}
+button.bahaya{background:#fff;border:1px solid #E5A3A3;color:#B03A3A;border-radius:10px;padding:7px 12px;cursor:pointer}
+.baris{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dua{display:grid;grid-template-columns:220px 1fr;gap:14px}
+@media (max-width:800px){.dua{grid-template-columns:1fr}}
+.daftar-tema button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--garis);background:#fff;border-radius:10px;padding:7px 9px;margin-bottom:6px;cursor:pointer;font:inherit}
+.daftar-tema button.aktif{border-color:var(--teal);background:#EAF6F6}
+.daftar-tema img{width:28px;height:28px;object-fit:contain}
+table{border-collapse:collapse;width:100%}
+td,th{border-bottom:1px solid #EFE8DC;padding:4px;text-align:left;vertical-align:middle;font-size:13px}
+th{color:#7A6E62;font-weight:600;font-size:12px}
+td input{width:100%;padding:4px 6px;font-size:13px}
+td img{width:34px;height:34px;object-fit:contain;display:block}
+.kode{font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:700;letter-spacing:1px;background:#FFF3D6;padding:2px 8px;border-radius:6px}
+.cek{display:inline-flex;flex-direction:row;align-items:center;gap:5px;font-size:13px;color:#3B2F2F;margin:3px 12px 3px 0}
+.pesan{margin-top:8px;font-size:13px;min-height:18px}
+.ok{color:#1E7A4A}.galat{color:#B03A3A}
+.hp{width:390px;height:780px;border:12px solid #333;border-radius:40px;overflow:hidden;background:#000;margin:0 auto}
+.hp iframe{width:100%;height:100%;border:0;background:#fff}
+canvas.pratinjau{max-width:360px;width:100%;border-radius:12px;border:1px solid var(--garis)}
+.seg{display:inline-flex;align-items:center;gap:4px;background:#F3EFE6;border-radius:8px;padding:3px 8px;margin:3px;font-size:12px}
+.seg button{border:0;background:none;cursor:pointer;font-size:14px}
+.sembunyi{display:none}
+.lencana{font-size:11px;background:#FFE7C2;border-radius:8px;padding:1px 6px;margin-left:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pabrik Main</h1>
+  <span style="opacity:.85">dapur Taman Main · little finds by Lia</span>
+  <span style="flex:1"></span>
+  <a href="index.html">← Studio Komik</a>
+  <a href="lembar.html">Pabrik Lembar →</a>
+</header>
+<nav id="nav"></nav>
+<main id="isi"></main>
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="data/main_tema.js?v=1"></script>
+<script src="src/main/pabrik_main.js?v=1"></script>
+</body>
+</html>
