@@ -308,11 +308,11 @@
     const pak = await muatGambar(ASET + 'aset/pakrt/sapa.webp');
     if (pak) { const c = el('canvas'); c.width = c.height = 240; c.getContext('2d').drawImage(pak, 0, 0, 240, 240); doc.addImage(c.toDataURL('image/jpeg', .9), 'JPEG', W - 44, 4, 34, 34); }
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(24); doc.text('Taman Main', 12, 20);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text('little finds by Lia  ·  Kartu Akses', 12, 29);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text('little finds by Lia - Kartu Akses', 12, 29);
     doc.setTextColor(59, 47, 47); doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
     doc.text(semua ? 'Akses Semua Tema' : 'Tema: ' + t.nama, 12, 54);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-    doc.text(semua ? 'Membuka semua tema, termasuk tema baru yang menyusul.' : t.permainan.length + ' permainan untuk anak 4–7 tahun.', 12, 61);
+    doc.text(semua ? 'Membuka semua tema, termasuk tema baru yang menyusul.' : t.permainan.length + ' permainan untuk anak usia 4-7 tahun.', 12, 61);
     // kotak kode
     doc.setFillColor(255, 243, 214); doc.roundedRect(12, 68, W - 24, 26, 4, 4, 'F');
     doc.setFontSize(10); doc.text('KODE AKSES', 18, 76);
@@ -323,24 +323,25 @@
     doc.setFillColor(0, 0, 0);
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) doc.rect(qx + c * s, qy + r * s, s, s, 'F');
     doc.setTextColor(59, 47, 47); doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Cara membuka', 12, 108);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
-    const langkah = [
-      '1. Pindai QR atau buka: ' + url.replace(/^https:\/\//, ''),
-      '2. Pasang di HP (opsional, agar bisa main tanpa internet):',
-      '   Android: menu ⋮ Chrome › Tambahkan ke layar utama.',
-      '   iPhone: Safari › tombol Bagikan › Tambahkan ke Layar Utama.',
-      '3. Ketuk tombol keluarga (👪) di pojok kanan atas,',
-      '   jawab soal perkalian, lalu masukkan kode di atas.',
-      '4. Selesai! Tema terbuka di HP itu dan tersimpan.'
-    ].map(x => x.replace('👪', 'orang tua'));
-    doc.text(doc.splitTextToSize(langkah.join('\n'), W - 24 - ukuran - 4), 12, 115);
-    doc.setDrawColor(227, 217, 200); doc.line(12, 152, W - 12, 152);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Aman untuk anak', 12, 160);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-    doc.text(doc.splitTextToSize('Tanpa iklan, tanpa login, tanpa mengumpulkan data anak. Simpan kartu ini: kode bisa dimasukkan lagi kalau ganti HP. Kode untuk dipakai keluarga sendiri, mohon tidak disebarkan.', W - 24), 12, 166);
+    // hanya karakter yang didukung font PDF standar (tanpa emoji/simbol khusus)
+    const lebar = W - 24 - ukuran - 5;
+    const langkah = [
+      '1. Pindai QR atau buka ' + url.replace(/^https:\/\//, '').replace(/\/$/, ''),
+      '2. Pasang di HP agar bisa main tanpa internet (opsional). Android: menu titik tiga di Chrome, pilih "Tambahkan ke layar utama". iPhone: Safari, tombol Bagikan, pilih "Tambahkan ke Layar Utama".',
+      '3. Ketuk tombol keluarga di pojok kanan atas, jawab soal perkalian, lalu masukkan kode di atas.',
+      '4. Selesai! Tema terbuka dan tersimpan di HP itu.'
+    ];
+    let y = 115;
+    langkah.forEach(l => { const b = doc.splitTextToSize(l, l.startsWith('1.') ? lebar : (y > qy + ukuran ? W - 24 : lebar)); doc.text(b, 12, y); y += b.length * 4 + 1.5; });
+    y = Math.max(y, qy + ukuran + 4);
+    doc.setDrawColor(227, 217, 200); doc.line(12, y, W - 12, y);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Aman untuk anak', 12, y + 7);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    doc.text(doc.splitTextToSize('Tanpa iklan, tanpa login, tanpa mengumpulkan data anak. Simpan kartu ini: kode bisa dimasukkan lagi kalau ganti HP. Kode untuk dipakai keluarga sendiri, mohon tidak disebarkan.', W - 24), 12, y + 13);
     doc.setFillColor(...teal); doc.rect(0, 196, W, 14, 'F');
     doc.setTextColor(255, 255, 255); doc.setFontSize(9.5);
-    doc.text('Instagram @littlefindsbylia  ·  ' + (S.tautan.lynk || '').replace(/^https:\/\//, ''), W / 2, 204.5, { align: 'center' });
+    doc.text('Instagram @littlefindsbylia  |  ' + (S.tautan.lynk || '').replace(/^https:\/\//, ''), W / 2, 204.5, { align: 'center' });
     doc.save('Kartu-Akses-Taman-Main-' + (semua ? 'Akses-Semua' : t.nama.replace(/[^A-Za-z0-9]+/g, '-')) + '.pdf');
   }
 
