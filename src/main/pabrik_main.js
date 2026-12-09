@@ -38,6 +38,9 @@
     S.dunia = S.dunia || salin(window.TM_SUMBER.dunia || {});
     S.tautan = S.tautan || {}; if (S.tautan.induk == null) S.tautan.induk = '';
     S.tema.forEach(t => { if (!t.gratis && !t.versiKode) t.versiKode = [1]; });
+    S.modeJual = S.modeJual || 'gerbang';
+    S.harga = Object.assign({ SEMUA: 39000, DUNIA2: 39000, DUNIA3: 39000, INDUK: 99000 }, S.harga || {});
+    S.bundling = S.bundling || [];
   }
   function simpan() {
     try { localStorage.setItem('pm_sumber', JSON.stringify(S)); }
@@ -130,7 +133,7 @@
   }
 
   // ---------- navigasi ----------
-  const TAB = [['tema', '🎨 Tema'], ['rilis', '🔐 Kode & Rilis'], ['kartu', '🪪 Kartu Akses'], ['sampul', '🖼️ Sampul Produk'], ['suara', '🎙️ Suara AI Studio'], ['pakrt', '🐱 Pak RT & Aset'], ['pratinjau', '📱 Pratinjau & Rekam'], ['cadangan', '💾 Cadangan']];
+  const TAB = [['tema', '🎨 Tema'], ['rilis', '🔐 Kode & Rilis'], ['kartu', '🪪 Kartu Akses'], ['sampul', '🖼️ Sampul Produk'], ['suara', '🎙️ Suara AI Studio'], ['pakrt', '🐱 Pak RT & Aset'], ['promosi', '📣 Promosi'], ['pratinjau', '📱 Pratinjau & Rekam'], ['cadangan', '💾 Cadangan']];
   let tab = 'tema', temaPilih = null;
   function gambarNav() {
     const n = $('#nav'); n.innerHTML = '';
@@ -139,7 +142,7 @@
   function tampil() {
     gambarNav();
     const w = $('#isi'); w.innerHTML = '';
-    ({ tema: tabTema, rilis: tabRilis, kartu: tabKartu, sampul: tabSampul, suara: tabSuara, pakrt: tabPakrt, pratinjau: tabPratinjau, cadangan: tabCadangan })[tab](w);
+    ({ promosi: w2 => window.PM_promosi ? window.PM_promosi(w2) : w2.appendChild(el('p', { teks: 'Modul promosi belum termuat.' })), tema: tabTema, rilis: tabRilis, kartu: tabKartu, sampul: tabSampul, suara: tabSuara, pakrt: tabPakrt, pratinjau: tabPratinjau, cadangan: tabCadangan })[tab](w);
   }
   const temaById = id => S.tema.find(t => t.id === id);
 
@@ -275,7 +278,7 @@
   function paketAkses() {
     S.versiDunia[2] = S.versiDunia[2] || [1]; S.versiDunia[3] = S.versiDunia[3] || [1];
     return [
-      { id: 'SEMUA', ikon: '⭐', nama: 'Akses Semua Taman Main', ket: 'semua tema Gerbang 1, termasuk tema baru di dalamnya', versi: S.versiSemua, kode: v => kodeSemua(MASTER, v), cakup: t => duniaDari(t) === 1 },
+      { id: 'SEMUA', ikon: '🌳', nama: 'Akses Taman Main', ket: 'semua tema Gerbang 1, termasuk tema baru di dalamnya', versi: S.versiSemua, kode: v => kodeSemua(MASTER, v), cakup: t => duniaDari(t) === 1 },
       { id: 'DUNIA2', ikon: '🏕️', nama: 'Akses ' + NAMA_DUNIA(2), ket: 'semua permainan Gerbang 2', versi: S.versiDunia[2], kode: v => kodeDunia(MASTER, 2, v), cakup: t => duniaDari(t) === 2 },
       { id: 'DUNIA3', ikon: '🏠', nama: 'Akses ' + NAMA_DUNIA(3), ket: 'semua permainan Gerbang 3', versi: S.versiDunia[3], kode: v => kodeDunia(MASTER, 3, v), cakup: t => duniaDari(t) === 3 },
       { id: 'INDUK', ikon: '🗝️', nama: 'Kunci Induk', ket: 'ketiga gerbang sekaligus', versi: S.versiInduk, kode: v => kodeInduk(MASTER, v), cakup: () => true }
@@ -293,12 +296,14 @@
           el('td', {}, el('button', { class: 'b2', teks: '＋ Kode baru', title: 'Untuk pembeli berikutnya bila kode lama tersebar', onclick: () => { versi.push(v + 1); simpan(); tampil(); } }))]));
       };
       for (const pk of paketAkses()) await barisKode(pk.ikon, pk.nama, pk.ket, pk.versi, pk.kode, 'background:#FFF8E8');
-      for (const n of [1, 2, 3]) {
+      if (S.modeJual === 'gerbang') tb.appendChild(el('tr', {}, el('td', { colspan: 5, class: 'ket', teks: 'Mode jual per gerbang: kode per tema/permainan disembunyikan (tetap berlaku di sistem).' })));
+      else for (const n of [1, 2, 3]) {
         const isi = S.tema.filter(t => !t.gratis && duniaDari(t) === n); if (!isi.length) continue;
         tb.appendChild(el('tr', {}, el('td', { colspan: 5, style: 'padding-top:12px;font-weight:700;color:#26686A', teks: NAMA_DUNIA(n) + (n === 1 ? ' · per tema' : ' · per permainan') })));
         for (const t of isi) await barisKode(srcIkon(t), t.nama, '', t.versiKode, v => kodeTema(MASTER, t, v));
       }
       const ps = el('div', { class: 'pesan' });
+      w.appendChild(kartuModeHarga());
       w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🔐 Kode akses' }),
         el('p', { class: 'ket', teks: 'Setiap kode sama untuk semua pembeli produk itu. Kode lama tetap berlaku; "Kode baru" dipakai untuk pembeli berikutnya bila kode tersebar. Setelah menambah kode baru, bangun rilis lagi.' }),
         el('table', {}, [el('thead', {}, el('tr', {}, ['', 'Produk', 'Kode aktif', '', ''].map(h => el('th', { teks: h })))), tb])]));
@@ -310,12 +315,21 @@
       $('#alamat').addEventListener('change', e => { S.alamat = e.target.value.trim(); if (!/\/$/.test(S.alamat)) S.alamat += '/'; simpan(); });
     });
   }
+  function kartuModeHarga() {
+    const mode = el('select', { onchange: e => { S.modeJual = e.target.value; simpan(); tampil(); } }, [el('option', { value: 'gerbang', teks: 'Per gerbang (disarankan)' }), el('option', { value: 'item', teks: 'Per tema / per permainan' })]);
+    mode.value = S.modeJual;
+    const hg = (id, n) => el('label', {}, [n, el('input', { type: 'number', step: 1000, value: S.harga[id], style: 'width:110px', onchange: e => { S.harga[id] = +e.target.value; simpan(); } })]);
+    return el('div', { class: 'kartu' }, [el('h2', { teks: '🏷️ Mode jual & harga' }),
+      el('label', {}, ['Mode jual', mode]),
+      hg('SEMUA', 'Akses Taman Main'), hg('DUNIA2', 'Akses ' + NAMA_DUNIA(2)), hg('DUNIA3', 'Akses ' + NAMA_DUNIA(3)), hg('INDUK', 'Kunci Induk'),
+      el('p', { class: 'ket', teks: 'Mode jual menentukan tampilan "Beli" di Pojok Orang Tua Taman Main (berlaku setelah bangun rilis) dan pilihan di Kartu Akses, Sampul, dan Promosi. Harga dipakai di teks & gambar promosi.' })]);
+  }
   async function bangunRilis() {
     const zip = new JSZip();
     S.uji = await uji(MASTER);
     const dunia = {};
     [2, 3].forEach(n => { const d = S.dunia[n]; if (d) dunia[n] = { nama: d.nama, ket: d.ket || '', warna: d.warna, ikon: d.ikon, beli: d.beli || '' }; });
-    const katalog = { versi: Date.now(), dibuat: new Date().toISOString().slice(0, 10), tautan: S.tautan, uji: S.uji, dunia, tema: [] };
+    const katalog = { versi: Date.now(), dibuat: new Date().toISOString().slice(0, 10), tautan: S.tautan, uji: S.uji, modeJual: S.modeJual, dunia, tema: [] };
     const paket = paketAkses(), kodePaket = {};
     for (const pk of paket) { kodePaket[pk.id] = []; for (const v of pk.versi) kodePaket[pk.id].push(await pk.kode(v)); }
     for (const t of S.tema) {
@@ -344,7 +358,7 @@
     mintaSandi(w, () => {
       w.innerHTML = '';
       const pilih = el('select', {}, paketAkses().map(pk => el('option', { value: pk.id, teks: pk.ikon + ' ' + pk.nama }))
-        .concat(S.tema.filter(t => !t.gratis).map(t => el('option', { value: t.id, teks: NAMA_DUNIA(duniaDari(t)) + ' · ' + t.nama }))));
+        .concat(S.modeJual === 'item' ? S.tema.filter(t => !t.gratis).map(t => el('option', { value: t.id, teks: NAMA_DUNIA(duniaDari(t)) + ' · ' + t.nama })) : []));
       const ps = el('div', { class: 'pesan' });
       w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🪪 Kartu akses PDF' }),
         el('p', { class: 'ket', teks: 'PDF A5 berisi tautan, QR, kode, dan cara memasang. Unggah PDF ini sebagai file produk digital di lynk. Buat ulang setiap kali kode aktif berganti.' }),
@@ -352,7 +366,7 @@
           el('button', { class: 'b2', teks: 'Unduh semua', onclick: async () => { for (const o of pilih.options) await buatKartu(o.value); } })]), ps]));
     });
   }
-  async function buatKartu(id) {
+  async function buatKartu(id, opsiK) {
     const { jsPDF } = window.jspdf;
     const pk = paketAkses().find(p => p.id === id), t = pk ? null : temaById(id), semua = !!pk;
     const v = semua ? pk.versi[pk.versi.length - 1] : t.versiKode[t.versiKode.length - 1];
@@ -401,13 +415,15 @@
     doc.setFillColor(...teal); doc.rect(0, 196, W, 14, 'F');
     doc.setTextColor(255, 255, 255); doc.setFontSize(9.5);
     doc.text('Instagram @littlefindsbylia  |  ' + (S.tautan.lynk || '').replace(/^https:\/\//, ''), W / 2, 204.5, { align: 'center' });
-    doc.save('Kartu-Akses-' + (semua ? pk.nama : t.nama).replace(/[^A-Za-z0-9]+/g, '-') + '.pdf');
+    const namaPdf = 'Kartu-Akses-' + (semua ? pk.nama : t.nama).replace(/[^A-Za-z0-9]+/g, '-') + '.pdf';
+    if (opsiK && opsiK.blob) return { blob: doc.output('blob'), nama: namaPdf };
+    doc.save(namaPdf);
   }
 
   // ---------- TAB: Sampul produk ----------
   function tabSampul(w) {
-    const pilih = el('select', {}, [['SEMUA', '⭐ Akses Semua Taman Main'], ['DUNIA2', '🏕️ Akses ' + NAMA_DUNIA(2)], ['DUNIA3', '🏠 Akses ' + NAMA_DUNIA(3)], ['INDUK', '🗝️ Kunci Induk']].map(([v, n]) => el('option', { value: v, teks: n }))
-      .concat(S.tema.map(t => el('option', { value: t.id, teks: NAMA_DUNIA(duniaDari(t)) + ' · ' + t.nama }))));
+    const pilih = el('select', {}, [['SEMUA', '🌳 Akses Taman Main'], ['DUNIA2', '🏕️ Akses ' + NAMA_DUNIA(2)], ['DUNIA3', '🏠 Akses ' + NAMA_DUNIA(3)], ['INDUK', '🗝️ Kunci Induk']].map(([v, n]) => el('option', { value: v, teks: n }))
+      .concat(S.modeJual === 'item' ? S.tema.map(t => el('option', { value: t.id, teks: NAMA_DUNIA(duniaDari(t)) + ' · ' + t.nama })) : []));
     const harga = el('input', { placeholder: 'teks harga (opsional), mis. Rp19.000', style: 'width:220px' });
     const kv = el('canvas', { class: 'pratinjau', width: 1080, height: 1080 });
     const gambar = () => buatSampul(kv, pilih.value, harga.value);
@@ -614,5 +630,9 @@
       el('button', { class: 'bahaya', teks: 'Kembalikan ke bawaan', onclick: () => { if (!confirm('Semua perubahan tema akan hilang. Lanjut?')) return; const u = S.uji, vs = S.versiSemua, vk = {}; S.tema.forEach(t => vk[t.id] = t.versiKode); S = salin(window.TM_SUMBER); S.uji = u; S.versiSemua = vs; S.tema.forEach(t => { if (vk[t.id]) t.versiKode = vk[t.id]; }); simpan(); muatSumber(); tampil(); } })]));
   }
 
+  window.PM = {
+    get S() { return S; }, el, ASET, srcIkon, srcItem, muatGambar, unduh, tgl, temaById, duniaDari, NAMA_DUNIA, MESIN, MESIN2, simpan,
+    paketAkses, buatKartu, mintaSandi: (w, f) => mintaSandi(w, f), segar: () => tampil()
+  };
   muatSumber(); tampil();
 })();
