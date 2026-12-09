@@ -307,11 +307,12 @@
       w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🔐 Kode akses' }),
         el('p', { class: 'ket', teks: 'Setiap kode sama untuk semua pembeli produk itu. Kode lama tetap berlaku; "Kode baru" dipakai untuk pembeli berikutnya bila kode tersebar. Setelah menambah kode baru, bangun rilis lagi.' }),
         el('table', {}, [el('thead', {}, el('tr', {}, ['', 'Produk', 'Kode aktif', '', ''].map(h => el('th', { teks: h })))), tb])]));
-      w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '📦 Bangun rilis' }),
+      w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '📦 Bangun rilis (ZIP, cara manual)' }),
         el('p', { class: 'ket', html: 'Menghasilkan ZIP berisi <code>tema/</code> (katalog, tema gratis, tema berbayar terenkripsi), emoji & aset baru, dan tautan beli/cetak terbaru.<br>Cara unggah: ekstrak ZIP → buka repo <b>littlefindsbylia/taman-main</b> di GitHub → <b>Add file › Upload files</b> → seret folder <code>tema</code> (dan <code>aset</code> bila ada) → <b>Commit changes</b>. Taman Main di HP pembeli ikut diperbarui otomatis.' }),
         el('button', { class: 'b', teks: 'Bangun rilis (ZIP)', onclick: async e => { e.target.disabled = true; ps.textContent = 'Mengunci tema…'; try { await bangunRilis(); ps.className = 'pesan ok'; ps.textContent = 'Selesai. ZIP sudah diunduh.'; } catch (er) { ps.className = 'pesan galat'; ps.textContent = 'Gagal: ' + er.message; } e.target.disabled = false; } }), ps,
         el('p', { class: 'ket', html: 'Alamat Taman Main: <input id="alamat" style="width:360px" value="' + (S.alamat || '') + '">' })
       ]));
+      w.appendChild(kartuDorong());
       $('#alamat').addEventListener('change', e => { S.alamat = e.target.value.trim(); if (!/\/$/.test(S.alamat)) S.alamat += '/'; simpan(); });
     });
   }
@@ -324,7 +325,7 @@
       hg('SEMUA', 'Akses Taman Main'), hg('DUNIA2', 'Akses ' + NAMA_DUNIA(2)), hg('DUNIA3', 'Akses ' + NAMA_DUNIA(3)), hg('INDUK', 'Kunci Induk'),
       el('p', { class: 'ket', teks: 'Mode jual menentukan tampilan "Beli" di Pojok Orang Tua Taman Main (berlaku setelah bangun rilis) dan pilihan di Kartu Akses, Sampul, dan Promosi. Harga dipakai di teks & gambar promosi.' })]);
   }
-  async function bangunRilis() {
+  async function bangunRilis(opsiR) {
     const zip = new JSZip();
     S.uji = await uji(MASTER);
     const dunia = {};
@@ -350,7 +351,66 @@
     for (const [id, e] of Object.entries(S.emojiBaru)) zip.file('aset/emoji/' + id + '.webp', e.data.split(',')[1], { base64: true });
     for (const [jalur, data] of Object.entries(S.asetBaru || {})) zip.file(jalur, data.split(',')[1], { base64: true });
     simpan();
+    if (opsiR && opsiR.zipSaja) return zip;
     unduh(await zip.generateAsync({ type: 'blob' }), 'rilis-taman-main-' + tgl() + '.zip');
+  }
+
+  // ---------- dorong langsung ke GitHub ----------
+  const REPO = 'littlefindsbylia/taman-main', KUNCI_TOKEN = 'rahasia_token_taman_main';
+  const tokenGH = () => { try { return localStorage.getItem(KUNCI_TOKEN) || ''; } catch (e) { return ''; } };
+  async function shaBlob(u8) {
+    const kepala = new TextEncoder().encode('blob ' + u8.length + '\0'), gab = new Uint8Array(kepala.length + u8.length);
+    gab.set(kepala); gab.set(u8, kepala.length);
+    return [...new Uint8Array(await crypto.subtle.digest('SHA-1', gab))].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  const b64gh = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  async function dorongRilis(lapor) {
+    const token = tokenGH(); if (!token) throw new Error('Token GitHub belum diisi.');
+    const api = async (jalur, metode, isi) => {
+      const r = await fetch('https://api.github.com/repos/' + REPO + jalur, { method: metode || 'GET', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, body: isi ? JSON.stringify(isi) : undefined });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 401 ? 'Token ditolak (salah atau kedaluwarsa). Buat token baru.' : r.status === 403 || r.status === 404 ? 'Token tidak punya izin menulis ke ' + REPO + '. Periksa izin Contents: Read and write.' : 'GitHub ' + r.status + ': ' + (j.message || '')); }
+      return r.json();
+    };
+    lapor('Mengunci tema…');
+    const zip = await bangunRilis({ zipSaja: true });
+    lapor('Membaca isi repo…');
+    const ref = await api('/git/ref/heads/main'), induk = await api('/git/commits/' + ref.object.sha);
+    const pohon = await api('/git/trees/' + induk.tree.sha + '?recursive=1');
+    const lama = {}; pohon.tree.forEach(x => { if (x.type === 'blob') lama[x.path] = x.sha; });
+    const file = Object.values(zip.files).filter(f => !f.dir), ubah = [], ada = new Set();
+    for (const f of file) { const u8 = await f.async('uint8array'); ada.add(f.name); if (lama[f.name] !== await shaBlob(u8)) ubah.push({ path: f.name, u8 }); }
+    const hapus = Object.keys(lama).filter(p => p.startsWith('tema/') && !ada.has(p));
+    if (!ubah.length && !hapus.length) return { ubah: 0, hapus: 0 };
+    const isiPohon = [];
+    for (let i = 0; i < ubah.length; i++) {
+      lapor('Mengunggah ' + (i + 1) + '/' + ubah.length + ': ' + ubah[i].path);
+      const bl = await api('/git/blobs', 'POST', { content: b64gh(ubah[i].u8), encoding: 'base64' });
+      isiPohon.push({ path: ubah[i].path, mode: '100644', type: 'blob', sha: bl.sha });
+    }
+    hapus.forEach(p => isiPohon.push({ path: p, mode: '100644', type: 'blob', sha: null }));
+    lapor('Menyimpan commit…');
+    const pohonBaru = await api('/git/trees', 'POST', { base_tree: induk.tree.sha, tree: isiPohon });
+    const komit = await api('/git/commits', 'POST', { message: 'Rilis Taman Main ' + tgl() + ' (Pabrik Main)', tree: pohonBaru.sha, parents: [ref.object.sha] });
+    await api('/git/refs/heads/main', 'PATCH', { sha: komit.sha });
+    return { ubah: ubah.length, hapus: hapus.length };
+  }
+  function kartuDorong() {
+    const ps = el('div', { class: 'pesan' }), ada = !!tokenGH();
+    const inp = el('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off', style: 'min-width:280px' });
+    const k = el('div', { class: 'kartu' }, [el('h2', { teks: '🚀 Dorong langsung ke Taman Main' }),
+      el('p', { class: 'ket', teks: ada ? 'Token GitHub tersimpan di browser ini saja (tidak ikut Cadangan).' : 'Isi token GitHub sekali (fine-grained, hanya repo ' + REPO + ', izin Contents: Read and write). Token disimpan di browser ini saja dan tidak ikut Cadangan.' }),
+      ada ? null : el('div', { class: 'baris' }, [inp, el('button', { class: 'b2', teks: 'Simpan token', onclick: () => { const v = inp.value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) return alert('Token GitHub biasanya diawali github_pat_'); localStorage.setItem(KUNCI_TOKEN, v); tampil(); } })]),
+      ada ? el('div', { class: 'baris' }, [
+        el('button', { class: 'b', teks: '🚀 Bangun & dorong', onclick: async e => {
+          if (!confirm('Bangun rilis lalu langsung terbitkan ke ' + REPO + '?')) return;
+          e.target.disabled = true; ps.className = 'pesan';
+          try { const h = await dorongRilis(t => ps.textContent = t); ps.className = 'pesan ok';
+            ps.textContent = h.ubah || h.hapus ? 'Terkirim: ' + h.ubah + ' file diperbarui, ' + h.hapus + ' file lama dihapus. Taman Main ter-update dalam 1–2 menit.' : 'Tidak ada perubahan. Taman Main sudah sama dengan rilis ini.'; }
+          catch (er) { ps.className = 'pesan galat'; ps.textContent = 'Gagal: ' + er.message; }
+          e.target.disabled = false; } }),
+        el('button', { class: 'b2', teks: 'Lupakan token', onclick: () => { if (confirm('Hapus token dari browser ini?')) { localStorage.removeItem(KUNCI_TOKEN); tampil(); } } })]) : null,
+      el('p', { class: 'ket', teks: 'Yang diperbarui hanya tema/ (katalog & tema) dan aset baru buatan Pabrik Main. File di tema/ yang tidak ada lagi di rilis ikut dihapus. Kode aplikasi tidak disentuh.' }), ps]);
+    return k;
   }
 
   // ---------- TAB: Kartu Akses ----------

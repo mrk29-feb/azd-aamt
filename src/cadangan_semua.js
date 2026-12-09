@@ -31,7 +31,7 @@
     return [{ name: 'kos-tanggal-tua' }, { name: 'kos-tanggal-tua-lembar' }];
   }
   async function kumpulkan() {
-    const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+    const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^rahasia_/.test(k)) continue; ls[k] = localStorage.getItem(k); }
     const dbs = [];
     for (const d of await daftarDb()) {
       let db; try { db = await buka(d.name); } catch (e) { continue; }
