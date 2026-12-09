@@ -6,6 +6,8 @@
     pasangan: 'Cari Pasangan', bayangan: 'Tebak Bayangan', siapa: 'Siapa Aku?', dengar: 'Dengar & Tunjuk', kelompok: 'Kelompokkan',
     puzzle: 'Puzzle', hitung: 'Hitung & Pilih', layangan: 'Layangan Angka', tangkap: 'Tangkap!', balon: 'Letus Balon', warung: 'Warung Kecil'
   };
+  const MESIN2 = { labirin: 'Labirin Pak RT', cari: 'Cari Pak RT', pancing: 'Kolam Pancing', gelembung: 'Gelembung & Kembang Api', pola: 'Pola & Urutan', susunkata: 'Susun Kata', musik: 'Musik Kos', tempel: 'Tempel Stiker',
+    mewarnai: 'Mewarnai', dandani: 'Dandani Pak RT', rawat: 'Rawat Pak RT', dapur: 'Dapur Bu Sigap', dapurbebas: 'Dapur Bebas', mandikan: 'Mandikan Hewan', jejak: 'Jejak Huruf & Angka', jam: 'Jam Pak RT', berpakaian: 'Berpakaian' };
   const $ = (s, r) => (r || document).querySelector(s);
   function el(tag, atr, isi) {
     const e = document.createElement(tag);
@@ -27,7 +29,14 @@
     try { S = JSON.parse(localStorage.getItem('pm_sumber') || 'null'); } catch (e) { S = null; }
     if (!S) S = salin(window.TM_SUMBER);
     S.emojiBaru = S.emojiBaru || {};
+    S.asetBaru = S.asetBaru || {};
     S.versiSemua = S.versiSemua || [1];
+    S.versiInduk = S.versiInduk || [1];
+    S.versiDunia = S.versiDunia || { 2: [1], 3: [1] };
+    // tema/permainan baru dari pembaruan dasbor ikut masuk tanpa menghapus perubahan Anda
+    window.TM_SUMBER.tema.forEach(t => { if (!S.tema.some(x => x.id === t.id)) S.tema.push(salin(t)); });
+    S.dunia = S.dunia || salin(window.TM_SUMBER.dunia || {});
+    S.tautan = S.tautan || {}; if (S.tautan.induk == null) S.tautan.induk = '';
     S.tema.forEach(t => { if (!t.gratis && !t.versiKode) t.versiKode = [1]; });
   }
   function simpan() {
@@ -79,6 +88,12 @@
     for (let i = 0; i < 6; i++) s += ABJAD[h[i] % 32];
     return prefix + '-' + s;
   }
+  const kodeSemua = (m, v) => kode(m, 'SEMUA', 'SEMUA', v);
+  const kodeDunia = (m, n, v) => kode(m, ((S.dunia[n] && S.dunia[n].prefix) || 'DUNIA' + n).toUpperCase(), 'DUNIA' + n, v);
+  const kodeInduk = (m, v) => kode(m, 'INDUK', 'INDUK', v);
+  const kodeTema = (m, t, v) => kode(m, (t.prefix || t.id).toUpperCase(), t.id, v);
+  const duniaDari = t => t.dunia || 1;
+  const NAMA_DUNIA = n => n === 1 ? 'Taman Main' : (S.dunia[n] && S.dunia[n].nama) || 'Gerbang ' + n;
   async function uji(m) { const h = await hmac(m, 'uji'); return [...h.slice(0, 5)].map(b => b.toString(16).padStart(2, '0')).join(''); }
   async function bungkus(kodeTeks, kunciRaw) {
     const garam = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
@@ -115,7 +130,7 @@
   }
 
   // ---------- navigasi ----------
-  const TAB = [['tema', '🎨 Tema'], ['rilis', '🔐 Kode & Rilis'], ['kartu', '🪪 Kartu Akses'], ['sampul', '🖼️ Sampul Produk'], ['suara', '🎙️ Suara AI Studio'], ['pakrt', '🐱 Pak RT'], ['pratinjau', '📱 Pratinjau & Rekam'], ['cadangan', '💾 Cadangan']];
+  const TAB = [['tema', '🎨 Tema'], ['rilis', '🔐 Kode & Rilis'], ['kartu', '🪪 Kartu Akses'], ['sampul', '🖼️ Sampul Produk'], ['suara', '🎙️ Suara AI Studio'], ['pakrt', '🐱 Pak RT & Aset'], ['pratinjau', '📱 Pratinjau & Rekam'], ['cadangan', '💾 Cadangan']];
   let tab = 'tema', temaPilih = null;
   function gambarNav() {
     const n = $('#nav'); n.innerHTML = '';
@@ -130,10 +145,17 @@
 
   // ---------- TAB: Tema ----------
   function tabTema(w) {
-    if (!temaPilih || !temaById(temaPilih)) temaPilih = S.tema[0].id;
+    if (temaPilih !== '__gerbang' && (!temaPilih || !temaById(temaPilih))) temaPilih = S.tema[0].id;
     const t = temaById(temaPilih);
-    const kiri = el('div', { class: 'daftar-tema' }, S.tema.map(x => el('button', { class: x.id === temaPilih ? 'aktif' : '', onclick: () => { temaPilih = x.id; tampil(); } },
-      [el('img', { src: srcIkon(x) }), el('span', { teks: x.nama }), el('span', { class: 'lencana', teks: x.gratis ? 'gratis' : x.rak === 'ktt' ? 'KTT' : '' })])));
+    const kiri = el('div', { class: 'daftar-tema' });
+    [1, 2, 3].forEach(n => {
+      const isi = S.tema.filter(x => duniaDari(x) === n); if (!isi.length) return;
+      kiri.appendChild(el('div', { class: 'ket', style: 'margin:8px 0 4px;font-weight:700', teks: (n === 1 ? '🌳 ' : n === 2 ? '🏕️ ' : '🏠 ') + NAMA_DUNIA(n) }));
+      isi.forEach(x => kiri.appendChild(el('button', { class: x.id === temaPilih ? 'aktif' : '', onclick: () => { temaPilih = x.id; tampil(); } },
+        [el('img', { src: srcIkon(x) }), el('span', { teks: x.nama }), el('span', { class: 'lencana', teks: x.gratis ? 'gratis' : x.rak === 'ktt' ? 'KTT' : '' })])));
+    });
+    kiri.appendChild(el('button', { teks: '⚙️ Pengaturan gerbang', onclick: () => { temaPilih = '__gerbang'; tampil(); } }));
+    if (temaPilih === '__gerbang') { w.appendChild(el('div', { class: 'dua' }, [kiri, pengaturanGerbang()])); return; }
     kiri.appendChild(el('button', { teks: '＋ Tema baru (salin tema ini)', onclick: () => {
       const id = prompt('ID tema baru (huruf kecil, tanpa spasi), mis. "ramadan":'); if (!id || temaById(id) || !/^[a-z0-9_]+$/.test(id)) return;
       const b = salin(t); b.id = id; b.nama = 'Tema baru'; b.gratis = false; b.prefix = id.toUpperCase().slice(0, 6); b.versiKode = [1]; b.beli = ''; b.cetak = '';
@@ -145,17 +167,18 @@
     kanan.appendChild(el('div', { class: 'kartu' }, [
       el('h2', { teks: t.nama }),
       f('Nama tema', 'nama'), f('Ikon (id emoji atau path aset)', 'ikon', { list: 'daftarEmoji' }),
-      el('label', {}, ['Rak', (() => { const s = el('select', { onchange: e => { t.rak = e.target.value; simpan(); } }, [el('option', { value: 'umum', teks: 'Rak Umum' }), el('option', { value: 'ktt', teks: 'Seri Kos Tanggal Tua' })]); s.value = t.rak || 'umum'; return s; })()]),
+      el('label', {}, ['Rak', (() => { const s = el('select', { onchange: e => { t.rak = e.target.value; simpan(); } }, duniaDari(t) === 1 ? [el('option', { value: 'umum', teks: 'Rak Umum' }), el('option', { value: 'ktt', teks: 'Seri Kos Tanggal Tua' })] : [el('option', { value: 'belajar', teks: 'Main sambil belajar' }), el('option', { value: 'bebas', teks: 'Bermain bebas' })]); s.value = t.rak || (duniaDari(t) === 1 ? 'umum' : 'belajar'); return s; })()]),
       warna(0), warna(1),
       el('label', { class: 'cek' }, [el('input', { type: 'checkbox', checked: !!t.gratis, onchange: e => { t.gratis = e.target.checked; if (!t.gratis && !t.versiKode) t.versiKode = [1]; simpan(); tampil(); } }), 'Gratis']),
       t.gratis ? null : f('Awalan kode', 'prefix', { style: 'width:100px;text-transform:uppercase' }),
       el('br'),
       f('Tautan beli (produk lynk)', 'beli', { style: 'width:320px', placeholder: 'https://lynk.id/kap29/...' }),
       f('Tautan lembar cetak (opsional)', 'cetak', { style: 'width:320px', placeholder: 'https://lynk.id/kap29/...' }),
-      el('h3', { teks: 'Permainan aktif' }),
-      el('div', {}, Object.keys(MESIN).map(id => el('label', { class: 'cek' }, [el('input', { type: 'checkbox', checked: t.permainan.includes(id), onchange: e => {
+      duniaDari(t) > 1 ? el('p', { class: 'ket', teks: 'Permainan ' + (MESIN2[t.mesin] || t.mesin) + ' di ' + NAMA_DUNIA(duniaDari(t)) + '. Isi permainan (resep, kegiatan, gambar, dll.) diatur di bagian Opsi.' }) : null,
+      duniaDari(t) > 1 ? null : el('h3', { teks: 'Permainan aktif' }),
+      duniaDari(t) > 1 ? null : el('div', {}, Object.keys(MESIN).map(id => el('label', { class: 'cek' }, [el('input', { type: 'checkbox', checked: t.permainan.includes(id), onchange: e => {
         if (e.target.checked) t.permainan.push(id); else t.permainan = t.permainan.filter(x => x !== id); simpan(); } }), MESIN[id]]))),
-      el('p', { class: 'ket', teks: 'Hitung, Layangan & Letus Balon urut cocok untuk tema angka. Warung butuh benda yang punya harga. Kelompokkan, Tangkap & Balon (tingkat Sedang) butuh pengelompokan.' })
+      duniaDari(t) > 1 ? null : el('p', { class: 'ket', teks: 'Hitung, Layangan & Letus Balon urut cocok untuk tema angka. Warung butuh benda yang punya harga. Kelompokkan, Tangkap & Balon (tingkat Sedang) butuh pengelompokan.' })
     ]));
     // butir
     const tb = el('tbody');
@@ -218,6 +241,25 @@
     w.appendChild(el('div', { class: 'dua' }, [kiri, kanan]));
     w.appendChild(daftarEmoji());
   }
+  function pengaturanGerbang() {
+    const kanan = el('div');
+    [2, 3].forEach(n => {
+      const d = S.dunia[n] = S.dunia[n] || { nama: 'Gerbang ' + n, warna: ['#4CA4A5', '#8FD3D4'], ikon: 'pintu', prefix: 'GERBANG' + n, beli: '' };
+      const f = (lbl, k, atr) => el('label', {}, [lbl, el('input', Object.assign({ value: d[k] || '', onchange: e => { d[k] = e.target.value; simpan(); } }, atr || {}))]);
+      kanan.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: (n === 2 ? '🏕️ ' : '🏠 ') + 'Gerbang ' + n }),
+        f('Nama', 'nama'), f('Keterangan', 'ket', { style: 'width:280px' }), f('Ikon pintu', 'ikon', { list: 'daftarEmoji' }),
+        el('label', {}, ['Warna 1', el('input', { type: 'color', value: d.warna[0], onchange: e => { d.warna[0] = e.target.value; simpan(); } })]),
+        el('label', {}, ['Warna 2', el('input', { type: 'color', value: d.warna[1], onchange: e => { d.warna[1] = e.target.value; simpan(); } })]),
+        f('Awalan kode akses gerbang', 'prefix', { style: 'width:120px;text-transform:uppercase' }),
+        f('Tautan beli akses gerbang (lynk)', 'beli', { style: 'width:320px', placeholder: 'https://lynk.id/kap29/...' })]));
+    });
+    kanan.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🗝️ Kunci Induk & Akses Semua' }),
+      el('label', {}, ['Tautan beli Kunci Induk (lynk)', el('input', { value: S.tautan.induk || '', style: 'width:320px', onchange: e => { S.tautan.induk = e.target.value; simpan(); } })]),
+      el('label', {}, ['Tautan beli Akses Semua Taman Main (lynk)', el('input', { value: S.tautan.semua || '', style: 'width:320px', onchange: e => { S.tautan.semua = e.target.value; simpan(); } })]),
+      el('p', { class: 'ket', teks: 'Tautan kosong diarahkan ke halaman utama lynk. Setelah mengubah, bangun rilis lagi.' })]));
+    kanan.appendChild(daftarEmoji());
+    return kanan;
+  }
   let cacheDaftar = null;
   function daftarEmoji() {
     const dl = el('datalist', { id: 'daftarEmoji' });
@@ -229,32 +271,41 @@
   }
 
   // ---------- TAB: Kode & Rilis ----------
+  // paket akses gabungan: Akses Semua (Gerbang 1), akses tiap gerbang, Kunci Induk
+  function paketAkses() {
+    S.versiDunia[2] = S.versiDunia[2] || [1]; S.versiDunia[3] = S.versiDunia[3] || [1];
+    return [
+      { id: 'SEMUA', ikon: '⭐', nama: 'Akses Semua Taman Main', ket: 'semua tema Gerbang 1, termasuk tema baru di dalamnya', versi: S.versiSemua, kode: v => kodeSemua(MASTER, v), cakup: t => duniaDari(t) === 1 },
+      { id: 'DUNIA2', ikon: '🏕️', nama: 'Akses ' + NAMA_DUNIA(2), ket: 'semua permainan Gerbang 2', versi: S.versiDunia[2], kode: v => kodeDunia(MASTER, 2, v), cakup: t => duniaDari(t) === 2 },
+      { id: 'DUNIA3', ikon: '🏠', nama: 'Akses ' + NAMA_DUNIA(3), ket: 'semua permainan Gerbang 3', versi: S.versiDunia[3], kode: v => kodeDunia(MASTER, 3, v), cakup: t => duniaDari(t) === 3 },
+      { id: 'INDUK', ikon: '🗝️', nama: 'Kunci Induk', ket: 'ketiga gerbang sekaligus', versi: S.versiInduk, kode: v => kodeInduk(MASTER, v), cakup: () => true }
+    ];
+  }
   function tabRilis(w) {
     mintaSandi(w, async () => {
       w.innerHTML = '';
       const tb = el('tbody');
-      for (const t of S.tema.filter(t => !t.gratis)) {
-        const v = t.versiKode[t.versiKode.length - 1];
-        const kini = await kode(MASTER, (t.prefix || t.id).toUpperCase(), t.id, v);
-        const lama = [];
-        for (const x of t.versiKode.slice(0, -1)) lama.push(await kode(MASTER, (t.prefix || t.id).toUpperCase(), t.id, x));
-        tb.appendChild(el('tr', {}, [el('td', {}, el('img', { src: srcIkon(t) })), el('td', { teks: t.nama }), el('td', {}, el('span', { class: 'kode', teks: kini })),
-          el('td', { class: 'ket', teks: lama.length ? 'masih berlaku: ' + lama.join(', ') : '' }),
-          el('td', {}, el('button', { class: 'b2', teks: '＋ Kode baru', title: 'Untuk pembeli berikutnya bila kode lama tersebar', onclick: () => { t.versiKode.push(v + 1); simpan(); tampil(); } }))]));
+      const barisKode = async (ikon, nama, ket, versi, buatKode, gaya) => {
+        const v = versi[versi.length - 1], kini = await buatKode(v), lama = [];
+        for (const x of versi.slice(0, -1)) lama.push(await buatKode(x));
+        tb.appendChild(el('tr', { style: gaya || '' }, [el('td', {}, typeof ikon === 'string' && ikon.length < 4 ? ikon : el('img', { src: ikon })), el('td', {}, gaya ? el('b', { teks: nama }) : nama), el('td', {}, el('span', { class: 'kode', teks: kini })),
+          el('td', { class: 'ket', teks: [ket, lama.length ? 'masih berlaku: ' + lama.join(', ') : ''].filter(Boolean).join(' · ') }),
+          el('td', {}, el('button', { class: 'b2', teks: '＋ Kode baru', title: 'Untuk pembeli berikutnya bila kode lama tersebar', onclick: () => { versi.push(v + 1); simpan(); tampil(); } }))]));
+      };
+      for (const pk of paketAkses()) await barisKode(pk.ikon, pk.nama, pk.ket, pk.versi, pk.kode, 'background:#FFF8E8');
+      for (const n of [1, 2, 3]) {
+        const isi = S.tema.filter(t => !t.gratis && duniaDari(t) === n); if (!isi.length) continue;
+        tb.appendChild(el('tr', {}, el('td', { colspan: 5, style: 'padding-top:12px;font-weight:700;color:#26686A', teks: NAMA_DUNIA(n) + (n === 1 ? ' · per tema' : ' · per permainan') })));
+        for (const t of isi) await barisKode(srcIkon(t), t.nama, '', t.versiKode, v => kodeTema(MASTER, t, v));
       }
-      const vs = S.versiSemua[S.versiSemua.length - 1];
-      const semua = await kode(MASTER, 'SEMUA', 'SEMUA', vs);
-      tb.appendChild(el('tr', { style: 'background:#FFF8E8' }, [el('td', { teks: '⭐' }), el('td', {}, el('b', { teks: 'Akses Semua' })), el('td', {}, el('span', { class: 'kode', teks: semua })),
-        el('td', { class: 'ket', teks: 'membuka semua tema, termasuk tema baru nanti' }),
-        el('td', {}, el('button', { class: 'b2', teks: '＋ Kode baru', onclick: () => { S.versiSemua.push(vs + 1); simpan(); tampil(); } }))]));
       const ps = el('div', { class: 'pesan' });
       w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🔐 Kode akses' }),
-        el('p', { class: 'ket', teks: 'Satu kode per tema, sama untuk semua pembeli tema itu. Kode lama tetap berlaku; "Kode baru" dipakai untuk pembeli berikutnya bila kode tersebar. Setelah menambah kode baru, bangun rilis lagi.' }),
-        el('table', {}, [el('thead', {}, el('tr', {}, ['', 'Tema', 'Kode aktif', '', ''].map(h => el('th', { teks: h })))), tb])]));
+        el('p', { class: 'ket', teks: 'Setiap kode sama untuk semua pembeli produk itu. Kode lama tetap berlaku; "Kode baru" dipakai untuk pembeli berikutnya bila kode tersebar. Setelah menambah kode baru, bangun rilis lagi.' }),
+        el('table', {}, [el('thead', {}, el('tr', {}, ['', 'Produk', 'Kode aktif', '', ''].map(h => el('th', { teks: h })))), tb])]));
       w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '📦 Bangun rilis' }),
-        el('p', { class: 'ket', html: 'Menghasilkan ZIP berisi <code>tema/</code> (katalog, tema gratis, tema berbayar terenkripsi), emoji baru, dan tautan beli/cetak terbaru.<br>Cara unggah: ekstrak ZIP → buka repo <b>littlefindsbylia/taman-main</b> di GitHub → <b>Add file › Upload files</b> → seret folder <code>tema</code> (dan <code>aset</code> bila ada) → <b>Commit changes</b>. Taman Main di HP pembeli ikut diperbarui otomatis.' }),
+        el('p', { class: 'ket', html: 'Menghasilkan ZIP berisi <code>tema/</code> (katalog, tema gratis, tema berbayar terenkripsi), emoji & aset baru, dan tautan beli/cetak terbaru.<br>Cara unggah: ekstrak ZIP → buka repo <b>littlefindsbylia/taman-main</b> di GitHub → <b>Add file › Upload files</b> → seret folder <code>tema</code> (dan <code>aset</code> bila ada) → <b>Commit changes</b>. Taman Main di HP pembeli ikut diperbarui otomatis.' }),
         el('button', { class: 'b', teks: 'Bangun rilis (ZIP)', onclick: async e => { e.target.disabled = true; ps.textContent = 'Mengunci tema…'; try { await bangunRilis(); ps.className = 'pesan ok'; ps.textContent = 'Selesai. ZIP sudah diunduh.'; } catch (er) { ps.className = 'pesan galat'; ps.textContent = 'Gagal: ' + er.message; } e.target.disabled = false; } }), ps,
-        el('p', { class: 'ket', html: 'Alamat Taman Main: <input id="alamat" style="width:360px" value="' + (S.alamat || '') + '"> <small>(ganti ke domain .my.id setelah tersambung)</small>' })
+        el('p', { class: 'ket', html: 'Alamat Taman Main: <input id="alamat" style="width:360px" value="' + (S.alamat || '') + '">' })
       ]));
       $('#alamat').addEventListener('change', e => { S.alamat = e.target.value.trim(); if (!/\/$/.test(S.alamat)) S.alamat += '/'; simpan(); });
     });
@@ -262,24 +313,28 @@
   async function bangunRilis() {
     const zip = new JSZip();
     S.uji = await uji(MASTER);
-    const katalog = { versi: Date.now(), dibuat: new Date().toISOString().slice(0, 10), tautan: S.tautan, uji: S.uji, tema: [] };
-    const kodeSemua = [];
-    for (const v of S.versiSemua) kodeSemua.push(await kode(MASTER, 'SEMUA', 'SEMUA', v));
+    const dunia = {};
+    [2, 3].forEach(n => { const d = S.dunia[n]; if (d) dunia[n] = { nama: d.nama, ket: d.ket || '', warna: d.warna, ikon: d.ikon, beli: d.beli || '' }; });
+    const katalog = { versi: Date.now(), dibuat: new Date().toISOString().slice(0, 10), tautan: S.tautan, uji: S.uji, dunia, tema: [] };
+    const paket = paketAkses(), kodePaket = {};
+    for (const pk of paket) { kodePaket[pk.id] = []; for (const v of pk.versi) kodePaket[pk.id].push(await pk.kode(v)); }
     for (const t of S.tema) {
       const isi = { nama: t.nama, warna: t.warna, permainan: t.permainan, kelompok: t.kelompok || [], opsi: t.opsi || {}, item: t.item };
-      const entri = { id: t.id, nama: t.nama, rak: t.rak || 'umum', warna: t.warna, ikon: t.ikon, gratis: !!t.gratis, permainan: t.permainan, beli: t.beli || '', cetak: t.cetak || '', suara: !!t.suara };
+      const entri = { id: t.id, nama: t.nama, rak: t.rak || (duniaDari(t) === 1 ? 'umum' : 'belajar'), warna: t.warna, ikon: t.ikon, gratis: !!t.gratis, permainan: t.permainan, beli: t.beli || '', cetak: t.cetak || '', suara: !!t.suara };
+      if (duniaDari(t) > 1) { entri.dunia = duniaDari(t); entri.mesin = t.mesin; }
       if (t.gratis) zip.file('tema/' + t.id + '.json', JSON.stringify(isi));
       else {
         const k = await kunciTema(MASTER, t.id);
         zip.file('tema/' + t.id + '.enc', JSON.stringify(await enkrip(isi, k)));
         entri.kunci = [];
-        for (const v of t.versiKode) entri.kunci.push(await bungkus(await kode(MASTER, (t.prefix || t.id).toUpperCase(), t.id, v), k));
-        for (const ks of kodeSemua) entri.kunci.push(await bungkus(ks, k));
+        for (const v of t.versiKode) entri.kunci.push(await bungkus(await kodeTema(MASTER, t, v), k));
+        for (const pk of paket) if (pk.cakup(t)) for (const ks of kodePaket[pk.id]) entri.kunci.push(await bungkus(ks, k));
       }
       katalog.tema.push(entri);
     }
     zip.file('tema/katalog.json', JSON.stringify(katalog, null, 1));
     for (const [id, e] of Object.entries(S.emojiBaru)) zip.file('aset/emoji/' + id + '.webp', e.data.split(',')[1], { base64: true });
+    for (const [jalur, data] of Object.entries(S.asetBaru || {})) zip.file(jalur, data.split(',')[1], { base64: true });
     simpan();
     unduh(await zip.generateAsync({ type: 'blob' }), 'rilis-taman-main-' + tgl() + '.zip');
   }
@@ -288,7 +343,8 @@
   function tabKartu(w) {
     mintaSandi(w, () => {
       w.innerHTML = '';
-      const pilih = el('select', {}, S.tema.filter(t => !t.gratis).map(t => el('option', { value: t.id, teks: t.nama })).concat([el('option', { value: 'SEMUA', teks: '⭐ Akses Semua' })]));
+      const pilih = el('select', {}, paketAkses().map(pk => el('option', { value: pk.id, teks: pk.ikon + ' ' + pk.nama }))
+        .concat(S.tema.filter(t => !t.gratis).map(t => el('option', { value: t.id, teks: NAMA_DUNIA(duniaDari(t)) + ' · ' + t.nama }))));
       const ps = el('div', { class: 'pesan' });
       w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🪪 Kartu akses PDF' }),
         el('p', { class: 'ket', teks: 'PDF A5 berisi tautan, QR, kode, dan cara memasang. Unggah PDF ini sebagai file produk digital di lynk. Buat ulang setiap kali kode aktif berganti.' }),
@@ -298,9 +354,12 @@
   }
   async function buatKartu(id) {
     const { jsPDF } = window.jspdf;
-    const t = temaById(id), semua = id === 'SEMUA';
-    const v = semua ? S.versiSemua[S.versiSemua.length - 1] : t.versiKode[t.versiKode.length - 1];
-    const k = semua ? await kode(MASTER, 'SEMUA', 'SEMUA', v) : await kode(MASTER, (t.prefix || t.id).toUpperCase(), t.id, v);
+    const pk = paketAkses().find(p => p.id === id), t = pk ? null : temaById(id), semua = !!pk;
+    const v = semua ? pk.versi[pk.versi.length - 1] : t.versiKode[t.versiKode.length - 1];
+    const k = semua ? await pk.kode(v) : await kodeTema(MASTER, t, v);
+    const judul = semua ? pk.nama : (duniaDari(t) === 1 ? 'Tema: ' + t.nama : t.nama);
+    const sub = semua ? ({ SEMUA: 'Semua tema Taman Main (Gerbang 1), termasuk tema barunya.', DUNIA2: 'Membuka semua permainan di ' + NAMA_DUNIA(2) + ' (Gerbang 2).', DUNIA3: 'Membuka semua permainan di ' + NAMA_DUNIA(3) + ' (Gerbang 3).', INDUK: 'Membuka ketiga gerbang Taman Main sekaligus.' })[id]
+      : duniaDari(t) === 1 ? t.permainan.length + ' permainan untuk anak usia 4-7 tahun.' : 'Permainan di ' + NAMA_DUNIA(duniaDari(t)) + ' (Gerbang ' + duniaDari(t) + ').';
     const url = S.alamat || 'https://main.littlefindsbylia.my.id/';
     const doc = new jsPDF({ unit: 'mm', format: 'a5' });
     const W = 148, teal = [76, 164, 165], tua = [38, 104, 106];
@@ -310,9 +369,9 @@
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(24); doc.text('Taman Main', 12, 20);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text('little finds by Lia - Kartu Akses', 12, 29);
     doc.setTextColor(59, 47, 47); doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
-    doc.text(semua ? 'Akses Semua Tema' : 'Tema: ' + t.nama, 12, 54);
+    doc.text(judul, 12, 54);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-    doc.text(semua ? 'Membuka semua tema, termasuk tema baru yang menyusul.' : t.permainan.length + ' permainan untuk anak usia 4-7 tahun.', 12, 61);
+    doc.text(doc.splitTextToSize(sub, W - 24)[0], 12, 61);
     // kotak kode
     doc.setFillColor(255, 243, 214); doc.roundedRect(12, 68, W - 24, 26, 4, 4, 'F');
     doc.setFontSize(10); doc.text('KODE AKSES', 18, 76);
@@ -342,12 +401,13 @@
     doc.setFillColor(...teal); doc.rect(0, 196, W, 14, 'F');
     doc.setTextColor(255, 255, 255); doc.setFontSize(9.5);
     doc.text('Instagram @littlefindsbylia  |  ' + (S.tautan.lynk || '').replace(/^https:\/\//, ''), W / 2, 204.5, { align: 'center' });
-    doc.save('Kartu-Akses-Taman-Main-' + (semua ? 'Akses-Semua' : t.nama.replace(/[^A-Za-z0-9]+/g, '-')) + '.pdf');
+    doc.save('Kartu-Akses-' + (semua ? pk.nama : t.nama).replace(/[^A-Za-z0-9]+/g, '-') + '.pdf');
   }
 
   // ---------- TAB: Sampul produk ----------
   function tabSampul(w) {
-    const pilih = el('select', {}, S.tema.map(t => el('option', { value: t.id, teks: t.nama })).concat([el('option', { value: 'SEMUA', teks: '⭐ Akses Semua' })]));
+    const pilih = el('select', {}, [['SEMUA', '⭐ Akses Semua Taman Main'], ['DUNIA2', '🏕️ Akses ' + NAMA_DUNIA(2)], ['DUNIA3', '🏠 Akses ' + NAMA_DUNIA(3)], ['INDUK', '🗝️ Kunci Induk']].map(([v, n]) => el('option', { value: v, teks: n }))
+      .concat(S.tema.map(t => el('option', { value: t.id, teks: NAMA_DUNIA(duniaDari(t)) + ' · ' + t.nama }))));
     const harga = el('input', { placeholder: 'teks harga (opsional), mis. Rp19.000', style: 'width:220px' });
     const kv = el('canvas', { class: 'pratinjau', width: 1080, height: 1080 });
     const gambar = () => buatSampul(kv, pilih.value, harga.value);
@@ -361,15 +421,19 @@
   async function buatSampul(kv, id, harga) {
     await document.fonts.load('80px "Lilita One"'); await document.fonts.load('40px "Patrick Hand"');
     const x = kv.getContext('2d'), W = 1080;
-    const semua = id === 'SEMUA', t = semua ? null : temaById(id);
-    const w = semua ? ['#4CA4A5', '#8FD3D4'] : t.warna;
+    const PAKET = { SEMUA: 1, DUNIA2: 2, DUNIA3: 3, INDUK: 0 };
+    const semua = id in PAKET, t = semua ? null : temaById(id), dn = semua ? PAKET[id] : duniaDari(t);
+    const cakup = semua ? S.tema.filter(x => !PAKET[id] || duniaDari(x) === PAKET[id]) : [];
+    const w = semua ? (dn > 1 && S.dunia[dn] ? S.dunia[dn].warna : ['#4CA4A5', '#8FD3D4']) : t.warna;
     const g = x.createLinearGradient(0, 0, W, W); g.addColorStop(0, w[1]); g.addColorStop(1, w[0]); x.fillStyle = g; x.fillRect(0, 0, W, W);
     x.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 18; i++) { x.beginPath(); x.arc((i * 211) % W, (i * 137) % W, 30 + (i % 4) * 14, 0, 7); x.fill(); }
     x.textAlign = 'center'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowOffsetY = 6;
-    x.font = '120px "Lilita One"'; x.fillText('Taman Main', W / 2, 170);
-    x.font = '74px "Lilita One"'; x.fillStyle = '#FFF6D0'; x.fillText(semua ? 'Akses Semua Tema' : t.nama, W / 2, 265);
+    x.font = '120px "Lilita One"'; x.fillText(dn > 1 ? NAMA_DUNIA(dn) : 'Taman Main', W / 2, 170, W - 80);
+    const sub = semua ? ({ SEMUA: 'Akses Semua Tema', DUNIA2: 'Akses Semua Permainan', DUNIA3: 'Akses Semua Permainan', INDUK: 'Kunci Induk · 3 Gerbang' })[id] : t.nama;
+    x.font = '74px "Lilita One"'; x.fillStyle = '#FFF6D0'; x.fillText(sub, W / 2, 265, W - 80);
     x.shadowColor = 'transparent';
-    const butir = semua ? S.tema.map(t => ({ src: srcIkon(t) })) : t.item.slice(0, 40).map(it => ({ src: srcItem(it) }));
+    let butir = semua ? cakup.map(t => ({ src: srcIkon(t) })) : t.item.slice(0, 40).filter(it => it.img || it.gen).map(it => ({ src: srcItem(it) }));
+    if (!butir.length && t) butir = [{ src: srcIkon(t) }].concat(S.tema.filter(x => duniaDari(x) === dn && x !== t).map(x => ({ src: srcIkon(x) })));
     const pilihB = butir.sort(() => Math.random() - .5).slice(0, 6);
     const imgs = await Promise.all(pilihB.map(b => muatGambar(b.src)));
     imgs.forEach((im, i) => {
@@ -380,7 +444,7 @@
     const pak = await muatGambar(ASET + 'aset/pakrt/sapa.webp');
     if (pak) { x.save(); x.beginPath(); x.arc(150, 930, 105, 0, 7); x.clip(); x.drawImage(pak, 45, 825, 210, 210); x.restore(); x.lineWidth = 10; x.strokeStyle = '#fff'; x.beginPath(); x.arc(150, 930, 105, 0, 7); x.stroke(); }
     x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = '50px "Lilita One"';
-    const n = semua ? S.tema.filter(t => !t.gratis).length + ' tema · semua permainan' : t.permainan.length + ' permainan seru';
+    const n = semua ? (id === 'SEMUA' ? cakup.filter(t => !t.gratis).length + ' tema · semua permainan' : cakup.length + ' permainan seru') : duniaDari(t) === 1 ? t.permainan.length + ' permainan seru' : (MESIN2[t.mesin] || 'Permainan seru');
     x.fillText(n, 290, 905);
     x.font = '40px "Patrick Hand"'; x.fillText('Usia 4–7 tahun · bisa main tanpa internet', 290, 960);
     x.fillText('Tanpa iklan · tanpa login', 290, 1008);
@@ -485,6 +549,44 @@
         unduh(await zip.generateAsync({ type: 'blob' }), 'pose-pak-rt.zip');
       } }),
       el('p', { class: 'ket', teks: 'Unggah folder aset dari ZIP ke repo taman-main (Add file › Upload files). Pose "sapa" juga menjadi foto Pak RT di lobi.' })]));
+    w.appendChild(asetGerbang());
+  }
+  // aset gambar untuk permainan Gerbang 2 & 3 (ikut masuk ZIP rilis)
+  function asetGerbang() {
+    const wadah = el('div', { class: 'kartu' }, [el('h2', { teks: '🖼️ Aset gambar Gerbang 2 & 3' }),
+      el('p', { class: 'ket', teks: 'Opsional. Tanpa gambar ini, permainan memakai versi sederhana bawaan. Gambar yang diunggah di sini ikut masuk ZIP rilis berikutnya (tab Kode & Rilis). Simpan sedikit saja: penyimpanan peramban terbatas.' })]);
+    const kecilkan = (file, lebar, tinggi) => new Promise(res => { const im = new Image(); im.onload = () => {
+      const c = el('canvas'); c.width = lebar; c.height = tinggi; const x = c.getContext('2d');
+      const sk = Math.max(lebar / im.width, tinggi / im.height), w2 = im.width * sk, h2 = im.height * sk;
+      x.fillStyle = '#fff'; x.fillRect(0, 0, lebar, tinggi); x.drawImage(im, (lebar - w2) / 2, (tinggi - h2) / 2, w2, h2);
+      res(c.toDataURL('image/webp', .82)); }; im.src = URL.createObjectURL(file); });
+    const bagian = (judul, prompt, temaId, kunciOpsi, lebar, tinggi, buatEntri, awalan) => {
+      const t = temaById(temaId); if (!t) return null;
+      t.opsi = t.opsi || {}; t.opsi[kunciOpsi] = t.opsi[kunciOpsi] || [];
+      const daftar = el('div', { class: 'baris' });
+      const segar = () => { daftar.innerHTML = ''; t.opsi[kunciOpsi].forEach((e, i) => { const jalur = typeof e === 'string' ? e : e.img; if (!jalur) return;
+        daftar.appendChild(el('span', { class: 'seg' }, [el('img', { src: S.asetBaru[jalur] || ASET + jalur, style: 'width:40px;height:40px;object-fit:cover' }), typeof e === 'string' ? '' : e.nama,
+          el('button', { teks: '✕', onclick: () => { t.opsi[kunciOpsi].splice(i, 1); delete S.asetBaru[jalur]; simpan(); segar(); } })])); }); };
+      const nama = el('input', { placeholder: 'nama gambar', style: 'width:140px' });
+      const f = el('input', { type: 'file', accept: 'image/*', onchange: async e => {
+        const file = e.target.files[0]; if (!file) return;
+        const slug = (nama.value || 'gambar').toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString(36).slice(-4);
+        const jalur = 'aset/dunia/' + awalan + slug + '.webp';
+        S.asetBaru[jalur] = await kecilkan(file, lebar, tinggi);
+        t.opsi[kunciOpsi].push(buatEntri(jalur, nama.value || 'Gambar')); simpan(); segar(); e.target.value = ''; nama.value = '';
+      } });
+      segar();
+      return el('div', { style: 'border-top:1px solid #EFE8DC;padding:10px 0' }, [el('b', { teks: judul }),
+        el('div', { class: 'baris', style: 'margin:6px 0' }, [el('button', { class: 'b2', teks: 'Salin prompt', onclick: () => navigator.clipboard.writeText(prompt) }), nama, f]),
+        el('p', { class: 'ket', teks: prompt }), daftar]);
+    };
+    wadah.appendChild(bagian('Latar "Cari Pak RT" (rasio 3:4)',
+      'Ilustrasi kartun flat penuh warna, gaya komik anak, halaman depan rumah kos Indonesia yang ramai: pot tanaman, sepeda, jemuran, kursi, kardus, pohon, warung kecil. Banyak benda kecil untuk tempat bersembunyi. Tanpa tokoh manusia atau kucing, tanpa teks. Rasio 3:4 potret.',
+      'cari', 'latar', 900, 1200, j => j, 'cari_'));
+    wadah.appendChild(bagian('Gambar "Mewarnai" (persegi)',
+      'Halaman mewarnai untuk anak 4-7 tahun: garis luar hitam tebal dan rapi, latar putih polos, tanpa arsiran, tanpa warna, bidang-bidang besar yang tertutup rapat. Objek: [tulis objeknya, mis. Pak RT kucing gemuk memegang kaca pembesar]. Rasio 1:1.',
+      'mewarnai', 'gambar', 800, 800, (j, n) => ({ nama: n, img: j }), 'warna_'));
+    return wadah;
   }
 
   // ---------- TAB: Pratinjau & Rekam ----------

@@ -262,3 +262,104 @@ window.TM_SUMBER = {
     }
   ]
 };
+
+/* ---------- Gerbang 2 & 3 (batch 2) ---------- */
+(function (S) {
+  S.dunia = S.dunia || {
+    2: { nama: 'Taman Petualangan', ket: 'Petualangan di luar rumah', warna: ['#2F8F4E', '#A7E38E'], ikon: 'tenda', prefix: 'JELAJAH', beli: '' },
+    3: { nama: 'Rumah Pak RT', ket: 'Bermain di dalam rumah Pak RT', warna: ['#C0612B', '#FFC98A'], ikon: 'rumah_kebun', prefix: 'RUMAH', beli: '' }
+  };
+  S.tautan.induk = S.tautan.induk || '';
+  const W = ['dodo', 'tata', 'pipit', 'bu_tagih', 'mbah_kapan', 'bu_sigap', 'pak_irit', 'pak_rt'];
+  const NW = { dodo: 'Dodo', tata: 'Tata', pipit: 'Pipit', bu_tagih: 'Bu Tagih', mbah_kapan: 'Mbah Kapan', bu_sigap: 'Bu Sigap', pak_irit: 'Pak Irit', pak_rt: 'Pak RT' };
+  const warga = () => W.map(id => ({ id: 'w_' + id, nama: NW[id], img: 'aset/warga/' + id + '.webp', grup: 'warga' }));
+  const benda = (ids, extra) => ids.map(id => Object.assign({ id, nama: id.replace(/_/g, ' '), img: id }, (extra || {})[id] || {}));
+  const G = (d, id, nama, mesin, rak, ikon, warna, prefix, gratis, item, opsi) =>
+    ({ id, nama, dunia: d, mesin, permainan: [mesin], rak, ikon, warna, prefix, gratis: !!gratis, beli: '', cetak: '', item: item || [], opsi: opsi || {}, kelompok: [] });
+  const LINE = {
+    kucing: '<path d="M120 150 L130 70 L175 120 Z"/><path d="M280 150 L270 70 L225 120 Z"/><circle cx="200" cy="170" r="85"/><circle cx="165" cy="160" r="12"/><circle cx="235" cy="160" r="12"/><path d="M190 190 L210 190 L200 202 Z"/><path d="M200 202 Q185 220 170 210 M200 202 Q215 220 230 210"/><ellipse cx="200" cy="320" rx="95" ry="70"/><path d="M290 320 Q370 300 340 230"/><ellipse cx="200" cy="330" rx="45" ry="35"/>',
+    rumah: '<path d="M60 190 L200 70 L340 190 Z"/><rect x="85" y="190" width="230" height="170"/><rect x="175" y="260" width="55" height="100"/><rect x="110" y="215" width="45" height="45"/><rect x="250" y="215" width="45" height="45"/><circle cx="340" cy="60" r="35"/><path d="M20 360 L380 360"/>',
+    ikan: '<ellipse cx="185" cy="200" rx="120" ry="80"/><path d="M300 200 L370 140 L370 260 Z"/><circle cx="125" cy="180" r="16"/><path d="M170 125 Q200 80 240 130"/><path d="M180 270 Q205 310 235 268"/><path d="M200 150 Q230 200 200 250"/><circle cx="70" cy="90" r="14"/><circle cx="45" cy="55" r="9"/>',
+    bunga: '<circle cx="200" cy="140" r="35"/><circle cx="200" cy="72" r="33"/><circle cx="200" cy="208" r="33"/><circle cx="132" cy="140" r="33"/><circle cx="268" cy="140" r="33"/><path d="M200 241 L200 300"/><ellipse cx="160" cy="275" rx="35" ry="16"/><ellipse cx="240" cy="270" rx="35" ry="16"/><path d="M135 300 L265 300 L245 380 L155 380 Z"/>',
+    mobil: '<path d="M50 260 L50 200 Q55 185 80 180 L120 180 L160 120 L270 120 L310 180 L340 185 Q355 190 355 210 L355 260 Z"/><path d="M175 135 L170 180 L120 180 Z"/><rect x="190" y="135" width="70" height="45"/><path d="M270 135 L300 180 L265 180 Z"/><circle cx="120" cy="270" r="38"/><circle cx="290" cy="270" r="38"/><circle cx="120" cy="270" r="14"/><circle cx="290" cy="270" r="14"/><path d="M20 310 L385 310"/>',
+    kupu: '<ellipse cx="200" cy="210" rx="18" ry="95"/><ellipse cx="120" cy="150" rx="80" ry="65"/><ellipse cx="280" cy="150" rx="80" ry="65"/><ellipse cx="135" cy="270" rx="60" ry="50"/><ellipse cx="265" cy="270" rx="60" ry="50"/><circle cx="110" cy="145" r="22"/><circle cx="290" cy="145" r="22"/><path d="M195 118 Q170 70 150 60 M205 118 Q230 70 250 60"/>'
+  };
+  const T = [
+    // ----- Gerbang 2: Taman Petualangan -----
+    G(2, 'labirin', 'Labirin Pak RT', 'labirin', 'belajar', 'ikan', ['#1F8A70', '#8EE4C2'], 'LABIRIN', true, [], { tujuan: 'ikan', namaTujuan: 'ikan' }),
+    G(2, 'cari', 'Cari Pak RT', 'cari', 'bebas', 'aset/warga/pak_rt.webp', ['#3E8E41', '#B5E48C'], 'CARI', false, [],
+      { objek: ['pohon', 'rumah', 'tanaman', 'bunga', 'bunga_matahari', 'mobil', 'sepeda', 'kotak', 'bola', 'payung', 'tenda', 'kursi', 'kasur', 'balon', 'jamur_merah', 'sofa'] }),
+    G(2, 'pancing', 'Kolam Pancing', 'pancing', 'bebas', 'pancing', ['#1E6FA8', '#8FD3F4'], 'PANCING', false,
+      benda(['ikan', 'ikan_biru', 'ikan_buntal', 'gurita', 'kepiting', 'kerang', 'lumba_lumba', 'hiu', 'paus'], { ikan: { nama: 'ikan badut' }, ikan_biru: { nama: 'ikan biru' }, ikan_buntal: { nama: 'ikan buntal' }, lumba_lumba: { nama: 'lumba-lumba' }, hiu: { langka: true }, paus: { langka: true } })),
+    G(2, 'gelembung', 'Gelembung & Kembang Api', 'gelembung', 'bebas', 'gelembung', ['#5B5FC7', '#B7B9F5'], 'GELEMBUNG', false),
+    G(2, 'pola', 'Pola & Urutan', 'pola', 'belajar', 'kilau', ['#B7410E', '#FFB385'], 'POLA', false,
+      benda(['apel', 'pisang', 'anggur', 'jeruk', 'kucing', 'bebek', 'bintang', 'balon', 'bola', 'bunga', 'mobil', 'ikan', 'stroberi', 'kupu_kupu'], { kupu_kupu: { nama: 'kupu-kupu' } })),
+    G(2, 'susunkata', 'Susun Kata', 'susunkata', 'belajar', 'buku', ['#2D6A9F', '#9CCBF0'], 'KATA', false,
+      benda(['apel', 'ikan', 'bus', 'sapi', 'roti', 'susu', 'bola', 'kuda', 'ayam', 'buku', 'kue', 'kucing', 'bunga', 'mobil', 'gajah', 'bebek', 'telur', 'pisang', 'nanas', 'jeruk', 'kasur', 'payung', 'lebah', 'tomat'])),
+    G(2, 'musik', 'Musik Kos', 'musik', 'bebas', 'keyboard', ['#A23B72', '#F7A8D8'], 'MUSIK', false),
+    G(2, 'tempel', 'Tempel Stiker', 'tempel', 'bebas', 'kilau', ['#E0A100', '#FFE38A'], 'STIKER', false,
+      warga().concat(benda(['kucing', 'anjing', 'bunga', 'pohon', 'mobil', 'sepeda', 'balon', 'bola', 'layangan', 'kupu_kupu', 'burung', 'rumah', 'tenda', 'matahari', 'awan', 'pantai', 'kerang', 'ikan', 'es_krim', 'bintang', 'bulan', 'hadiah', 'kue'])),
+      { latar: [
+        { nama: 'Taman', warna: ['#BDE8F5', '#8BD17C'], hiasan: ['matahari', 'pohon', 'awan'] },
+        { nama: 'Pantai', warna: ['#9FDCF5', '#F6D79B'], hiasan: ['matahari', 'pantai', 'kerang'] },
+        { nama: 'Kamar kos', warna: ['#FCE8D0', '#C9A27A'], hiasan: ['lampu', 'jendela', 'kursi'] },
+        { nama: 'Malam', warna: ['#1E2A5A', '#2E4A3A'], hiasan: ['bulan', 'rumah', 'pohon'] }] }),
+    // ----- Gerbang 3: Rumah Pak RT -----
+    G(3, 'mewarnai', 'Mewarnai', 'mewarnai', 'bebas', 'palet', ['#D9480F', '#FFC078'], 'WARNAI', true, [],
+      { gambar: [{ nama: 'Pak RT', svg: LINE.kucing }, { nama: 'Rumah', svg: LINE.rumah }, { nama: 'Ikan', svg: LINE.ikan }, { nama: 'Bunga', svg: LINE.bunga }, { nama: 'Mobil', svg: LINE.mobil }, { nama: 'Kupu-kupu', svg: LINE.kupu }] }),
+    G(3, 'dandani', 'Dandani Pak RT', 'dandani', 'bebas', 'topi_tinggi', ['#7B2CBF', '#D0A8F5'], 'DANDAN', false, [
+      { id: 'topi_tinggi', nama: 'topi tinggi', img: 'topi_tinggi', slot: 'kepala', x: 30, y: -4, w: 38 },
+      { id: 'mahkota', nama: 'mahkota', img: 'mahkota', slot: 'kepala', x: 34, y: 2, w: 30 },
+      { id: 'topi_wisuda', nama: 'topi wisuda', img: 'topi_wisuda', slot: 'kepala', x: 30, y: 0, w: 38 },
+      { id: 'topi_pet', nama: 'topi', img: 'topi_pet', slot: 'kepala', x: 30, y: 2, w: 38 },
+      { id: 'pita', nama: 'pita', img: 'pita', slot: 'kepala', x: 58, y: 6, w: 22 },
+      { id: 'bunga', nama: 'bunga', img: 'bunga', slot: 'kepala', x: 60, y: 8, w: 18 },
+      { id: 'kacamata', nama: 'kacamata', img: 'kacamata', slot: 'mata', x: 31, y: 22, w: 38 },
+      { id: 'kacamata_hitam', nama: 'kacamata hitam', img: 'kacamata_hitam', slot: 'mata', x: 31, y: 22, w: 38 },
+      { id: 'kacamata_renang', nama: 'kacamata renang', img: 'kacamata_renang', slot: 'mata', x: 31, y: 22, w: 38 },
+      { id: 'dasi', nama: 'dasi', img: 'dasi', slot: 'leher', x: 42, y: 50, w: 17 },
+      { id: 'syal', nama: 'syal', img: 'syal', slot: 'leher', x: 30, y: 46, w: 40 },
+      { id: 'pita_leher', nama: 'pita', img: 'pita', slot: 'leher', x: 40, y: 50, w: 20 },
+      { id: 'balon', nama: 'balon', img: 'balon', slot: 'tangan', x: 68, y: 36, w: 24 },
+      { id: 'bunga_matahari', nama: 'bunga matahari', img: 'bunga_matahari', slot: 'tangan', x: 66, y: 50, w: 24 },
+      { id: 'es_krim', nama: 'es krim', img: 'es_krim', slot: 'tangan', x: 68, y: 52, w: 20 },
+      { id: 'mikrofon', nama: 'mikrofon', img: 'mikrofon', slot: 'tangan', x: 66, y: 52, w: 20 },
+      { id: 'pancing', nama: 'pancing', img: 'pancing', slot: 'tangan', x: 62, y: 40, w: 30 }]),
+    G(3, 'rawat', 'Rawat Pak RT', 'rawat', 'bebas', 'benang', ['#E8590C', '#FFD8A8'], 'RAWAT', false),
+    G(3, 'dapur', 'Dapur Bu Sigap', 'dapur', 'belajar', 'wajan', ['#C92A2A', '#FFA8A8'], 'DAPUR', false,
+      benda(['nasi', 'telur', 'cabai', 'bawang_putih', 'wortel', 'kentang', 'brokoli', 'jagung', 'pisang', 'stroberi', 'susu', 'roti', 'keju', 'tomat', 'jamur', 'apel', 'anggur', 'melon', 'permen', 'cokelat', 'donat', 'lolipop', 'kue']),
+      { resep: [
+        { nama: 'Nasi goreng', hasil: 'nasi', bahan: ['nasi', 'telur', 'cabai', 'bawang_putih'] },
+        { nama: 'Sup sayur', hasil: 'mangkuk', bahan: ['wortel', 'kentang', 'brokoli', 'jagung'] },
+        { nama: 'Jus buah', hasil: 'es_serut', bahan: ['pisang', 'stroberi', 'susu'] },
+        { nama: 'Roti telur', hasil: 'roti', bahan: ['roti', 'telur', 'keju', 'tomat'] },
+        { nama: 'Salad buah', hasil: 'mangkuk', bahan: ['apel', 'anggur', 'melon', 'pisang'] },
+        { nama: 'Pizza', hasil: 'pizza', bahan: ['roti', 'tomat', 'keju', 'jamur'] }] }),
+    G(3, 'dapurbebas', 'Dapur Bebas', 'dapurbebas', 'bebas', 'burger', ['#F08C00', '#FFE066'], 'MASAK', false,
+      benda(['nasi', 'telur', 'tomat', 'keju', 'udang', 'brokoli', 'wortel', 'jagung', 'stroberi', 'ceri', 'cokelat', 'es_krim_cup', 'kue', 'donat', 'pisang', 'apel', 'burger', 'pizza', 'kilau']).concat(warga()),
+      { dasar: ['piring', 'mangkuk', 'roti'] }),
+    G(3, 'mandikan', 'Mandikan Hewan', 'mandikan', 'bebas', 'bak_mandi', ['#1971C2', '#A5D8FF'], 'MANDI', false,
+      benda(['kucing', 'anjing', 'kambing', 'sapi', 'kuda', 'domba', 'gajah', 'kelinci', 'panda'])),
+    G(3, 'jejak', 'Jejak Huruf & Angka', 'jejak', 'belajar', 'pensil', ['#2B8A3E', '#B2F2BB'], 'JEJAK', false, [],
+      { mudah: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'I', 'U', 'E', 'O'], sedang: 'ABCDEFGHIJKLMNOPRSTUWYZ'.split('') }),
+    G(3, 'jam', 'Jam Pak RT', 'jam', 'belajar', 'jam_weker', ['#5F3DC4', '#D0BFFF'], 'JAM', false, [],
+      { kegiatan: [
+        { nama: 'Bangun tidur', img: 'pagi', waktu: 'pagi', jam: 6 }, { nama: 'Sikat gigi', img: 'sikat_gigi', waktu: 'pagi', jam: 6 },
+        { nama: 'Sarapan', img: 'roti', waktu: 'pagi', jam: 7 }, { nama: 'Berangkat sekolah', img: 'sekolah', waktu: 'pagi', jam: 7 },
+        { nama: 'Makan siang', img: 'nasi', waktu: 'siang', jam: 12 }, { nama: 'Tidur siang', img: 'kasur', waktu: 'siang', jam: 1 },
+        { nama: 'Main layangan', img: 'layangan', waktu: 'sore', jam: 4 }, { nama: 'Mandi sore', img: 'bak_mandi', waktu: 'sore', jam: 5 },
+        { nama: 'Makan malam', img: 'mi', waktu: 'malam', jam: 7 }, { nama: 'Belajar', img: 'buku', waktu: 'malam', jam: 8 },
+        { nama: 'Tidur malam', img: 'bulan', waktu: 'malam', jam: 9 }] }),
+    G(3, 'berpakaian', 'Berpakaian', 'berpakaian', 'belajar', 'mantel', ['#0B7285', '#99E9F2'], 'BAJU', false,
+      benda(['payung', 'mantel', 'syal', 'sarung_tangan', 'baju_renang', 'kacamata_renang', 'topi_pet', 'kacamata_hitam', 'tas_sekolah', 'sepatu', 'kaos'],
+        { sarung_tangan: { nama: 'sarung tangan' }, baju_renang: { nama: 'baju renang' }, kacamata_renang: { nama: 'kacamata renang' }, topi_pet: { nama: 'topi' }, kacamata_hitam: { nama: 'kacamata hitam' }, tas_sekolah: { nama: 'tas sekolah' } }),
+      { situasi: [
+        { nama: 'Hari ini hujan', adegan: ['hujan'], benar: ['payung'], alasan: 'Supaya tidak basah.' },
+        { nama: 'Udara sangat dingin', adegan: ['salju'], benar: ['mantel', 'syal', 'sarung_tangan'], alasan: 'Supaya badan tetap hangat.' },
+        { nama: 'Mau berenang', adegan: ['pantai'], benar: ['baju_renang', 'kacamata_renang'], alasan: 'Siap berenang!' },
+        { nama: 'Siang yang terik', adegan: ['matahari'], benar: ['topi_pet', 'kacamata_hitam'], alasan: 'Supaya tidak silau dan kepanasan.' },
+        { nama: 'Berangkat sekolah', adegan: ['sekolah'], benar: ['tas_sekolah', 'sepatu'], alasan: 'Siap belajar!' },
+        { nama: 'Main bola di lapangan', adegan: ['bola'], benar: ['kaos', 'sepatu'], alasan: 'Ayo main!' }] })
+  ];
+  T.forEach(t => { if (!S.tema.some(x => x.id === t.id)) S.tema.push(t); });
+})(window.TM_SUMBER);
