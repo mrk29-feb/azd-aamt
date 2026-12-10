@@ -269,7 +269,7 @@
     });
     kanan.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🗝️ Kunci Induk & Akses Semua' }),
       el('label', {}, ['Tautan beli Kunci Induk (lynk)', el('input', { value: S.tautan.induk || '', style: 'width:320px', onchange: e => { S.tautan.induk = e.target.value; simpan(); } })]),
-      el('label', {}, ['Tautan beli Akses Semua Taman Main (lynk)', el('input', { value: S.tautan.semua || '', style: 'width:320px', onchange: e => { S.tautan.semua = e.target.value; simpan(); } })]),
+      el('label', {}, ['Tautan beli Akses Taman Main · Gerbang 1 (lynk)', el('input', { value: S.tautan.semua || '', style: 'width:320px', onchange: e => { S.tautan.semua = e.target.value; simpan(); } })]),
       el('p', { class: 'ket', teks: 'Tautan kosong diarahkan ke halaman utama lynk. Setelah mengubah, bangun rilis lagi.' })]));
     kanan.appendChild(daftarEmoji());
     return kanan;
