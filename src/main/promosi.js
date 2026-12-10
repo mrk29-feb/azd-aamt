@@ -102,6 +102,14 @@
     if (maks) { const kata = t.split(' '); let br = '', y = Y; for (const k of kata) { const c = br ? br + ' ' + k : k; if (x.measureText(c).width > maks && br) { x.fillText(br, X, y); br = k; y += ukuran * 1.15; } else br = c; } x.fillText(br, X, y); return y; }
     x.fillText(t, X, Y); return Y;
   }
+  // judul: kecilkan sampai muat 1 baris (min 70%), bila tetap tidak muat jadi 2 baris. Mengembalikan geseran (px) untuk elemen di bawahnya.
+  function judul(x, t, X, Y, ukuran, maks) {
+    let u = ukuran; x.font = u + 'px "Lilita One"';
+    while (x.measureText(t).width > maks && u > ukuran * .7) { u -= 2; x.font = u + 'px "Lilita One"'; }
+    if (x.measureText(t).width <= maks) { tulis(x, t, X, Y, u, '#fff'); return 0; }
+    const yAkhir = tulis(x, t, X, Y - u * .55, u, '#fff', 'center', null, maks);
+    return yAkhir - Y;
+  }
   function kotakPutih(x, X, Y, w, h, r) { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(X, Y, w, h, r || 30); x.fill(); }
   async function gambarAset(I, B) {
     const a = { pak: await muat(window.PM.ASET + 'aset/pakrt/sapa.webp'), senang: await muat(window.PM.ASET + 'aset/pakrt/senang.webp'), ikon: [] };
@@ -115,18 +123,29 @@
     sk = sk || 1; const harga = rp(B ? B.harga : I.harga);
     x.fillStyle = '#FFD678'; x.beginPath(); x.roundRect(cx - 230 * sk, cy - 70 * sk, 460 * sk, 140 * sk, 70 * sk); x.fill();
     tulis(x, harga, cx, cy + 28 * sk, 84 * sk, '#3B2F2F');
-    const coret = B ? rp(B.normal) : I.n === 0 ? rp(I.normal) : '';
-    if (coret) { x.font = 40 * sk + 'px "Patrick Hand"'; x.fillStyle = 'rgba(255,255,255,.95)'; x.textAlign = 'center'; x.fillText(coret, cx, cy - 92 * sk); const w = x.measureText(coret).width; x.fillRect(cx - w / 2, cy - 104 * sk, w, 4 * sk); }
+    const normal = B ? B.normal : I.n === 0 ? I.normal : 0, akhir = B ? B.harga : I.harga;
+    if (normal > akhir) {
+      const coret = rp(normal), tx = cx - 70 * sk, ty = cy - 92 * sk;
+      x.save(); x.font = 54 * sk + 'px "Lilita One"'; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 8 * sk; x.shadowOffsetY = 2 * sk;
+      x.fillStyle = '#FFF3C4'; x.fillText(coret, tx, ty); const w = x.measureText(coret).width; x.shadowColor = 'transparent';
+      x.strokeStyle = '#E8574B'; x.lineWidth = 6 * sk; x.lineCap = 'round'; x.beginPath(); x.moveTo(tx - w / 2 - 6 * sk, ty - 10 * sk); x.lineTo(tx + w / 2 + 6 * sk, ty - 26 * sk); x.stroke();
+      // pita hemat
+      const pt = 'hemat ' + rp(normal - akhir); x.font = 36 * sk + 'px "Lilita One"'; const pw = x.measureText(pt).width + 40 * sk;
+      x.translate(tx + w / 2 + 22 * sk + pw / 2, ty - 18 * sk); x.rotate(-.1);
+      x.fillStyle = '#E8574B'; x.beginPath(); x.roundRect(-pw / 2, -28 * sk, pw, 56 * sk, 28 * sk); x.fill();
+      x.fillStyle = '#fff'; x.fillText(pt, 0, 13 * sk); x.restore();
+    }
   }
   // gambar lynk 1080×1080
   async function gambarLynk(kv) {
     await siapFont(); const I = info(pilih), B = bundel(), a = await gambarAset(I, B), x = kv.getContext('2d'), W = 1080;
     latar(x, W, W, I.warna); x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowOffsetY = 6;
-    tulis(x, B ? 'Paket Main + Cetak' : I.nama, W / 2, 140, 104, '#fff', 'center', null, 980);
+    const dy = Math.max(0, judul(x, B ? 'Paket Main + Cetak' : I.nama, W / 2, 140, 104, 980));
     x.shadowColor = 'transparent';
-    tulis(x, I.sub + ' · usia ' + USIA, W / 2, 210, 44, '#FFF6D0', 'center', 'Patrick Hand');
-    a.ikon.slice(0, 6).forEach((im, i) => { const cx = 220 + (i % 3) * 320, cy = 400 + Math.floor(i / 3) * 240; kotakPutih(x, cx - 110, cy - 100, 220, 200, 34); if (im) x.drawImage(im, cx - 80, cy - 80, 160, 160); });
-    if (a.ws) { x.save(); x.translate(860, 760); x.rotate(.08); x.fillStyle = '#fff'; x.fillRect(-120, -160, 240, 320); x.drawImage(a.ws, -110, -150, 220, 300); x.restore(); }
+    tulis(x, I.sub + ' · usia ' + USIA, W / 2, 210 + dy, 44, '#FFF6D0', 'center', 'Patrick Hand');
+    const nIkon = dy || a.ws ? 3 : 6;
+    a.ikon.slice(0, nIkon).forEach((im, i) => { const cx = 220 + (i % 3) * 320, cy = 400 + dy + Math.floor(i / 3) * 240; kotakPutih(x, cx - 110, cy - 100, 220, 200, 34); if (im) x.drawImage(im, cx - 80, cy - 80, 160, 160); });
+    if (a.ws) { x.save(); x.translate(860, 650); x.rotate(.08); x.fillStyle = '#fff'; x.fillRect(-120, -160, 240, 320); x.drawImage(a.ws, -110, -150, 220, 300); x.restore(); }
     pakBulat(x, a.pak, 150, 900, 110);
     hargaBadge(x, I, B, a.ws ? 520 : 640, 900, .9);
     tulis(x, 'Tanpa iklan · bisa offline', a.ws ? 520 : 640, 1010, 34, '#fff', 'center', 'Patrick Hand');
@@ -138,8 +157,8 @@
     const baru = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); latar(x, W, H, I.warna); out.push(c); return x; };
     let x = baru(); // 1 sampul
     pakBulat(x, a.pak, W / 2, 330, 190);
-    x.shadowColor = 'rgba(0,0,0,.2)'; x.shadowOffsetY = 6; tulis(x, I.nama, W / 2, 660, 110, '#fff', 'center', null, 980); x.shadowColor = 'transparent';
-    tulis(x, (HOOK[I.n] || HOOK[1])[varian % 3].replace(/\s\S+$/, m => /\p{Emoji}/u.test(m) ? '' : m), W / 2, 760, 50, '#FFF6D0', 'center', 'Patrick Hand', 900);
+    x.shadowColor = 'rgba(0,0,0,.2)'; x.shadowOffsetY = 6; const dy1 = Math.max(0, judul(x, I.nama, W / 2, 660, 110, 980)); x.shadowColor = 'transparent';
+    tulis(x, (HOOK[I.n] || HOOK[1])[varian % 3].replace(/\s\S+$/, m => /\p{Emoji}/u.test(m) ? '' : m), W / 2, 760 + dy1, 50, '#FFF6D0', 'center', 'Patrick Hand', 900);
     a.ikon.slice(0, 5).forEach((im, i) => { const cx = 170 + i * 185; kotakPutih(x, cx - 80, 930, 160, 160, 30); if (im) x.drawImage(im, cx - 60, 950, 120, 120); });
     tulis(x, 'Geser ➜', W - 80, H - 60, 44, '#fff', 'right');
     x = baru(); // 2 isi
@@ -167,10 +186,9 @@
       else { kotakPutih(x, 190, 380, 700, 760, 30); tulis(x, '📄 PDF siap cetak', W / 2, 780, 60, '#3B2F2F'); } }
     x = baru(); // harga
     pakBulat(x, a.senang || a.pak, W / 2, 330, 180);
-    tulis(x, B ? B.nama : I.nama, W / 2, 640, 84, '#fff', 'center', null, 960);
-    tulis(x, I.sub + (B ? ' + versi cetak' : ''), W / 2, 720, 46, '#FFF6D0', 'center', 'Patrick Hand');
-    hargaBadge(x, I, B, W / 2, 900, 1.1);
-    if (I.n === 0 && !B) tulis(x, 'hemat ' + rp(I.normal - I.harga), W / 2, 1030, 50, '#fff');
+    const dy6 = Math.max(0, judul(x, B ? B.nama : I.nama, W / 2, 610, 84, 960));
+    tulis(x, I.sub + (B ? ' + versi cetak' : ''), W / 2, 690 + dy6, 46, '#FFF6D0', 'center', 'Patrick Hand');
+    hargaBadge(x, I, B, W / 2, 920 + dy6 / 2, 1.1);
     tulis(x, 'Link di bio ✨', W / 2, 1160, 80, '#fff');
     tulis(x, '@littlefindsbylia', W / 2, H - 50, 36, 'rgba(255,255,255,.9)', 'center', 'Patrick Hand');
     return out;
@@ -182,8 +200,8 @@
   function frameVideo(x, I, B, a, t) {
     const W = 1080, H = 1350; latar(x, W, H, I.warna);
     const sk = lenting(t / .8); if (sk > 0) pakBulat(x, a.pak, W / 2, 300, 170 * sk);
-    x.globalAlpha = ease((t - .4) / .6); tulis(x, I.nama, W / 2, 600 - 40 * (1 - ease((t - .4) / .6)), 104, '#fff', 'center', null, 980);
-    tulis(x, I.sub, W / 2, 680, 48, '#FFF6D0', 'center', 'Patrick Hand'); x.globalAlpha = 1;
+    x.globalAlpha = ease((t - .4) / .6); const dyv = Math.max(0, judul(x, I.nama, W / 2, 590 - 40 * (1 - ease((t - .4) / .6)), 104, 980));
+    tulis(x, I.sub, W / 2, 670 + dyv, 48, '#FFF6D0', 'center', 'Patrick Hand'); x.globalAlpha = 1;
     const ikon = a.ikon.slice(0, 9);
     ikon.forEach((im, i) => { const m = 1.6 + i * .3, s = lenting((t - m) / .45); if (s <= 0) return; const cx = 220 + (i % 3) * 320, cy = 830 + Math.floor(i / 3) * 170 - (t > 6.3 ? (t - 6.3) * 600 : 0);
       if (cy < -200) return; x.save(); x.translate(cx, cy); x.scale(s, s); kotakPutih(x, -70, -70, 140, 140, 26); if (im) x.drawImage(im, -55, -55, 110, 110); x.restore(); });
