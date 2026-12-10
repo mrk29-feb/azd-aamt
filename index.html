@@ -220,9 +220,11 @@
       </div>
       <input type="range" id="geserWaktu" min="0" max="1000" value="0" aria-label="Posisi waktu">
       <div style="display:flex; gap:8px; flex-wrap:wrap">
-        <label>Mode<select id="modeReel"><option value="cepat" selected>Cepat (15–30 dtk, untuk orang baru)</option><option value="lengkap">Lengkap (cerita utuh)</option></select></label>
+        <label>Mode<select id="modeReel"><option value="cepat" selected>Cepat (15–30 dtk, untuk orang baru)</option><option value="cuplikan">Cuplikan (hook + momen seru + ajakan)</option><option value="lengkap">Lengkap (cerita utuh)</option></select></label>
         <label>Bagian<select id="bagianReel"><option value="semua">Satu video</option><option value="1">Part 1</option><option value="2">Part 2</option></select></label>
       </div>
+      <label id="barisHookReel" hidden>Teks hook Reels (wajib berbeda dari hook carousel)
+        <input type="text" id="hookReel" style="width:100%;font:inherit;padding:5px;border-radius:8px;border:1.5px solid var(--batas)"></label>
       <label>Kecepatan <span id="nilaiKecepatan">1,00×</span>
         <input type="range" id="kecepatanReel" min="0.75" max="1.5" step="0.05" value="1"></label>
       <div class="petunjuk">Gerakan dibuat otomatis dari urutan dialog, tanda wajah, dan beat cerita. Video tanpa suara: saat posting, tambahkan audio yang sedang tren dari Instagram (jangkauannya lebih baik dan aman hak cipta).</div>
@@ -230,6 +232,7 @@
       <div class="bilah" id="bilahReel" hidden><div id="isiBilahReel"></div></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap">
         <button id="btnTutupReel">Tutup</button>
+        <button id="btnSampulReel" hidden>Unduh sampul Reels</button>
         <button id="btnEksporReel" style="background:var(--kuning);border-color:var(--kuning);font-weight:600">Ekspor Reel</button>
       </div>
     </div>
@@ -259,7 +262,7 @@
 <script src="data/tokoh.js"></script>
 <script src="data/gaya.js"></script>
 <script src="data/merek.js"></script>
-<script src="src/parser.js"></script>
+<script src="src/parser.js?v=2"></script>
 <script src="src/validator.js"></script>
 <script src="src/balloons.js"></script>
 <script src="src/adegan.js"></script>
@@ -267,11 +270,13 @@
 <script src="vendor/mp4-muxer.js"></script>
 <script src="src/renderer.js"></script>
 <script src="src/ekspor.js"></script>
-<script src="src/reel.js"></script>
+<script src="src/reel.js?v=2"></script>
 <script src="src/caption.js"></script>
 <script src="src/proyek.js"></script>
 <script src="src/contoh.js"></script>
-<script src="src/app.js"></script>
+<script src="src/app.js?v=2"></script>
 <script src="src/cadangan_semua.js?v=1"></script>
+<script src="src/brief.js?v=1"></script>
+<script src="src/brief_komik.js?v=1"></script>
 </body>
 </html>

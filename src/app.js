@@ -625,11 +625,15 @@
   async function bangunReel() {
     hentikanReel();
     $('catatanReel').textContent = 'Menyiapkan lapisan...';
-    modelReel = await KTT.siapkanReel(skrip, proyek, Number($('kecepatanReel').value), { mode: $('modeReel').value, bagian: $('bagianReel').value });
+    const cupl = $('modeReel').value === 'cuplikan';
+    $('barisHookReel').hidden = !cupl; $('btnSampulReel').hidden = !cupl;
+    if (cupl && !$('hookReel').value.trim()) $('hookReel').value = (KTT.saranHookReel ? KTT.saranHookReel(skrip, proyek) : 'Tunggu bagian akhirnya…');
+    modelReel = await KTT.siapkanReel(skrip, proyek, Number($('kecepatanReel').value), { mode: $('modeReel').value, bagian: $('bagianReel').value, hookReel: $('hookReel').value.trim(), brief: KTT.briefReel ? KTT.briefReel(skrip, proyek) : null });
     const kurangTanda = skrip.slides.map(sl => ({ n: sl.n, st: statusTanda(sl) })).filter(x => x.st && x.st.kurang.length).map(x => x.n);
     const kurangGambar = skrip.slides.filter(sl => sl.mode === 'adegan' && !proyek.gambar[sl.gambar]).map(sl => sl.n);
     const info = [`Durasi ${fmt(modelReel.durasi)} detik, ${modelReel.slides.length} bagian.`];
     if ($('modeReel').value === 'cepat' && $('bagianReel').value === 'semua' && modelReel.durasi > 32) info.push('Lebih dari 30 detik: coba bagi jadi Part 1 dan Part 2.');
+    if (cupl && KTT.cekHookReel) { const ch = KTT.cekHookReel(skrip, proyek, $('hookReel').value.trim()); if (ch) info.push(ch); }
     if (kurangGambar.length) info.push(`Slide ${kurangGambar.join(', ')} belum punya gambar.`);
     if (kurangTanda.length) info.push(`Slide ${kurangTanda.join(', ')} belum ditandai, kamera tidak bisa mengikuti wajah di slide itu.`);
     const cfg = await KTT.bisaEksporMp4();
@@ -639,6 +643,7 @@
   }
   $('btnReel').onclick = async () => {
     if (masalah.some(m => m.tingkat === 'error')) return;
+    if (KTT.briefReel && KTT.briefReel(skrip, proyek)) $('modeReel').value = 'cuplikan';
     $('dlgReel').showModal();
     await bangunReel();
   };
@@ -655,6 +660,13 @@
   $('kecepatanReel').onchange = () => bangunReel();
   $('modeReel').onchange = () => bangunReel();
   $('bagianReel').onchange = () => bangunReel();
+  $('hookReel').onchange = () => bangunReel();
+  $('btnSampulReel').onclick = () => {
+    if (!modelReel) return;
+    const c = document.createElement('canvas'); c.width = KTT.reelGaya.W; c.height = KTT.reelGaya.H;
+    KTT.gambarFrameReel(c.getContext('2d'), modelReel, 0.9);
+    c.toBlob(b => KTT.unduh(b, `${KTT.slug(skrip.header.judul)}_${KTT.tanggal()}_sampul-reels.png`), 'image/png');
+  };
   $('btnTutupReel').onclick = () => { if (sedangEkspor) { batalReel = true; return; } hentikanReel(); $('dlgReel').close(); modelReel = null; };
   $('dlgReel').addEventListener('cancel', e => { if (sedangEkspor) { e.preventDefault(); batalReel = true; } else { hentikanReel(); modelReel = null; } });
   $('btnEksporReel').onclick = async () => {
@@ -667,7 +679,7 @@
       const hasil = await KTT.eksporReel(modelReel, p => { $('isiBilahReel').style.width = Math.round(p * 100) + '%'; }, () => batalReel);
       if (hasil) {
         const bg = $('bagianReel').value === 'semua' ? '' : `_part${$('bagianReel').value}`;
-        KTT.unduh(hasil.blob, `${KTT.slug(skrip.header.judul)}_${KTT.tanggal()}_reel${$('modeReel').value === 'cepat' ? '_cepat' : ''}${bg}.${hasil.ekstensi}`);
+        KTT.unduh(hasil.blob, `${KTT.slug(skrip.header.judul)}_${KTT.tanggal()}_reel${$('modeReel').value === 'cepat' ? '_cepat' : $('modeReel').value === 'cuplikan' ? '_cuplikan' : ''}${bg}.${hasil.ekstensi}`);
         $('catatanReel').textContent = `Selesai: video ${hasil.ekstensi.toUpperCase()} 1080×1920 diunduh (${(hasil.blob.size / 1048576).toFixed(1).replace('.', ',')} MB).`;
       } else {
         $('catatanReel').textContent = 'Ekspor dibatalkan.';

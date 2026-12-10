@@ -24,7 +24,8 @@ KTT.siapkanReel = async function (skrip, proyek, kecepatan, opsiReel) {
   const G = KTT.gaya, W = G.W, H = G.H;
   const k = kecepatan || 1;
   const or = Object.assign({ mode: 'lengkap', bagian: 'semua' }, opsiReel || {});
-  const cepat = or.mode === 'cepat';
+  const cuplikan = or.mode === 'cuplikan';
+  const cepat = or.mode === 'cepat' || cuplikan;
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const baru = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   const PAD = 230;
@@ -54,7 +55,7 @@ KTT.siapkanReel = async function (skrip, proyek, kecepatan, opsiReel) {
     const isCta = sl.tipe === 'cta' && sl.mode !== 'adegan';
     const elemen = KTT.renderSlide(ctxL, { slide: sl, skrip, proyek, hanya: isCta ? null : [], tanpaEfek: true });
     const tanda = (proyek.tanda && proyek.tanda[sl.n]) || {};
-    const ds = { n: sl.n, mulai, latar, lapisan: [], fokus: [], cta: isCta, guncang: null };
+    const ds = { n: sl.n, mulai, latar, lapisan: [], fokus: [], cta: isCta, guncang: null, beat: sl.beat };
 
     if (isCta) {
       ds.durasi = 3.2 / k;
@@ -136,6 +137,20 @@ KTT.siapkanReel = async function (skrip, proyek, kecepatan, opsiReel) {
     mulai += ds.durasi;
   }
   // kartu penutup: pertanyaan tim (cepat / Part 2) atau "bersambung" (Part 1)
+  if (cuplikan && model.slides.length) {
+    // cuplikan pembuka: momen paling seru + hook Reels, lalu cerita dari awal, ditutup kartu ajakan
+    const src = model.slides.find(x => x.beat === 'punchline') || model.slides.find(x => x.beat === 'twist') || model.slides[model.slides.length - 1];
+    const dTeaser = 1.6 / k;
+    model.slides.forEach(x => { x.mulai += dTeaser; });
+    model.slides.unshift({ kartu: { jenis: 'hook', teks: or.hookReel || '', latar: src.latar }, mulai: 0, durasi: dTeaser, lapisan: [], fokus: [] });
+    mulai += dTeaser;
+    const ctaSl = skrip.slides.find(s => s.kataKunci) || skrip.slides.find(s => s.cta);
+    const br = or.brief || {};
+    const kk = br.kataKunci !== undefined ? (br.caraAjakan === 'dm' ? br.kataKunci : '') : (ctaSl && KTT.ctaKomen !== false ? ctaSl.kataKunci : '');
+    model.slides.push({ kartu: { jenis: 'ajakan', kataKunci: kk, cta: br.cta || (ctaSl && ctaSl.cta) || '' }, mulai, durasi: 3.4 / k, lapisan: [], fokus: [] }); mulai += 3.4 / k;
+    model.durasi = mulai;
+    return model;
+  }
   if (or.bagian === '1') {
     model.slides.push({ kartu: { jenis: 'bersambung' }, mulai, durasi: 2.4 / k, lapisan: [], fokus: [] }); mulai += 2.4 / k;
   } else if (cepat || or.bagian === '2') {
@@ -365,7 +380,30 @@ KTT.gambarKartuReel = function (ctx, kartu, tl) {
   ctx.globalAlpha = klem(tl / 0.15, 0, 1);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   const judul = (t, y, u, isi) => { ctx.font = `${u}px ${G.fontJudul}`; ctx.lineWidth = u * 0.22; ctx.strokeStyle = G.garis; ctx.strokeText(t, W / 2, y); ctx.fillStyle = isi; ctx.fillText(t, W / 2, y); };
-  if (kartu.jenis === 'bersambung') {
+  const bungkus = (t, maks) => { const kata = String(t || '').split(/\s+/), baris = []; let b = ''; kata.forEach(k => { const c = b ? b + ' ' + k : k; if (ctx.measureText(c).width > maks && b) { baris.push(b); b = k; } else b = c; }); if (b) baris.push(b); return baris; };
+  if (kartu.jenis === 'hook') {
+    ctx.restore(); ctx.save();
+    const z = 1.08 - 0.06 * klem(tl / 1.6, 0, 1);
+    ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+    if (kartu.latar) ctx.drawImage(kartu.latar, 0, 0);
+    ctx.setTransform(ctx.getTransform()); ctx.restore(); ctx.save();
+    ctx.fillStyle = 'rgba(30,18,26,0.55)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    let u = 104; ctx.font = `${u}px ${G.fontJudul}`; let br = bungkus(kartu.teks, W - 140);
+    while (br.length > 4 && u > 64) { u -= 8; ctx.font = `${u}px ${G.fontJudul}`; br = bungkus(kartu.teks, W - 140); }
+    const p2 = easeOutBack(klem(tl / 0.4, 0, 1)), y0 = H / 2 - (br.length - 1) * u * 0.6;
+    ctx.translate(W / 2, H / 2); ctx.scale(0.85 + 0.15 * p2, 0.85 + 0.15 * p2); ctx.translate(-W / 2, -H / 2);
+    br.forEach((b, i) => { ctx.lineWidth = u * 0.24; ctx.strokeStyle = G.garis; ctx.strokeText(b, W / 2, y0 + i * u * 1.2); ctx.fillStyle = G.judulIsi || '#FFE066'; ctx.fillText(b, W / 2, y0 + i * u * 1.2); });
+    ctx.restore();
+    return;
+  }
+  if (kartu.jenis === 'ajakan') {
+    judul(kartu.kataKunci ? `KOMEN ${kartu.kataKunci}` : 'LINK DI BIO', H * 0.36, kartu.kataKunci && kartu.kataKunci.length > 8 ? 92 : 112, G.judulIsi || '#FFE066');
+    ctx.font = `52px ${G.fontBalon}`; ctx.fillStyle = G.garis;
+    bungkus(kartu.cta, W - 180).slice(0, 4).forEach((b, i) => ctx.fillText(b, W / 2, H * 0.52 + i * 66));
+    ctx.font = `44px ${G.fontBalon}`; ctx.fillStyle = G.aksen || '#489496';
+    ctx.fillText(kartu.kataKunci ? 'nanti aku kirim lewat DM ✨' : 'follow biar nggak ketinggalan ✨', W / 2, H * 0.8);
+  } else if (kartu.jenis === 'bersambung') {
     judul('BERSAMBUNG...', H * 0.42, 110, G.judulIsi || '#FFE066');
     ctx.font = `52px ${G.fontBalon}`; ctx.fillStyle = G.garis; ctx.fillText('Lanjutannya di Part 2', W / 2, H * 0.56);
     ctx.fillText('(follow biar nggak ketinggalan)', W / 2, H * 0.62);

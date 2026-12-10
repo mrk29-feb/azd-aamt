@@ -728,7 +728,7 @@
 
   window.PM = {
     get S() { return S; }, el, ASET, srcIkon, srcItem, muatGambar, unduh, tgl, temaById, duniaDari, NAMA_DUNIA, MESIN, MESIN2, simpan,
-    paketAkses, buatKartu, mintaSandi: (w, f) => mintaSandi(w, f), segar: () => tampil()
+    paketAkses, buatKartu, mintaSandi: (w, f) => mintaSandi(w, f), segar: () => tampil(), keTab: id => { tab = id; tampil(); }
   };
   muatSumber(); tampil();
 })();

@@ -50,7 +50,17 @@
     if (I.n === 0) return rp(I.harga) + ' untuk ketiga dunia (hemat ' + rp(I.normal - I.harga) + ' dibanding beli satu per satu)';
     return rp(I.harga);
   }
+  const brief = () => (window.PM_brief && window.PM_brief.paket === pilih ? window.PM_brief : null);
+  const ajakanPendek = () => { const br = brief(); return br && br.caraAjakan === 'dm' && br.kataKunci ? 'Komen ' + br.kataKunci + ' ✨' : 'Link di bio ✨'; };
+  const hookAktif = I => { const br = brief(); return br ? br.hook : (HOOK[I.n] || HOOK[1])[varian % 3]; };
   function teks(kanal) {
+    let t = teks0(kanal); const br = brief(); if (!br) return t;
+    const I = info(pilih), h0 = (HOOK[I.n] || HOOK[1])[varian % 3];
+    const ajak = br.cta + (br.caraAjakan === 'dm' && br.kataKunci ? ' Komen ' + br.kataKunci + ', nanti aku kirim lewat DM.' : '');
+    t = t.split(h0).join(br.hook).replace(/Link-nya ada di bio ✨/g, ajak).replace(/· link di bio\./g, '· ' + ajak);
+    return t;
+  }
+  function teks0(kanal) {
     const PM = window.PM, S = PM.S, I = info(pilih), B = bundel(), v = varian % 3;
     const hook = (HOOK[I.n] || HOOK[1])[v];
     const alamat = (S.alamat || 'https://main.littlefindsbylia.my.id/').replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -161,7 +171,7 @@
     let x = baru(); // 1 sampul
     pakBulat(x, a.pak, W / 2, 330, 190);
     x.shadowColor = 'rgba(0,0,0,.2)'; x.shadowOffsetY = 6; const dy1 = Math.max(0, judul(x, I.nama, W / 2, 660, 110, 980)); x.shadowColor = 'transparent';
-    tulis(x, (HOOK[I.n] || HOOK[1])[varian % 3].replace(/\s\S+$/, m => /\p{Emoji}/u.test(m) ? '' : m), W / 2, 760 + dy1, 50, '#FFF6D0', 'center', 'Patrick Hand', 900);
+    tulis(x, hookAktif(I).replace(/\s\S+$/, m => /\p{Emoji}/u.test(m) ? '' : m), W / 2, 760 + dy1, 50, '#FFF6D0', 'center', 'Patrick Hand', 900);
     a.ikon.slice(0, 5).forEach((im, i) => { const cx = 170 + i * 185; kotakPutih(x, cx - 80, 930, 160, 160, 30); if (im) x.drawImage(im, cx - 60, 950, 120, 120); });
     tulis(x, 'Geser ➜', W - 80, H - 60, 44, '#fff', 'right');
     x = baru(); // 2 isi
@@ -192,7 +202,7 @@
     const dy6 = Math.max(0, judul(x, B ? B.nama : I.nama, W / 2, 610, 84, 960));
     tulis(x, I.sub + (B ? ' + versi cetak' : ''), W / 2, 690 + dy6, 46, '#FFF6D0', 'center', 'Patrick Hand');
     hargaBadge(x, I, B, W / 2, 920 + dy6 / 2, 1.1);
-    tulis(x, 'Link di bio ✨', W / 2, 1160, 80, '#fff');
+    tulis(x, ajakanPendek(), W / 2, 1160, 80, '#fff');
     tulis(x, '@littlefindsbylia', W / 2, H - 50, 36, 'rgba(255,255,255,.9)', 'center', 'Patrick Hand');
     return out;
   }
@@ -210,7 +220,7 @@
       if (cy < -200) return; x.save(); x.translate(cx, cy); x.scale(s, s); kotakPutih(x, -70, -70, 140, 140, 26); if (im) x.drawImage(im, -55, -55, 110, 110); x.restore(); });
     if (t > 6.3) { ['✓ Tanpa iklan & tanpa login', '✓ Bisa dimainkan tanpa internet', '✓ Ada batas waktu main'].forEach((s, i) => { const p = ease((t - 6.5 - i * .35) / .5); if (p <= 0) return; x.globalAlpha = p; kotakPutih(x, 120 + (1 - p) * -300, 820 + i * 130, 840, 100, 50); tulis(x, s, W / 2 + (1 - p) * -300, 885 + i * 130, 46, '#3B2F2F'); x.globalAlpha = 1; }); }
     if (t > 8.4) { const p = lenting((t - 8.4) / .6); x.fillStyle = 'rgba(0,0,0,' + .25 * Math.min(1, (t - 8.4) * 3) + ')'; x.fillRect(0, 0, W, H); x.save(); x.translate(W / 2, 1000); x.scale(p, p); hargaBadge(x, I, B, 0, 0, 1.1); x.restore();
-      x.globalAlpha = ease((t - 8.9) / .4); tulis(x, 'Link di bio ✨', W / 2, 1200, 84, '#fff'); x.globalAlpha = 1; }
+      x.globalAlpha = ease((t - 8.9) / .4); tulis(x, ajakanPendek(), W / 2, 1200, 84, '#fff'); x.globalAlpha = 1; }
     tulis(x, '@littlefindsbylia', W / 2, H - 30, 32, 'rgba(255,255,255,.85)', 'center', 'Patrick Hand');
   }
   async function buatVideo(progres) {
@@ -239,6 +249,7 @@
   }
 
   // ---------- tab ----------
+  window.PM_pilihPaket = id => { pilih = id; bundelId = ''; };
   window.PM_promosi = function (w) {
     const PM = window.PM, S = PM.S, el = PM.el;
     const opsiPaket = PM.paketAkses().map(p => [p.id, p.ikon + ' ' + p.nama + ' · ' + rp(S.harga[p.id])]);
@@ -248,6 +259,9 @@
     const daftarB = S.bundling.filter(b => b.paket === pilih);
     const selB = el('select', { onchange: e => { bundelId = e.target.value; PM.segar(); } }, [el('option', { value: '', teks: '— tanpa bundling —' })].concat(daftarB.map(b => el('option', { value: b.id, teks: '📦 ' + b.nama }))));
     selB.value = bundelId;
+    const brA = brief();
+    if (brA) w.appendChild(el('div', { class: 'kartu', style: 'background:#FFF8E1' }, [el('b', { teks: '📥 Mengikuti brief ' + brA.idPenuh + ' · episode ' + brA.ep }), el('div', { class: 'ket', teks: 'Hook: "' + brA.hook + '" · CTA: ' + brA.cta + (brA.kataKunci ? ' · kata kunci ' + brA.kataKunci : '') }),
+      el('button', { class: 'b2', teks: 'Lepas brief', onclick: () => { window.PM_brief = null; PM.segar(); } })]));
     w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '📣 Promosi' }),
       el('div', { class: 'baris' }, [el('label', {}, ['Produk', selPaket]), el('label', {}, ['Bundling', selB]),
         el('button', { class: 'b2', teks: '🔄 Variasi lain', onclick: () => { varian++; PM.segar(); } })]),

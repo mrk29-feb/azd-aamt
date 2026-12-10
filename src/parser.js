@@ -130,6 +130,7 @@ KTT.parse = function (teks) {
         if (mt) { const i = hasil.header.threads.length; hasil.header.threads.push(bersihKutip(nilai)); sambung = { k: 'threads', i }; return; }
         switch (kunci) {
           case 'KATALOG': hasil.header.katalog = norm(nilai); break;
+          case 'BRIEF': { const mb = nilai.match(/^\s*([^|]+?)\s*(?:\|\s*EP\s*:?\s*(\S+))?\s*$/i); hasil.header.brief = mb ? { id: mb[1].trim().toUpperCase().replace(/-R\d+$/, ''), idPenuh: mb[1].trim().toUpperCase(), ep: String(mb[2] || '').replace(/\D/g, '') } : null; break; }
           case 'JUDUL': hasil.header.judul = bersihKutip(nilai); break;
           case 'MUSIM': hasil.header.musim = norm(nilai); break;
           case 'PRODUK_AKTIF': hasil.header.produk = norm(nilai); break;
