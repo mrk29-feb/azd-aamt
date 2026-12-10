@@ -28,7 +28,7 @@
   });
   async function daftarDb() {
     if (indexedDB.databases) { try { return (await indexedDB.databases()).filter(d => d.name); } catch (e) {} }
-    return [{ name: 'kos-tanggal-tua' }, { name: 'kos-tanggal-tua-lembar' }];
+    return [{ name: 'kos-tanggal-tua' }, { name: 'kos-tanggal-tua-lembar' }, { name: 'kos-animasi' }];
   }
   async function kumpulkan() {
     const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^rahasia_/.test(k)) continue; ls[k] = localStorage.getItem(k); }
