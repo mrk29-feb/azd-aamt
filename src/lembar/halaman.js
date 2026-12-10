@@ -24,14 +24,18 @@ window.KTT = window.KTT || {};
     // kolom nama (anak) di kanan atas
     if (paket.lini !== 'dewasa' && paket.lini !== 'umum' && !paket.tanpaNama) {
       ctx.font = L.fontPx(4, 'isi'); ctx.fillStyle = L.warna.tinta; ctx.textAlign = 'right';
-      ctx.fillText(`${L.datar(L.t('nama', bhs), ' / ')}: ________________`, W - M, 10.5);
+      const nmA = L.personalAktif && L.personalAktif.nama;
+      if (nmA) { ctx.font = L.fontPx(5, 'judul'); ctx.fillStyle = L.warna.aksen; }
+      ctx.fillText(`${L.datar(L.t('nama', bhs), ' / ')}: ${nmA || '________________'}`, W - M, 10.5);
     }
     ctx.restore();
     // strip tokoh + balon
     const yS = 22, hS = 32;
     const adaTokoh = info.tokoh && L.gambarPustaka(ctx, info.tokoh, M - 2, yS, 30, hS, 'kiri');
     const xB = adaTokoh ? M + 33 : M;
-    const wB = W - M - xB;
+    const qrW = hal && hal.qr && L.lencanaQr ? 30 : 0;
+    const wB = W - M - xB - qrW;
+    if (qrW) L.lencanaQr(ctx, hal, W - M - qrW + 3, yS - 1, qrW - 3, hS + 2);
     const ukuran = typeof info.instruksi === 'string' ? 4.6 : 4.4;
     const uk = L.ukurTeks(ctx, info.instruksi, { ukuran, lebar: wB - 10, ukuranEn: 3.6 });
     const hB = Math.max(13, uk.h + 7);
@@ -288,6 +292,7 @@ window.KTT = window.KTT || {};
       L.tulis(ctx, typeof pk === 'string' ? pk : `${pk.id} / ${pk.en}`, W / 2, 52, { ukuran: 7, rata: 'center', lebar: W - 50, warna: L.warna.aksen, jenis: 'judul' });
       L.tulis(ctx, L.datar(L.t('diberikan', bhs), ' / '), W / 2, 72, { ukuran: 5.5, rata: 'center' });
       ctx.save(); ctx.strokeStyle = L.warna.garis; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(40, 96); ctx.lineTo(W - 40, 96); ctx.stroke(); ctx.restore();
+      if (L.personalAktif && L.personalAktif.nama) L.tulis(ctx, L.personalAktif.nama, W / 2, 82, { ukuran: 11, jenis: 'judul', rata: 'center', lebar: W - 90, warna: L.warna.aksen });
       const ket = opsi.keterangan ? L.datar(L.tb(opsi.keterangan, bhs), ' / ') : (dewasa
         ? L.datar(L.tb({ id: 'telah bertahan melewati tanggal tua dengan gagah berani.', en: 'for bravely surviving until payday.' }, bhs), ' / ')
         : L.datar(L.tb({ id: 'telah menyelesaikan semua misi dengan hebat!', en: 'for completing every mission like a champion!' }, bhs), ' / '));

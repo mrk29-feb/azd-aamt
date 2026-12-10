@@ -41,6 +41,17 @@
     S.modeJual = S.modeJual || 'gerbang';
     S.harga = Object.assign({ SEMUA: 39000, DUNIA2: 39000, DUNIA3: 39000, INDUK: 99000 }, S.harga || {});
     S.bundling = S.bundling || [];
+    S.hadiah = S.hadiah || [
+      { id: 'warung', nama: 'Juragan Warung', ikon: 'toko', sumber: 'Warung Pak RT' },
+      { id: 'paspor', nama: 'Penjelajah Nusantara', ikon: 'pesawat', sumber: 'Paspor Keliling Nusantara' },
+      { id: 'detektif', nama: 'Lencana Detektif', ikon: 'kacamata', sumber: 'Misi Rahasia Pak RT Detektif' },
+      { id: 'kebun', nama: 'Penjelajah Kebun', ikon: 'tanaman', sumber: 'Jurnal Penjelajah Kebun' },
+      { id: 'koki', nama: 'Koki Cilik', ikon: 'koki', sumber: 'Dapur Kecil Bu Sigap' },
+      { id: 'rumahkertas', nama: 'Arsitek Cilik', ikon: 'rumah', sumber: 'Rumah Kertas Pak RT' },
+      { id: 'komik', nama: 'Komikus Cilik', ikon: 'palet', sumber: 'Bikin Komikmu Sendiri' },
+      { id: 'surat', nama: 'Sahabat Pak RT', ikon: 'hadiah', sumber: 'Kotak Surat Pak RT' },
+      { id: 'latihan', nama: 'Juara Latihan', ikon: 'piala', sumber: 'Paket Latihan Besar' }
+    ];
   }
   function simpan() {
     try { localStorage.setItem('pm_sumber', JSON.stringify(S)); }
@@ -304,6 +315,7 @@
       }
       const ps = el('div', { class: 'pesan' });
       w.appendChild(kartuModeHarga());
+      w.appendChild(kartuHadiah());
       w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🔐 Kode akses' }),
         el('p', { class: 'ket', teks: 'Setiap kode sama untuk semua pembeli produk itu. Kode lama tetap berlaku; "Kode baru" dipakai untuk pembeli berikutnya bila kode tersebar. Setelah menambah kode baru, bangun rilis lagi.' }),
         el('table', {}, [el('thead', {}, el('tr', {}, ['', 'Produk', 'Kode aktif', '', ''].map(h => el('th', { teks: h })))), tb])]));
@@ -325,12 +337,26 @@
       hg('SEMUA', 'Akses Taman Main'), hg('DUNIA2', 'Akses ' + NAMA_DUNIA(2)), hg('DUNIA3', 'Akses ' + NAMA_DUNIA(3)), hg('INDUK', 'Kunci Induk'),
       el('p', { class: 'ket', teks: 'Mode jual menentukan tampilan "Beli" di Pojok Orang Tua Taman Main (berlaku setelah bangun rilis) dan pilihan di Kartu Akses, Sampul, dan Promosi. Harga dipakai di teks & gambar promosi.' })]);
   }
+  function kartuHadiah() {
+    const alamat = S.alamat || 'https://main.littlefindsbylia.my.id/';
+    const tb = el('tbody');
+    S.hadiah.forEach((h, i) => {
+      const inp = (k, lebar) => el('input', { value: h[k], style: 'width:' + lebar, onchange: e => { h[k] = e.target.value.trim(); simpan(); } });
+      tb.appendChild(el('tr', {}, [el('td', {}, el('img', { src: srcIkon(h), style: 'width:34px' })), el('td', {}, inp('nama', '150px')), el('td', {}, inp('ikon', '110px')), el('td', {}, inp('sumber', '210px')),
+        el('td', {}, el('code', { teks: alamat + '?hadiah=' + h.id })),
+        el('td', {}, el('button', { class: 'b2', teks: '✕', onclick: () => { if (confirm('Hapus stiker hadiah ' + h.nama + '?')) { S.hadiah.splice(i, 1); simpan(); tampil(); } } }))]));
+    });
+    return el('div', { class: 'kartu' }, [el('h2', { teks: '🎁 Stiker hadiah buku cetak' }),
+      el('p', { class: 'ket', teks: 'Stiker yang hanya didapat dengan memindai QR di worksheet. Tautan dipakai otomatis oleh Pabrik Lembar. Ikon = id emoji Taman Main (mis. piala, koki, toko). Berlaku setelah bangun rilis.' }),
+      el('table', {}, [el('thead', {}, el('tr', {}, ['', 'Nama stiker', 'Ikon', 'Dari buku', 'Tautan QR', ''].map(x => el('th', { teks: x })))), tb]),
+      el('button', { class: 'b2', teks: '＋ Stiker hadiah', onclick: () => { S.hadiah.push({ id: 'h' + Date.now().toString(36), nama: 'Stiker baru', ikon: 'bintang', sumber: '' }); simpan(); tampil(); } })]);
+  }
   async function bangunRilis(opsiR) {
     const zip = new JSZip();
     S.uji = await uji(MASTER);
     const dunia = {};
     [2, 3].forEach(n => { const d = S.dunia[n]; if (d) dunia[n] = { nama: d.nama, ket: d.ket || '', warna: d.warna, ikon: d.ikon, beli: d.beli || '' }; });
-    const katalog = { versi: Date.now(), dibuat: new Date().toISOString().slice(0, 10), tautan: S.tautan, uji: S.uji, modeJual: S.modeJual, dunia, tema: [] };
+    const katalog = { versi: Date.now(), dibuat: new Date().toISOString().slice(0, 10), tautan: S.tautan, uji: S.uji, modeJual: S.modeJual, dunia, hadiah: S.hadiah, tema: [] };
     const paket = paketAkses(), kodePaket = {};
     for (const pk of paket) { kodePaket[pk.id] = []; for (const v of pk.versi) kodePaket[pk.id].push(await pk.kode(v)); }
     for (const t of S.tema) {
@@ -424,6 +450,11 @@
         el('p', { class: 'ket', teks: 'PDF A5 berisi tautan, QR, kode, dan cara memasang. Unggah PDF ini sebagai file produk digital di lynk. Buat ulang setiap kali kode aktif berganti.' }),
         el('div', { class: 'baris' }, [pilih, el('button', { class: 'b', teks: 'Unduh PDF', onclick: async () => { try { await buatKartu(pilih.value); ps.className = 'pesan ok'; ps.textContent = 'Tersimpan.'; } catch (e) { ps.className = 'pesan galat'; ps.textContent = e.message; } } }),
           el('button', { class: 'b2', teks: 'Unduh semua', onclick: async () => { for (const o of pilih.options) await buatKartu(o.value); } })]), ps]));
+      const untuk = el('input', { placeholder: 'nama anak', style: 'width:150px' }), dari = el('input', { placeholder: 'nama pemberi (opsional)', style: 'width:180px' });
+      w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🎁 Kartu kado (produk personal)' }),
+        el('p', { class: 'ket', teks: 'Kartu akses yang sama, ditambah pita "Hadiah untuk (nama) dari (pemberi)". Pilih paketnya di atas. Nama tidak disimpan.' }),
+        el('div', { class: 'baris' }, [el('label', {}, ['Untuk', untuk]), el('label', {}, ['Dari', dari]),
+          el('button', { class: 'b', teks: 'Unduh kartu kado', onclick: async () => { if (!untuk.value.trim()) return alert('Isi nama anak.'); await buatKartu(pilih.value, { untuk: untuk.value.trim(), dari: dari.value.trim() }); } })])]));
     });
   }
   async function buatKartu(id, opsiK) {
@@ -442,10 +473,15 @@
     if (pak) { const c = el('canvas'); c.width = c.height = 240; c.getContext('2d').drawImage(pak, 0, 0, 240, 240); doc.addImage(c.toDataURL('image/jpeg', .9), 'JPEG', W - 44, 4, 34, 34); }
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(24); doc.text('Taman Main', 12, 20);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text('little finds by Lia - Kartu Akses', 12, 29);
+    if (opsiK && opsiK.untuk) {
+      doc.setFillColor(232, 87, 75); doc.roundedRect(12, 43, W - 24, 9, 4, 4, 'F');
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5);
+      doc.text(('Hadiah untuk ' + opsiK.untuk + (opsiK.dari ? ' dari ' + opsiK.dari : '')).slice(0, 60), W / 2, 49, { align: 'center' });
+    }
     doc.setTextColor(59, 47, 47); doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
-    doc.text(judul, 12, 54);
+    doc.text(judul, 12, opsiK && opsiK.untuk ? 58 : 54);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-    doc.text(doc.splitTextToSize(sub, W - 24)[0], 12, 61);
+    doc.text(doc.splitTextToSize(sub, W - 24)[0], 12, opsiK && opsiK.untuk ? 64 : 61);
     // kotak kode
     doc.setFillColor(255, 243, 214); doc.roundedRect(12, 68, W - 24, 26, 4, 4, 'F');
     doc.setFontSize(10); doc.text('KODE AKSES', 18, 76);
@@ -475,7 +511,7 @@
     doc.setFillColor(...teal); doc.rect(0, 196, W, 14, 'F');
     doc.setTextColor(255, 255, 255); doc.setFontSize(9.5);
     doc.text('Instagram @littlefindsbylia  |  ' + (S.tautan.lynk || '').replace(/^https:\/\//, ''), W / 2, 204.5, { align: 'center' });
-    const namaPdf = 'Kartu-Akses-' + (semua ? pk.nama : t.nama).replace(/[^A-Za-z0-9]+/g, '-') + '.pdf';
+    const namaPdf = (opsiK && opsiK.untuk ? 'Kartu-Kado-' + opsiK.untuk.replace(/[^A-Za-z0-9]+/g, '-') + '-' : 'Kartu-Akses-') + (semua ? pk.nama : t.nama).replace(/[^A-Za-z0-9]+/g, '-') + '.pdf';
     if (opsiK && opsiK.blob) return { blob: doc.output('blob'), nama: namaPdf };
     doc.save(namaPdf);
   }

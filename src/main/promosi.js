@@ -1,8 +1,9 @@
 /* Pabrik Main · Promosi: teks (lynk, IG feed, story, reels, threads), gambar lynk, carousel IG, video carousel, bundling worksheet */
 (function () {
   'use strict';
-  const RESEP_LEMBAR = ['★ Paket Mengenal Hewan', '★ Belajar Warna bareng Pipit', '★ Belajar Huruf Hijaiyah bareng Pipit', '★ Template Celengan & Tantangan Nabung', '★ Poster Kamar Anak · Kos Tanggal Tua',
-    '★ Stiker Kos Tanggal Tua (tokoh + label)', '★ Bingo & Permainan Pesta', '★ Paket Ramadan & Lebaran (keluarga)', '★ Perlengkapan Guru & Kelas', 'Lembar kerja mewarnai transportasi dan belajar menulis'];
+  const LEMBAR_QR = ['★ Warung Pak RT: Main Jualan', '★ Paspor Keliling Nusantara', '★ Misi Rahasia Pak RT Detektif', '★ Jurnal Penjelajah Kebun', '★ Dapur Kecil Bu Sigap', '★ Rumah Kertas Pak RT', '★ Bikin Komikmu Sendiri', '★ Kotak Surat Pak RT (30 hari)'];
+  const RESEP_LEMBAR = LEMBAR_QR.concat(['★ Paket Mengenal Hewan', '★ Belajar Warna bareng Pipit', '★ Belajar Huruf Hijaiyah bareng Pipit', '★ Template Celengan & Tantangan Nabung', '★ Poster Kamar Anak · Kos Tanggal Tua',
+    '★ Stiker Kos Tanggal Tua (tokoh + label)', '★ Bingo & Permainan Pesta', '★ Paket Ramadan & Lebaran (keluarga)', '★ Perlengkapan Guru & Kelas', 'Lembar kerja mewarnai transportasi dan belajar menulis']);
   const KANAL = [['lynk', '🛍️ Deskripsi lynk'], ['feed', '📸 Caption IG feed'], ['story', '📱 Story (teks slide)'], ['reels', '🎬 Reels'], ['threads', '🧵 Threads']];
   const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
   let pilih = 'SEMUA', bundelId = '', varian = 0;
@@ -60,9 +61,11 @@
     const ajakLain = I.n === 0 || B ? '' : '\nMau semua dunia? Ambil Kunci Induk ' + rp(S.harga.INDUK) + '.';
     const keunggulan = '✓ Dua tingkat: Mudah (4–5 th) & Sedang (6–7 th)\n✓ Bisa dimainkan tanpa internet setelah dibuka sekali\n✓ Tanpa iklan, tanpa login, ada batas waktu main';
     const bonus = B ? '\n\n+ BONUS VERSI CETAK\n' + B.worksheet + ' (PDF siap cetak)' : '';
+    const adaQr = B && LEMBAR_QR.some(n => B.worksheet.indexOf(n.replace('★ ', '').split(' (')[0]) >= 0);
+    const qrTeks = adaQr ? '\n\n📱 Kertas yang bisa "membuka" HP: worksheet-nya punya QR yang langsung membuka permainan di Taman Main, plus stiker hadiah eksklusif di Buku Stiker setelah misinya selesai.' : '';
     if (kanal === 'lynk') return [
       I.emoji + ' ' + judul.toUpperCase(), I.sub + ' untuk anak ' + USIA + (B ? ' + versi cetak' : ''), '', hook, '',
-      'ISINYA', daftar + bonus, '', 'KENAPA ORANG TUA SUKA', keunggulan, '',
+      'ISINYA', daftar + bonus + qrTeks, '', 'KENAPA ORANG TUA SUKA', keunggulan, '',
       'CARA MEMBUKA (± 1 MENIT)', '1. Setelah membeli, unduh Kartu Akses (PDF)' + (B ? ' dan PDF worksheet' : '') + '.', '2. Buka ' + alamat + ' atau pindai QR di kartu.',
       '3. Ketuk 👪 di pojok kanan atas, jawab soal perkalian.', '4. Masukkan kode dari kartu, lalu ketuk Buka. Selesai! 🎉', '',
       '💡 Pasang di layar utama HP: Chrome ⋮ › Tambahkan ke layar utama (iPhone: Safari › Bagikan › Tambahkan ke Layar Utama).', '',
@@ -70,7 +73,7 @@
     if (kanal === 'feed') return [hook, '', [
       I.nama + ' berisi ' + I.sub + ' untuk anak ' + USIA + ': ' + pendek + '.',
       'Si kecil bisa belajar sambil bermain bareng Pak RT, cukup dari HP.',
-      I.nama + ' siap menemani si kecil: ' + I.sub + ', tinggal buka di HP.'][v] + (B ? '\nPlus versi cetaknya: ' + B.worksheet + '!' : ''), '',
+      I.nama + ' siap menemani si kecil: ' + I.sub + ', tinggal buka di HP.'][v] + (B ? '\nPlus versi cetaknya: ' + B.worksheet + '!' + (adaQr ? ' Ada QR yang membuka permainan & stiker hadiah di HP 📱' : '') : ''), '',
       '✓ Tanpa iklan & tanpa login\n✓ Bisa dimainkan tanpa internet\n✓ Ada pengatur batas waktu main', '',
       '💰 ' + hargaTeks(I, B), 'Link-nya ada di bio ✨', '', tagar].join('\n');
     if (kanal === 'story') return [
