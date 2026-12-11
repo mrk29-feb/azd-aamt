@@ -1,14 +1,6 @@
-/* Studio Animasi · suara buatan kode (tanpa file, tanpa lisensi): gumaman tokoh, efek suara, dan suasana latar.
+/* Studio Animasi · suara buatan kode (tanpa file, tanpa lisensi): efek suara dan suasana latar.
    Semua dirender dengan OfflineAudioContext lalu disimpan sebagai WAV, sehingga bisa diputar, dicampur, dan diekspor. */
 const SR = 22050;
-export const GUMAM = {
-  pak_rt: { jenis: 'kucing', f0: 520 }, dodo: { f0: 150, gel: 'sawtooth', cepat: 1.1 }, tata: { f0: 255, gel: 'triangle', cepat: 1.05 },
-  pipit: { f0: 380, gel: 'triangle', cepat: 1.25 }, bu_tagih: { f0: 235, gel: 'square', cepat: 1.15 }, mbah_kapan: { f0: 205, gel: 'triangle', cepat: .8, getar: 1 },
-  bu_sigap: { f0: 245, gel: 'sawtooth', cepat: 1.2 }, pak_irit: { f0: 108, gel: 'sawtooth', cepat: .9 }, figuran: { f0: 175, gel: 'triangle', cepat: 1 },
-  bu_warung: { f0: 225, gel: 'square', cepat: 1.1 }, kurir: { f0: 140, gel: 'sawtooth', cepat: 1.15 }, teman: { f0: 165, gel: 'triangle', cepat: 1.05 }
-};
-const EMOSI = { netral: [1, 1, 1], senang: [1.15, 1.1, 1.05], sedih: [.85, .8, .8], marah: [.92, 1.2, 1.3], kaget: [1.25, 1.15, 1.2] }; // nada, cepat, keras
-function acak(seed) { let s = 0; for (const c of String(seed)) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 export function wav(buf) {
   const n = buf.length, ch = buf.numberOfChannels, out = new DataView(new ArrayBuffer(44 + n * ch * 2)), tulis = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
@@ -21,48 +13,17 @@ export function wav(buf) {
 const render = async (dur, isi) => { const ac = new OfflineAudioContext(1, Math.max(1, Math.ceil(SR * dur)), SR); isi(ac); return wav(await ac.startRendering()); };
 function derau(ac, dur) { const b = ac.createBuffer(1, Math.ceil(SR * dur), SR), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(); s.buffer = b; return s; }
 
-/* Gumaman: suku kata buatan dengan nada naik-turun khas tokoh, ditambah "pop" saat balon muncul. */
-export async function gumam(id, teks, emosi, durasi) {
-  const p = GUMAM[id] || GUMAM.figuran, [kn, kc, kk] = EMOSI[emosi] || EMOSI.netral, rnd = acak(id + teks);
-  const kata = String(teks).replace(/[()]/g, '').split(/\s+/).filter(Boolean).length || 2;
-  return render(durasi, ac => {
-    const out = ac.createGain(); out.gain.value = .5 * kk; out.connect(ac.destination);
-    // pop
-    const po = ac.createOscillator(), pg = ac.createGain(); po.frequency.setValueAtTime(700, 0); po.frequency.exponentialRampToValueAtTime(1400, .06); pg.gain.setValueAtTime(.25, 0); pg.gain.exponentialRampToValueAtTime(.001, .08); po.connect(pg).connect(ac.destination); po.start(0); po.stop(.09);
-    if (p.jenis === 'kucing') {
-      const n = Math.max(1, Math.min(3, Math.round(kata / 3)));
-      for (let i = 0; i < n; i++) {
-        const t0 = .1 + i * (durasi - .2) / n, d = Math.min(.55, (durasi - .2) / n - .05), o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
-        o.type = 'sawtooth'; const f0 = p.f0 * kn * (.9 + rnd() * .2);
-        o.frequency.setValueAtTime(f0 * .8, t0); o.frequency.linearRampToValueAtTime(f0 * 1.25, t0 + d * .35); o.frequency.linearRampToValueAtTime(f0 * .7, t0 + d);
-        f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(900, t0); f.frequency.linearRampToValueAtTime(1800, t0 + d * .4); f.frequency.linearRampToValueAtTime(700, t0 + d);
-        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.7, t0 + .04); g.gain.setValueAtTime(.7, t0 + d * .7); g.gain.linearRampToValueAtTime(0, t0 + d);
-        o.connect(f).connect(g).connect(out); o.start(t0); o.stop(t0 + d + .02);
-      }
-      return;
-    }
-    let t = .08; const akhir = durasi - .1;
-    while (t < akhir) {
-      const d = Math.min(akhir - t, (.09 + rnd() * .08) / ((p.cepat || 1) * kc));
-      if (d < .04) break;
-      const o = ac.createOscillator(), f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), g = ac.createGain();
-      o.type = p.gel || 'sawtooth';
-      const nada = p.f0 * kn * (.85 + rnd() * .35) * (emosi === 'kaget' ? 1 + (t / durasi) * .3 : 1);
-      o.frequency.setValueAtTime(nada, t); o.frequency.linearRampToValueAtTime(nada * (.9 + rnd() * .25), t + d);
-      if (p.getar) { const v = ac.createOscillator(), vg = ac.createGain(); v.frequency.value = 6; vg.gain.value = nada * .04; v.connect(vg).connect(o.frequency); v.start(t); v.stop(t + d); }
-      const vokal = [[730, 1090], [270, 2290], [530, 1840], [570, 840], [300, 870]][Math.floor(rnd() * 5)];
-      f1.type = f2.type = 'bandpass'; f1.Q.value = f2.Q.value = 6; f1.frequency.value = vokal[0]; f2.frequency.value = vokal[1];
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + .015); g.gain.setValueAtTime(.9, t + d * .7); g.gain.linearRampToValueAtTime(0, t + d);
-      o.connect(f1).connect(g); o.connect(f2).connect(g); g.connect(out); o.start(t); o.stop(t + d + .01);
-      t += d + (rnd() < .18 ? .08 : .015);
-    }
-  });
-}
-
 /* Efek suara */
-export const SFX = ['boing', 'jreng', 'jangkrik', 'whoosh', 'ding', 'tada'];
+export const SFX = ['boing', 'jreng', 'jangkrik', 'whoosh', 'ding', 'tada', 'ketuk', 'deg', 'angin', 'kriet'];
 export async function sfx(nama) {
-  const dur = { boing: .6, jreng: 1.4, jangkrik: 2.2, whoosh: .45, ding: .8, tada: 1.3 }[nama] || .5;
+  const dur = { boing: .6, jreng: 1.4, jangkrik: 2.2, whoosh: .45, ding: .8, tada: 1.3, ketuk: 1.5, deg: 1.6, angin: 2.6, kriet: 1.2 }[nama] || .5;
+  if (['ketuk', 'deg', 'angin', 'kriet'].includes(nama)) return render(dur, ac => {
+    const out = ac.createGain(); out.gain.value = .8; out.connect(ac.destination);
+    if (nama === 'ketuk') for (let i = 0; i < 3; i++) { const t = i * .42, s = derau(ac, .12), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 520; g.gain.setValueAtTime(1.4, t); g.gain.exponentialRampToValueAtTime(.001, t + .11); s.connect(f).connect(g).connect(out); s.start(t); const o = ac.createOscillator(), og = ac.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(70, t + .1); og.gain.setValueAtTime(.7, t); og.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(og).connect(out); o.start(t); o.stop(t + .13); }
+    else if (nama === 'deg') for (const t of [0, .32]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(t ? 58 : 66, t); o.frequency.exponentialRampToValueAtTime(38, t + .35); g.gain.setValueAtTime(t ? .7 : 1, t); g.gain.exponentialRampToValueAtTime(.001, t + .55); o.connect(g).connect(out); o.start(t); o.stop(t + .6); }
+    else if (nama === 'angin') { const s = derau(ac, dur), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); f.type = 'bandpass'; f.Q.value = 4; f.frequency.value = 500; l.frequency.value = .35; lg.gain.value = 380; l.connect(lg).connect(f.frequency); g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(.55, .8); g.gain.linearRampToValueAtTime(0, dur); s.connect(f).connect(g).connect(out); s.start(0); l.start(0); }
+    else { const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(95, 0); o.frequency.linearRampToValueAtTime(70, dur); l.type = 'square'; l.frequency.setValueAtTime(26, 0); l.frequency.linearRampToValueAtTime(14, dur); lg.gain.value = .5; f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 5; g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(.5, .15); g.gain.setValueAtTime(.5, dur - .25); g.gain.linearRampToValueAtTime(0, dur); l.connect(lg).connect(g.gain); o.connect(f).connect(g).connect(out); o.start(0); o.stop(dur); l.start(0); l.stop(dur); }
+  });
   return render(dur, ac => {
     const out = ac.createGain(); out.gain.value = .6; out.connect(ac.destination);
     const nada = (f, t0, d, tipe, vol = .5, ke) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = tipe || 'sine'; o.frequency.setValueAtTime(f, t0); if (ke) o.frequency.exponentialRampToValueAtTime(ke, t0 + d); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + d); o.connect(g).connect(out); o.start(t0); o.stop(t0 + d); return o; };

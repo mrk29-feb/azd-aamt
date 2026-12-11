@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio Animasi · Kos Tanggal Tua</title>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio Animasi · Cerita Pak RT</title>
 <style>
 @font-face { font-family: "Patrick Hand"; src: url("fonts/PatrickHand.woff2") format("woff2"); font-display: block; }
 @font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne.woff2") format("woff2"); font-display: block; }
@@ -6,81 +6,98 @@ body{margin:0;font:14px system-ui;background:#FBF6EF;color:#2E1F28}
 nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:#2A1D24;color:#F3E6DA;position:sticky;top:0;z-index:5}
 nav b.judul{font-family:"Lilita One",sans-serif;font-size:20px;font-weight:400;margin-right:8px}
 nav button{background:#3E2D36;color:#F3E6DA;border:1px solid #5a4652}nav button.on{background:#FFE066;color:#2E1F28;border-color:#FFE066}
-nav a{color:#F3E6DA;font-size:13px;text-decoration:none;margin-left:6px}#msg{margin-left:auto;font-size:13px;color:#FFE066}
-header,.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px}
-main{display:grid;grid-template-columns:250px 1fr 270px;gap:12px;padding:0 12px 12px}@media(max-width:900px){main{grid-template-columns:1fr}}
-section{background:#fff;border:1px solid #E6D9CC;border-radius:12px;padding:12px;min-width:0}
-.panel{margin:12px;max-width:1100px}
-canvas#cv{display:block;max-width:100%;max-height:66vh;margin:auto;background:#000}
+nav a{color:#F3E6DA;font-size:13px;text-decoration:none;margin-left:6px}
+#epBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:#F3E6DA;border-bottom:1px solid #E6D9CC}
+#epBar select{min-width:320px}#msg{margin-left:auto;font-size:13px;color:#7a3d00;font-weight:600}
+.panel{margin:12px auto;max-width:1100px;background:#fff;border:1px solid #E6D9CC;border-radius:12px;padding:14px 16px}
+.panel h2{margin:0 0 6px}
 button,input,select,textarea{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid #CDBFB2;background:#fff}button{cursor:pointer}
 button.utama{background:#489496;border-color:#489496;color:#fff;font-weight:600}
+button.kecil{padding:2px 8px;font-size:12.5px}
 textarea{width:100%;box-sizing:border-box}
-label{display:flex;justify-content:space-between;gap:6px;margin:5px 0;align-items:center}label input,label select{width:140px}
-label.blok{display:block}label.blok input,label.blok textarea{width:100%;box-sizing:border-box;margin-top:2px}
-.l{display:block;width:100%;text-align:left;margin:3px 0}.on{background:#6957d9;color:#fff}#time{flex:1}
-.row{display:flex;gap:6px;font-size:12px;margin:2px 0}.row>span{width:90px;overflow:hidden;white-space:nowrap}.lane{flex:1;position:relative;height:18px;background:#eeeaff;touch-action:none}.lane i{position:absolute;top:3px;height:12px;min-width:10px;background:#6957d9;border-radius:3px;cursor:grab}#head{height:3px;background:#d92d20;width:0;margin-left:96px}
-.kartu{border:1px solid #E6D9CC;border-radius:10px;padding:10px;margin:8px 0;background:#fff}.kartu h4{margin:0 0 6px}
-#cards{display:flex;flex-wrap:wrap;gap:10px}.kartu.aset{width:235px;margin:0}.poseBaris{display:flex;gap:4px;align-items:center;font-size:12px;margin:3px 0}.poseBaris span{flex:1}
-.poseBaris button,.poseBaris .unggah{padding:2px 6px;font-size:12px}
-.unggah{position:relative;overflow:hidden;display:inline-block;border:1px solid #CDBFB2;border-radius:8px;padding:4px 8px;cursor:pointer;background:#fff;margin:0}.unggah input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+label.blok{display:block;margin:6px 0}label.blok input,label.blok textarea,label.blok select{width:100%;box-sizing:border-box;margin-top:2px}
+.kartu{border:1px solid #E6D9CC;border-radius:10px;padding:10px 12px;margin:8px 0;background:#fff}.kartu h4{margin:0 0 6px}
 .ket{color:#7A6A72;font-size:12.5px}
-#durasi{font-weight:600;padding:3px 10px;border-radius:99px}#durasi.hijau{background:#E3F2DA}#durasi.kuning{background:#FFF3CD}#durasi.merah{background:#FDE3E1;color:#9C1C1C}
-#variasi{margin:6px 0;font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+.adegan{background:#2E1F28;color:#FFE066;padding:6px 10px;border-radius:8px;margin:14px 0 4px;font-weight:600}
+.blokAI{border:1px solid #E6D9CC;border-left:5px solid #489496;border-radius:8px;padding:8px 10px;margin:6px 0;background:#FFFDF8}
+.blokAI.s2{border-left-color:#E07A2E}.blokAI.selesai{opacity:.55}
+.blokAI .baris{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.blokAI .baris b{min-width:78px;font-size:12.5px;color:#7A6A72}
+.blokAI .isi{flex:1;white-space:pre-wrap;background:#F7F1E8;border-radius:6px;padding:4px 8px}
+.langkah{font-size:12.5px;color:#2b6b6d;margin:2px 0}
+.langkah::before{content:"→ "}
+ol.persiapan li{margin:4px 0}
+.chip{display:inline-flex;gap:4px;align-items:center;background:#EFE6F7;border-radius:99px;padding:2px 8px;margin:2px;font-size:12.5px}
+.chip button{padding:0 5px;border:0;background:transparent}
+.gbr{position:relative;display:inline-block;cursor:crosshair}.gbr img{display:block;max-height:300px;max-width:100%;border-radius:8px}
+.gbr .titik{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:3px solid #fff;border-radius:50%;background:#E0405A;box-shadow:0 0 0 2px #2E1F28;pointer-events:none}
+canvas#cv{display:block;max-width:100%;max-height:70vh;margin:auto;background:#000;border-radius:8px}
+.durasi{font-weight:600;padding:3px 10px;border-radius:99px}.hijau{background:#E3F2DA}.kuning{background:#FFF3CD}.merah{background:#FDE3E1;color:#9C1C1C}
+.err{color:#9C1C1C}.ok{color:#2c6e2f}
+table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8px;border-bottom:1px solid #eee}
+.progres{height:8px;background:#eee;border-radius:99px;overflow:hidden;width:260px}.progres i{display:block;height:100%;background:#489496;width:0}
 </style></head><body>
-<nav><b class="judul">🎬 Studio Animasi</b>
-  <button data-tab="ide">💡 Ide</button><button data-tab="studio">🎞️ Episode</button><button data-tab="edit">✂️ Editor</button><button data-tab="paket">⬆️ Paket unggah</button><button data-tab="kitab">📖 Kitab seri</button><button data-tab="aset">🧍 Pustaka aset</button>
-  <a href="index.html">Studio Komik →</a><b id="msg"></b></nav>
-<dialog id="mark"><p id="markinfo"></p><canvas id="markcv" style="cursor:crosshair;max-width:80vw;max-height:70vh"></canvas><div><button id="markSkip">Lewati</button></div></dialog>
+<nav><b class="judul">🎬 Cerita Pak RT</b>
+  <button data-tab="ide">💡 Ide</button><button data-tab="naskah">📝 Naskah</button><button data-tab="studio">🎙️ AI Studio</button><button data-tab="gambar">🖼️ Gambar</button><button data-tab="rakit">🎞️ Rakit</button><button data-tab="paket">⬆️ Paket unggah</button><button data-tab="kitab">📖 Kitab seri</button><button data-tab="atur">⚙️ Pengaturan</button>
+  <a href="index.html">Studio Komik →</a></nav>
+<div id="epBar"><b>Episode</b><select id="epPilih"></select><span id="epStatus" class="ket"></span><b id="msg"></b></div>
 
-<section id="ide" class="panel"><h2 style="margin-top:0">💡 Cari ide</h2>
-  <p class="ket">Salin perintah, tempel di Gemini atau ChatGPT (Gemini bisa mencari tren terbaru), lalu tempel jawabannya di bawah. Perintah otomatis memuat kitab seri, daftar episode sebelumnya, dan pagar humor.</p>
-  <div class="bar"><label>Sumber ide <select id="ideSumber"><option value="tren">Tren yang sedang ramai</option><option value="momen">Momen tertentu</option><option value="bebas">Bebas</option></select></label>
-    <input id="ideMomen" placeholder="momen (mis. libur sekolah, tanggal tua, Lebaran)" style="flex:1;min-width:200px"></div>
-  <input id="ideCatatan" placeholder="catatan tambahan untuk AI (opsional)" style="width:100%;box-sizing:border-box">
+<section id="ide" class="panel"><h2>💡 Cari ide</h2>
+  <p class="ket">Salin perintah, tempel di Gemini atau ChatGPT, lalu tempel jawabannya di bawah. Perintah otomatis memuat Kitab seri, benang merah musim, ringkasan episode yang sudah ada, dan daftar genre.</p>
+  <div class="bar"><label>Sumber ide <select id="ideSumber"><option value="bebas">Bebas dari keseharian</option><option value="tren">Tren yang sedang ramai</option><option value="momen">Momen tertentu</option></select></label>
+    <input id="ideMomen" placeholder="momen (mis. malam Jumat, tanggal tua, libur sekolah)" style="flex:1;min-width:220px"></div>
+  <input id="ideCatatan" placeholder="catatan tambahan untuk AI (opsional), mis. 'minggu ini banyak horor'" style="width:100%;box-sizing:border-box">
   <div class="bar"><button id="btnIde" class="utama">1. Salin perintah cari ide (5 ide)</button><span id="ideInfo" class="ket"></span></div>
-  <textarea id="ideJson" rows="5" placeholder="2. Tempel jawaban AI (JSON) di sini"></textarea>
-  <div class="bar"><button id="btnTempelIde">Masukkan ke bank ide</button></div>
-  <div id="variasi"></div><div id="bankIde"></div></section>
+  <textarea id="ideJson" rows="5" placeholder="2. Tempel jawaban AI di sini"></textarea>
+  <div class="bar"><button id="btnTempelIde">Masukkan ke bank ide</button><span id="softInfo" class="ket"></span></div>
+  <div id="bankIde"></div></section>
 
-<section id="studio" class="panel"><h2 style="margin-top:0">🎞️ Episode</h2>
-  <div class="bar"><label>Episode <select id="epPilih" style="width:360px"></select></label></div>
-  <div id="epDetail" class="kartu"></div>
-  <div class="bar"><button id="btnSkenario" class="utama">1. Salin perintah skenario</button><span id="msgSk" class="ket"></span></div>
-  <textarea id="json" rows="7" placeholder="2. Tempel jawaban AI (JSON skenario) di sini"></textarea>
-  <div class="bar"><button id="make" class="utama">3. Periksa & rakit video</button></div>
-  <pre id="info" style="white-space:pre-wrap"></pre>
-  <p class="ket">Perakitan membuat gumaman tiap tokoh, suara narator (TTS di peramban; unduhan pertama sekitar puluhan MB), efek suara, suasana latar, kartu judul, dan penutup Pak RT. Tokoh yang belum punya pose memakai boneka pengganti.</p></section>
+<section id="naskah" class="panel"><h2>📝 Naskah episode</h2>
+  <div id="naskahIde" class="kartu"></div>
+  <div class="bar"><button id="btnNaskah" class="utama">1. Salin perintah naskah</button><span id="naskahInfo" class="ket"></span></div>
+  <textarea id="naskahJson" rows="8" placeholder="2. Tempel jawaban AI (naskah) di sini"></textarea>
+  <div class="bar"><button id="btnTerimaNaskah" class="utama">3. Periksa & simpan naskah</button></div>
+  <div id="naskahHasil"></div></section>
 
-<section id="kitab" class="panel"><h2 style="margin-top:0">📖 Kitab seri</h2><p class="ket">Selalu disertakan ke perintah ide dan skenario, supaya sifat tokoh konsisten di setiap episode.</p><div id="kitabIsi"></div></section>
+<section id="studio" class="panel"><h2>🎙️ Kartu AI Studio</h2>
+  <p class="ket">Ikuti dari atas ke bawah. Tiap blok = satu giliran bicara. Centang blok yang sudah ditempel supaya tidak terlewat.</p>
+  <div class="bar"><label><input type="checkbox" id="modePerAdegan"> Mode per adegan (Run & unduh tiap adegan terpisah)</label></div>
+  <div id="studioIsi"></div></section>
 
-<section id="aset" class="panel"><h2 style="margin-top:0">🧍 Pustaka aset</h2>
-  <p class="ket">Untuk setiap pose: salin prompt, buat gambarnya di Gemini (lampirkan gambar line up), lalu unggah. Latar putih dihapus otomatis; klik mata kiri, mata kanan, dan mulut untuk kedip & gerak mulut.</p>
-  <div class="kartu"><b>Pengaturan</b>
-    <div class="bar"><label>Format <select id="setAspek"><option value="9:16">Shorts 9:16</option><option value="16:9">YouTube 16:9</option></select></label>
-      <label>Suara narator <select id="setNarator"><option>F1</option><option>F2</option><option>F3</option><option>F4</option><option>F5</option><option>M1</option><option>M2</option><option>M3</option><option>M4</option><option>M5</option></select></label><button id="btnUjiNarator">▶ Uji narator</button>
-      <label><input type="checkbox" id="setWm2" style="width:auto"> Tanda kedua samar (berpindah tiap adegan)</label></div>
-    <div class="bar"><span>Logo watermark</span><img id="logoPrev" style="height:42px;border-radius:50%"><label class="unggah">Ganti logo<input id="logoFile" type="file" accept="image/*"></label><button id="logoReset">Pakai potret Pak RT</button></div>
-    <div class="bar"><label class="unggah">＋ Musik latar (YouTube Audio Library)<input id="music" type="file" accept="audio/*"></label><label>Volume musik <input id="setVol" type="number" min="0" max="1" step="0.02" style="width:70px"></label></div>
-    <div id="musikDaftar"></div></div>
-  <div id="cards"></div></section>
+<section id="gambar" class="panel"><h2>🖼️ Gambar adegan</h2>
+  <p class="ket">Untuk tiap adegan: salin prompt, buat gambar di Gemini dengan <b>melampirkan gambar line up</b>, lalu unggah. Klik pada gambar untuk menandai titik fokus kamera (mis. wajah yang penting).</p>
+  <div id="gambarIsi"></div></section>
 
-<section id="paket" class="panel"><h2 style="margin-top:0">⬆️ Paket unggah</h2>
-  <div class="bar"><label>Tautan lynk <input id="paketLynk" style="width:260px"></label><label>Produk relevan (opsional) <input id="paketProduk" placeholder="mis. Planner Survive Tanggal Tua" style="width:260px"></label></div>
-  <div id="paketIsi"></div></section>
+<section id="rakit" class="panel"><h2>🎞️ Rakit video</h2>
+  <div class="kartu"><b>1. Audio dari AI Studio</b>
+    <p class="ket">Satu file untuk seluruh episode, atau satu file per adegan (urut adegan 1, 2, 3…).</p>
+    <div class="bar"><input id="audioFile" type="file" accept="audio/*" multiple><span id="audioInfo" class="ket"></span></div>
+    <div id="audioDaftar"></div></div>
+  <div class="kartu"><b>2. Penyelarasan teks & suara</b>
+    <div class="bar"><button id="btnPerkiraan">Selaraskan otomatis (perkiraan)</button><button id="btnWhisper">🎯 Selaraskan akurat (Whisper)</button><div class="progres"><i id="wBar"></i></div><span id="selarasInfo" class="ket"></span></div>
+    <p class="ket">Whisper berjalan di browser ini. Pertama kali, model (±40–80 MB) diunduh otomatis dan disimpan; berikutnya langsung jalan. Pakai laptop dengan Chrome atau Edge. Audio tidak dikirim ke mana pun.</p>
+    <div id="waktuAdegan"></div></div>
+  <div class="kartu"><b>3. Pratinjau & ekspor</b>
+    <div class="bar"><button id="btnSiapkan" class="utama">Siapkan pratinjau</button><button id="play">▶ Putar</button><input id="time" type="range" min="0" step="0.01" value="0" style="flex:1"><span id="tv" class="ket"></span></div>
+    <canvas id="cv"></canvas>
+    <div class="bar"><span id="durasi" class="durasi"></span><select id="q"><option value="1">1080p</option><option value=".6667">720p</option></select><button id="btnEkspor" class="utama">Ekspor MP4</button><button id="btnSampul">Unduh sampul (PNG)</button></div></div></section>
 
-<header><b>Editor</b>
-  Durasi adegan <input id="dur" type="number" min="1" max="60" step="0.1" style="width:70px"> detik
-  <label>Transisi masuk <select id="trans"><option value="potong">Potong</option><option value="fade">Fade hitam</option><option value="larut">Larut</option></select></label>
-  <span id="durasi"></span>
-  <button id="mp4" class="utama">Ekspor video</button><button id="one">Ekspor adegan ini</button><select id="q"><option value="1">720p</option><option value="1.5" selected>1080p</option></select><button id="undo">Versi sebelumnya</button></header>
-<div class="bar" id="scenes"></div>
-<main><section><b>Layer</b><div id="layers"></div>
-  <label>Tambah gambar<input id="img" type="file" accept="image/*" multiple></label>
-  <b>Audio</b><div id="tracks"></div>
-  <label>Tambah efek suara <select id="tambahSfx"><option value="">pilih…</option><option>boing</option><option>jreng</option><option>jangkrik</option><option>whoosh</option><option>ding</option><option>tada</option></select></label>
-  <p class="ket">Efek dipasang di posisi waktu sekarang. Musik latar diatur di Pustaka aset dan otomatis mengecil saat narator bicara.</p></section>
-<section><canvas id="cv"></canvas><div class="bar"><button id="play">Putar</button><input id="time" type="range" min="0" step="0.01" value="0"><span id="tv"></span><button id="all">Putar semua</button></div><div id="head"></div><div id="tl"></div></section>
-<section id="props"></section></main>
+<section id="paket" class="panel"><h2>⬆️ Paket unggah</h2><div id="paketIsi"></div></section>
+
+<section id="kitab" class="panel"><h2>📖 Kitab seri</h2>
+  <p class="ket">Selalu disertakan ke perintah ide dan naskah. Resep suara tiap tokoh: <b>suara</b> dan <b>gaya khas</b> tidak berubah, <b>warna tema</b> diambil dari genre episode.</p>
+  <div id="kitabIsi"></div></section>
+
+<section id="atur" class="panel"><h2>⚙️ Pengaturan</h2>
+  <div class="bar"><label>Akun watermark <input id="setAkun" style="width:180px"></label><label>Tautan lynk <input id="setLynk" style="width:260px"></label></div>
+  <div class="bar"><span>Logo watermark</span><img id="logoPrev" style="height:42px;border-radius:50%"><label>Ganti logo <input id="logoFile" type="file" accept="image/*"></label><button id="logoReset">Pakai potret Pak RT</button>
+    <label><input type="checkbox" id="setWm2"> Tanda kedua samar (berpindah tiap adegan)</label></div>
+  <label class="blok">Produk untuk soft sell (satu per baris, nama dan singkat isinya)<textarea id="setProduk" rows="3"></textarea></label>
+  <div class="kartu"><b>Musik latar</b> <span class="ket">(unduh dari YouTube Audio Library, filter "Attribution not required")</span>
+    <div class="bar"><input id="music" type="file" accept="audio/*"><label>Volume musik <input id="setVol" type="number" min="0" max="1" step="0.02" style="width:70px"></label><label>Volume efek <input id="setVolSfx" type="number" min="0" max="1.5" step="0.05" style="width:70px"></label></div>
+    <div id="musikDaftar"></div></div></section>
+
 <script src="vendor/mp4-muxer.js"></script>
-<script type="module" src="src/animasi/app.js?v=1"></script>
+<script type="module" src="src/animasi/cerita.js?v=1"></script>
 </body></html>
