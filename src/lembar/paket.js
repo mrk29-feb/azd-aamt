@@ -177,6 +177,7 @@ window.KTT = window.KTT || {};
       if (!isi.length) isi = semua.map((x, i) => x.jenis === 'isi' && x.hal.mesin !== 'sertifikat' ? i : -1).filter(i => i >= 0);
       indeks = [0, ...isi.slice(0, 3)];
     }
+    if (o.indeks) indeks = o.indeks(semua);
     const pdf = new jspdf.jsPDF({ unit: 'mm', format: [K.w, K.h], orientation: 'portrait', compress: true });
     const pxPerMm = o.dpi / 25.4;
     for (let n = 0; n < indeks.length; n++) {
@@ -194,6 +195,7 @@ window.KTT = window.KTT || {};
       pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, K.w, K.h, undefined, 'FAST');
       progres && progres(1);
     }
+    if (o.tambahan) await o.tambahan(pdf, K);
     const mk = KTT.merek;
     pdf.setProperties({ title: L.datar(L.tb(paket.judul, paket.bahasa === 'dwi' ? 'id' : paket.bahasa), ''), author: mk.kreator,
       subject: `© ${new Date().getFullYear()} ${mk.kreator} · ${mk.toko} · ${mk.akun}${L.lisensiUntuk ? ' · Lisensi: ' + L.lisensiUntuk : ''}`,

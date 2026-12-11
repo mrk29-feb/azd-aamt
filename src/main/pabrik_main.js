@@ -52,6 +52,7 @@
       { id: 'surat', nama: 'Sahabat Pak RT', ikon: 'hadiah', sumber: 'Kotak Surat Pak RT' },
       { id: 'latihan', nama: 'Juara Latihan', ikon: 'piala', sumber: 'Paket Latihan Besar' }
     ];
+    if (!S.hadiah.some(h => h.id === 'kado')) S.hadiah.push({ id: 'kado', nama: 'Penerima Kado Pak RT', ikon: 'hadiah', sumber: 'Kotak Kado Pak RT' });
   }
   function simpan() {
     try { localStorage.setItem('pm_sumber', JSON.stringify(S)); }
