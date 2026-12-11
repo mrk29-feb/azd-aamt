@@ -46,7 +46,7 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
 <section id="ide" class="panel"><h2>💡 Cari ide</h2>
   <p class="ket">Salin perintah, tempel di Gemini atau ChatGPT, lalu tempel jawabannya di bawah. Perintah otomatis memuat Kitab seri, benang merah musim, ringkasan episode yang sudah ada, dan daftar genre.</p>
   <div class="bar"><label>Sumber ide <select id="ideSumber"><option value="bebas">Bebas dari keseharian</option><option value="tren">Tren yang sedang ramai</option><option value="momen">Momen tertentu</option></select></label>
-    <input id="ideMomen" placeholder="momen (mis. malam Jumat, tanggal tua, libur sekolah)" style="flex:1;min-width:220px"></div>
+    <input id="ideMomen" placeholder="momen atau kaitan (mis. malam Jumat, tanggal tua) · selalu ikut terkirim bila diisi" style="flex:1;min-width:220px"></div>
   <input id="ideCatatan" placeholder="catatan tambahan untuk AI (opsional), mis. 'minggu ini banyak horor'" style="width:100%;box-sizing:border-box">
   <div class="bar"><button id="btnIde" class="utama">1. Salin perintah cari ide (5 ide)</button><span id="ideInfo" class="ket"></span></div>
   <textarea id="ideJson" rows="5" placeholder="2. Tempel jawaban AI di sini"></textarea>
@@ -99,5 +99,5 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
     <div id="musikDaftar"></div></div></section>
 
 <script src="vendor/mp4-muxer.js"></script>
-<script type="module" src="src/animasi/cerita.js?v=2"></script>
+<script type="module" src="src/animasi/cerita.js?v=3"></script>
 </body></html>
