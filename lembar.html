@@ -74,6 +74,8 @@
   .zona.aktif { border-color:var(--aksen); background:#EEF6F6; }
   .bilah { height:8px; border-radius:4px; background:#eee5d8; overflow:hidden; }
   .bilah div { height:100%; width:0; background:var(--aksen); }
+  @keyframes kttIsiOtomatis { from { opacity:1; } to { opacity:1; } }
+  input:-webkit-autofill { animation-name:kttIsiOtomatis; animation-duration:1ms; }
   .petunjuk { font-size:13px; color:var(--abu); background:#FFF6E7; border-radius:10px; padding:8px 10px; }
 </style>
 </head>
@@ -84,6 +86,7 @@
   <a href="main.html">Pabrik Main →</a>
   <a href="cerita.html">Pabrik Cerita →</a>
   <a href="animasi.html">Studio Animasi →</a>
+  <a href="reseller.html">Pabrik Reseller →</a>
   <select id="pilihResep" title="Resep paket siap pakai"></select>
   <button id="btnResep">Terapkan resep</button>
   <label class="tombol" title="Buka file .lembar.json">Buka resep<input type="file" id="inResep" accept=".json,application/json" hidden></label>
@@ -120,7 +123,7 @@
         <label>Palet warna<select id="palet"></select></label>
         <label>Warna utama (untuk warna bebas)<input id="warnaBebas" type="color" value="#489496"></label>
         <div class="penuh" id="contohPalet" style="display:flex;gap:6px;grid-column:1/-1"></div>
-        <label class="penuh">Lisensi untuk pembeli (opsional, tercetak di kaki halaman dan halaman lisensi)<input id="lisensi" placeholder="Nama pembeli atau nomor pesanan"></label>
+        <label class="penuh">Lisensi untuk pembeli (opsional, tercetak di kaki halaman dan halaman lisensi)<input id="lisensi" name="lisensi_pembeli_ktt" type="text" value="" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" placeholder="Nama pembeli atau nomor pesanan"></label>
         <label class="penuh" style="flex-direction:row;align-items:center;gap:6px"><input id="cekDuaKertas" type="checkbox" style="width:auto"> Saat unduh PDF, buat A4 dan US Letter sekaligus (untuk pembeli luar negeri)</label>
         <label class="penuh" style="flex-direction:row;align-items:center;gap:6px"><input id="cekHemat" type="checkbox" style="width:auto"> Saat unduh PDF, buat juga versi hemat tinta (hitam-putih)</label>
       </div>
@@ -249,9 +252,9 @@
 <script src="src/lembar/resep_produk.js"></script>
 <script src="src/lembar/mesin_taman.js?v=1"></script>
 <script src="src/lembar/caption_promosi.js"></script>
-<script src="src/lembar/app.js?v=2"></script>
+<script src="src/lembar/app.js?v=3"></script>
 <script src="src/lembar/studio_personal.js?v=1"></script>
-<script src="src/lembar/kotak_kado.js?v=1"></script>
+<script src="src/lembar/kotak_kado.js?v=2"></script>
 <script src="src/brief.js?v=1"></script>
 <script src="src/lembar/brief_lembar.js?v=1"></script>
 <script src="src/cadangan_semua.js?v=1"></script>

@@ -63,6 +63,17 @@ Mesin saat ini (12): Labirin, Cari Kata, TTS bergambar, Sudoku bergambar, Sandi 
 
 Resep: Misi Libur Pipit, 20 Labirin, 15 Cari Kata, Siap Masuk SD, Kumpulan Teka-teki Pak RT, Tantangan Hemat 30 Hari, Discover Indonesia with Pipit.
 
+## Pabrik Reseller (`reseller.html`)
+
+Lini lembar kerja umum yang bisa dijual ulang (tanpa tokoh dan cerita Kos Tanggal Tua). Gaya Montessori lembut, tanpa AI, semua soal diacak dengan kunci jawaban.
+
+- **Paket.** Belajar di Rumah 10 in 1 (usia 3-7), Siap Sekolah 8 in 1 (usia 5-7), Asah Otak 8 in 1 (usia 7-10), dan Paket Lengkap 26 in 1. Setiap kegiatan juga bisa dibuat satuan.
+- **Pilihan.** Bahasa Indonesia, English, atau dwibahasa; kertas A4, US Letter, atau keduanya; 20 sampai 80 halaman per kegiatan; edisi reseller (netral) atau pribadi (Etsy, Gumroad).
+- **Unduhan.** Produk (PDF atau ZIP), kit reseller (file produk, sampul 1024 x 1024, 3 mockup, deskripsi, teks promosi, lisensi), bahan jualan sendiri (teks lynk dengan harga, listing Etsy/Gumroad, listing lisensi reseller), dan paket gratis 19 halaman.
+- **Aturan.** Harga hanya di teks jualan, tidak pernah di gambar. Bahan untuk reseller tidak memuat kredit. Satu-satunya tanda di lembar kerja adalah catatan kecil "Paket gratis di @littlefindsbylia" di kaki halaman, dan kode QR ke Instagram di halaman penutup.
+- **Gambar.** Ikon garis buatan kode, ditambah lembar ikon dari Pustaka ilustrasi Pabrik Lembar bila sudah diunggah di browser yang sama.
+- **Bank kata** (fonik, kalimat, TTS, pesan rahasia, kartu ngobrol, nama) bisa diubah dan tersimpan di browser.
+
 ## Pabrik Cerita (`cerita.html`)
 
 Dapur produk interaktif anak di pintu **Rumah Cerita** Taman Main. Tidak ada AI di dalam dasbor: prompt disalin ke Gemini atau Claude, hasil JSON ditempel kembali dan diperiksa.

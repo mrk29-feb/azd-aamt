@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pabrik Reseller · Kos Tanggal Tua Studio</title>
+<link rel="icon" href="data:,">
+<style>
+  @font-face { font-family: "Nunito"; src: url("fonts/Nunito-var.woff2") format("woff2"); font-weight: 200 1000; font-display: block; }
+  @font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne.woff2") format("woff2"); font-display: block; }
+  :root { --garis:#3F4F3C; --tinta:#2E3236; --kertas:#F7F5EF; --panel:#FFFFFF; --aksen:#7E9C78; --terakota:#C77D5D; --abu:#6E7570; --batas:#E2E0D6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); background:var(--kertas); }
+  header { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 16px; background:var(--garis); color:#fff; }
+  header h1 { font-family:"Lilita One"; font-weight:400; font-size:22px; margin:0 8px 0 0; letter-spacing:.3px; }
+  header h1 span { color:#E9C9A6; }
+  header a { color:#E8EFE3; font-size:13px; text-decoration:none; margin-right:6px; }
+  button, .tombol, select, input, textarea { font:inherit; font-size:14px; }
+  button, .tombol { border:1.5px solid var(--garis); background:#fff; color:var(--tinta); border-radius:10px; padding:7px 12px; cursor:pointer; }
+  button.utama { background:var(--aksen); border-color:var(--aksen); color:#fff; font-weight:700; }
+  button.kedua { background:var(--terakota); border-color:var(--terakota); color:#fff; font-weight:700; }
+  button:disabled { opacity:.5; cursor:default; }
+  main { display:grid; grid-template-columns: 400px 1fr; gap:16px; padding:16px; align-items:start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section.kartu { background:var(--panel); border:1.5px solid var(--batas); border-radius:14px; padding:12px 14px; margin-bottom:14px; }
+  h2 { font-size:15px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .ringkas { font-size:12.5px; color:var(--abu); }
+  .isian { display:grid; grid-template-columns: 1fr 1fr; gap:8px 10px; }
+  .isian label { display:flex; flex-direction:column; gap:3px; font-size:12.5px; color:var(--abu); }
+  .isian label.penuh { grid-column: 1 / -1; }
+  .isian label.centang { flex-direction:row; align-items:center; gap:6px; }
+  .isian label.centang input { width:auto; }
+  .isian input, .isian select, .isian textarea { border:1.5px solid var(--batas); border-radius:8px; padding:6px 8px; color:var(--tinta); background:#FDFDFA; width:100%; }
+  .baris { display:flex; gap:6px; align-items:center; }
+  .baris > * { flex:1; }
+  .tombol-tombol { display:flex; flex-direction:column; gap:8px; }
+  .tombol-tombol button { text-align:left; }
+  .tombol-tombol small { display:block; font-weight:400; font-size:11.5px; opacity:.85; }
+  .grid-hal { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
+  .kartu-hal { background:#fff; border:1.5px solid var(--batas); border-radius:10px; padding:6px; cursor:pointer; }
+  .kartu-hal canvas { width:100%; height:auto; display:block; border-radius:4px; border:1px solid #eee; }
+  .kartu-hal .lbl { font-size:12px; color:var(--abu); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .grid-bahan { display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap:12px; }
+  .grid-bahan canvas { width:100%; height:auto; border-radius:8px; border:1px solid var(--batas); display:block; }
+  textarea.teks { width:100%; min-height:220px; border:1.5px solid var(--batas); border-radius:8px; padding:8px; font-size:13px; background:#FDFDFA; }
+  dialog { border:none; border-radius:16px; padding:16px; width:min(980px, 96vw); max-height:94vh; }
+  dialog::backdrop { background:#1d241b99; }
+  #kanvasBesar { max-width:100%; max-height:78vh; display:block; margin:0 auto; border:1px solid var(--batas); }
+  .baris-alat { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .bilah { height:8px; border-radius:4px; background:#E7E9E1; overflow:hidden; margin-top:8px; }
+  .bilah div { height:100%; width:0; background:var(--aksen); transition:width .2s; }
+  .petunjuk { font-size:13px; color:var(--abu); background:#F1F5EE; border-radius:10px; padding:8px 10px; line-height:1.45; }
+  .tab { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .tab button { padding:4px 10px; font-size:13px; }
+  .tab button.aktif { background:var(--garis); color:#fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pabrik <span>Reseller</span></h1>
+  <a href="index.html">← Studio Komik</a>
+  <a href="lembar.html">Pabrik Lembar →</a>
+  <a href="main.html">Pabrik Main →</a>
+  <a href="cerita.html">Pabrik Cerita →</a>
+  <a href="animasi.html">Studio Animasi →</a>
+  <span style="flex:1"></span>
+  <span id="status" class="ringkas" style="color:#E8EFE3"></span>
+</header>
+<main>
+  <div>
+    <section class="kartu">
+      <h2>Resep</h2>
+      <div class="isian">
+        <label class="penuh">Jenis produk<select id="jenis">
+          <option value="satuan">Satuan (satu jenis kegiatan)</option>
+          <option value="paket">Paket (10 in 1 atau 8 in 1)</option>
+          <option value="kombo">Paket Lengkap 26 in 1</option>
+          <option value="sampler">Paket gratis (sampler 19 halaman)</option>
+        </select></label>
+        <label class="penuh" id="lblFormat">Kegiatan<select id="format"></select></label>
+        <label class="penuh" id="lblPaket">Paket<select id="paket"></select></label>
+        <label>Bahasa<select id="bhs"><option value="id">Indonesia</option><option value="en">English</option><option value="dwi">Dwibahasa</option></select></label>
+        <label>Kertas<select id="kertas"><option value="a4">A4</option><option value="letter">US Letter</option><option value="keduanya">A4 dan US Letter</option></select></label>
+        <label id="lblHal">Halaman per kegiatan<select id="hal"><option value="0">Bawaan (30 sampai 57)</option><option value="20">20</option><option value="30">30</option><option value="40">40</option><option value="50">50</option><option value="60">60</option><option value="80">80</option></select></label>
+        <label>Kualitas gambar PDF<select id="dpi"><option value="100">Ringan (100 dpi)</option><option value="150" selected>Standar (150 dpi)</option><option value="200">Tajam (200 dpi)</option></select></label>
+        <label>Nomor acak (isi soal)<span class="baris"><input id="seed" type="number" min="1"><button id="btnAcak" type="button" title="Isi soal baru" style="flex:none">🎲</button></span></label>
+        <label>Edisi file<select id="edisi"><option value="reseller">Reseller (netral, tanpa kredit)</option><option value="pribadi">Pribadi (Etsy, Gumroad)</option></select></label>
+        <label class="penuh centang"><input id="kunci" type="checkbox" checked> Sertakan kunci jawaban di akhir setiap file</label>
+      </div>
+      <p class="ringkas" id="ringkasResep" style="margin:10px 0 0"></p>
+    </section>
+
+    <section class="kartu">
+      <h2>Unduh</h2>
+      <div class="tombol-tombol">
+        <button id="btnProduk" class="utama">Unduh produk<small>PDF untuk satuan satu kertas; ZIP untuk paket atau dua ukuran kertas</small></button>
+        <button id="btnKit" class="kedua">Unduh kit reseller<small>File produk, sampul 1024, mockup, deskripsi, teks promosi, dan lisensi. Tanpa harga dan tanpa kredit.</small></button>
+        <button id="btnBahan">Bahan jualan saya<small>Sampul, mockup, teks lynk dengan harga, listing Etsy/Gumroad, dan listing lisensi reseller</small></button>
+        <button id="btnSampul">Unduh sampul 1024 × 1024 saja</button>
+        <button id="btnSampler">Unduh paket gratis (sampler)<small>Dipakai satu kali saja, mengikuti pilihan bahasa dan kertas</small></button>
+      </div>
+      <div class="bilah"><div id="bilah"></div></div>
+      <p class="ringkas" id="progres" style="margin:6px 0 0"></p>
+    </section>
+
+    <section class="kartu">
+      <h2>Harga saran <span class="ringkas">hanya di teks jualan</span></h2>
+      <div class="isian">
+        <label>Satuan (Rp)<input id="hSatuan" type="number" step="1000"></label>
+        <label>Paket (Rp)<input id="hPaket" type="number" step="1000"></label>
+        <label>26 in 1 (Rp)<input id="hKombo" type="number" step="1000"></label>
+        <label>Lisensi reseller (Rp)<input id="hLisensi" type="number" step="1000"></label>
+        <label>Satuan (USD)<input id="uSatuan" type="number" step="0.5"></label>
+        <label>Paket (USD)<input id="uPaket" type="number" step="0.5"></label>
+        <label>26 in 1 (USD)<input id="uKombo" type="number" step="0.5"></label>
+      </div>
+      <p class="ringkas" style="margin:8px 0 0">Harga tidak pernah dicetak di gambar produk, sampul, atau mockup.</p>
+    </section>
+
+    <section class="kartu">
+      <h2>Bank kata <button id="btnKata" type="button" style="padding:3px 10px;font-size:13px">Ubah</button></h2>
+      <p class="ringkas" style="margin:0">Kata fonik, kalimat, teka-teki silang, pesan rahasia, kartu ngobrol, kartu gaya, dan nama anak bisa diubah. Tersimpan di browser ini.</p>
+    </section>
+
+    <section class="kartu">
+      <h2>Ilustrasi</h2>
+      <p class="petunjuk" id="infoPustaka" style="margin:0">Memuat pustaka…</p>
+    </section>
+  </div>
+
+  <div>
+    <section class="kartu">
+      <h2>Pratinjau <span class="baris-alat" style="margin:0"><label class="ringkas" style="display:flex;gap:5px;align-items:center"><input id="lihatKunci" type="checkbox"> tampilkan jawaban</label></span></h2>
+      <div class="tab" id="tabFile"></div>
+      <div class="grid-hal" id="gridHal"></div>
+      <div style="text-align:center;margin-top:10px"><button id="btnSemua" hidden>Tampilkan semua halaman</button></div>
+    </section>
+    <section class="kartu">
+      <h2>Sampul dan mockup <span class="ringkas">1024 × 1024 px, tanpa harga</span></h2>
+      <div class="grid-bahan" id="gridBahan"></div>
+    </section>
+    <section class="kartu">
+      <h2>Teks jualan <span class="baris-alat" style="margin:0"><select id="pilihTeks"><option value="reseller">Deskripsi untuk reseller</option><option value="promosi">Teks promosi</option><option value="lynk">Lynk saya (dengan harga)</option><option value="etsy">Etsy dan Gumroad (English)</option><option value="lisensiJual">Listing lisensi reseller</option><option value="lisensi">Isi lisensi reseller</option></select><button id="btnSalin" type="button">Salin</button></span></h2>
+      <textarea class="teks" id="teks" readonly></textarea>
+    </section>
+  </div>
+</main>
+
+<dialog id="dlgBesar">
+  <div class="baris-alat"><button id="btnPrev">←</button><button id="btnNext">→</button><span id="lblBesar" class="ringkas" style="flex:1"></span><button id="btnTutupBesar">Tutup</button></div>
+  <canvas id="kanvasBesar"></canvas>
+</dialog>
+
+<dialog id="dlgKata">
+  <h2>Bank kata</h2>
+  <div class="baris-alat"><select id="pilihKata" style="flex:1"></select><button id="btnKataBawaan">Kembalikan bawaan</button></div>
+  <p class="ringkas" id="ketKata" style="margin:0 0 6px"></p>
+  <textarea id="isiKata" class="teks" style="min-height:320px"></textarea>
+  <div class="baris-alat" style="margin-top:10px;justify-content:flex-end"><button id="btnTutupKata">Tutup</button><button id="btnSimpanKata" class="utama">Simpan</button></div>
+</dialog>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="data/merek.js"></script>
+<script src="data/pustaka_lembar.js?v=2"></script>
+<script src="src/ekspor.js"></script>
+<script src="src/lembar/dasar.js"></script>
+<script src="src/lembar/pustaka.js"></script>
+<script src="src/reseller/dasar.js?v=1"></script>
+<script src="src/reseller/kata.js?v=1"></script>
+<script src="src/reseller/teka.js?v=1"></script>
+<script src="src/reseller/rangka.js?v=1"></script>
+<script src="src/reseller/format_a.js?v=1"></script>
+<script src="src/reseller/format_b.js?v=1"></script>
+<script src="src/reseller/format_c.js?v=1"></script>
+<script src="src/reseller/produk.js?v=1"></script>
+<script src="src/reseller/app.js?v=1"></script>
+<script src="src/cadangan_semua.js?v=1"></script>
+</body>
+</html>

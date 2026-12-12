@@ -358,6 +358,20 @@
   };
   $('btnBawaanMerek').onclick = () => { KTT.simpanMerek(Object.assign({}, KTT.merekBawaan)); isiMerek(); render(); $('infoMerek').textContent = 'Kembali ke bawaan.'; };
 
+  /* ---------- kolom lisensi: selalu mulai kosong ----------
+     Peramban (pengelola kata sandi Chrome/Edge) bisa mengisi nama pengguna tersimpan, mis. "mrk", ke kolom teks ini
+     karena halaman yang sama punya kolom kata sandi (Kotak Kado). Isian yang tidak diketik sendiri dihapus. */
+  (function jagaLisensi() {
+    const inp = $('lisensi'); if (!inp) return;
+    let diketik = false;
+    ['keydown', 'paste', 'drop', 'cut'].forEach(ev => inp.addEventListener(ev, () => { diketik = true; }));
+    const bersihkan = () => { if (!diketik && inp.value) inp.value = ''; };
+    bersihkan();
+    [150, 600, 1500, 3000, 6000].forEach(ms => setTimeout(bersihkan, ms));
+    inp.addEventListener('animationstart', e => { if (e.animationName === 'kttIsiOtomatis') setTimeout(bersihkan, 0); });
+    window.addEventListener('pageshow', () => { diketik = false; setTimeout(bersihkan, 100); });
+  })();
+
   /* ---------- mulai ---------- */
   (async () => {
     if (document.fonts && document.fonts.load) { await Promise.all(['20px "Lilita One"', '20px "Patrick Hand"', '700 20px "Playfair Display"', 'italic 20px "Playfair Display"', '20px "Playfair Display"', '20px "Lora"', 'italic 20px "Lora"', '20px "Amiri"'].map(f => document.fonts.load(f, f.includes('Amiri') ? 'بسم' : 'Aa'))).catch(() => {}); }

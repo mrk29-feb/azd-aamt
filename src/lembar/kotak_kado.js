@@ -73,7 +73,7 @@
     <div class="isian">
       <label class="penuh"><span><input type="checkbox" id="kStiker" checked> Stiker "Penerima Kado Pak RT" di Buku Stiker Taman Main</span></label>
       <label>Hadiah gerbang Taman Main<select id="kTema"><option value="">— tanpa hadiah permainan —</option></select></label>
-      <label id="kSandiL" hidden>Kata sandi utama (tidak disimpan)<input id="kSandi" type="password" autocomplete="off" placeholder="kata sandi utama Pabrik Main"></label>
+      <label id="kSandiL" hidden>Kata sandi utama (tidak disimpan)<input type="text" name="username" autocomplete="username" value="pabrik-main" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><input id="kSandi" type="password" autocomplete="new-password" placeholder="kata sandi utama Pabrik Main"></label>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="kBuat" class="utama">Buat kado (draf)</button><span id="kPesanInfo" class="ringkas" style="align-self:center"></span></div>
     <div id="kUndangan" style="margin-top:10px"></div>
