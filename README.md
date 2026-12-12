@@ -62,3 +62,24 @@ Pembuat worksheet dan planner bermerek tanpa AI. Satu klik menghasilkan PDF siap
 Mesin saat ini (12): Labirin, Cari Kata, TTS bergambar, Sudoku bergambar, Sandi Rahasia, Berhitung, Menebalkan, Mengenal uang, Membaca jam, Pelacak (tabel bintang, jadwal, kebiasaan, Tantangan Hemat, anggaran), Bingo, Sertifikat.
 
 Resep: Misi Libur Pipit, 20 Labirin, 15 Cari Kata, Siap Masuk SD, Kumpulan Teka-teki Pak RT, Tantangan Hemat 30 Hari, Discover Indonesia with Pipit.
+
+## Pabrik Cerita (`cerita.html`)
+
+Dapur produk interaktif anak di pintu **Rumah Cerita** Taman Main. Tidak ada AI di dalam dasbor: prompt disalin ke Gemini atau Claude, hasil JSON ditempel kembali dan diperiksa.
+
+Produk dan awalan kode (semua memakai angka sehingga tidak bentrok dengan kode Kotak Kado `NAMA-XXXX` maupun kode gerbang):
+
+| Produk | Awalan | Isi |
+|---|---|---|
+| Cerita Petualangan Jilid 1 | `JLD1` | 3 petualangan × 3 bab, 20 akhir cerita, 12 benda, 6 lencana. Jilid berikutnya `JLD2`, `JLD3`, dan seterusnya |
+| Kuis Kepribadian | `KUIS1` | kuis tokoh untuk anak (gratis dicoba) + Kuis Lima Sifat IPIP 50 butir untuk orang tua |
+| Warnai lalu Hidup | `HIDUP1` | 4 lembar bertanda sudut, difoto lalu bergerak (lembar ikan gratis) |
+| Buku Suaraku | `SUARA1` | 3 buku, anak merekam suaranya per halaman (buku pertama gratis) |
+| Paket Rumah Cerita | `CERITA1` | semua di atas |
+
+1. **Jilid cerita.** Jilid 1 bawaan ada di `data/cerita_jilid1.js`. Jilid baru: *Salin prompt jilid*, tempel hasil AI, *Periksa* (tidak ada jalan buntu, semua simpul terjangkau, benda didapat sebelum dipakai, tanpa tanda pisah panjang), lalu simpan.
+2. **Gambar latar.** Salin prompt tiap latar ke Gemini, unggah hasilnya (otomatis 1600×900 WebP). Tanpa gambar, latar tampil dengan langit warna dan hiasan.
+3. **Kode & Rilis.** Masukkan kata sandi utama yang sama dengan Pabrik Main, atur harga dan tautan lynk, lalu *Bangun & dorong*. Hanya folder `cerita/` dan `jilid-N/` di repo Taman Main yang diperbarui. Kunci Induk tetap hanya membuka tiga gerbang.
+4. **Kartu akses, Promosi, Cadangan.** PDF A5 berisi kode dan QR, teks promosi lima kanal plus sampul 1080, dan cadangan JSON.
+
+Isi kuis, lembar warnai, dan buku suara ada di `data/cerita_lain.js`. Mesin pelurus foto lembar warnai (`src/cerita/lembar_hidup.js`) disalin sama persis ke `taman-main/js/cerita_lembar.js`.
