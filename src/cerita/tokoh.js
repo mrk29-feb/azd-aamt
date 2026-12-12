@@ -57,16 +57,20 @@
     });
     return out;
   }
-  async function keWebp(dataUrl, sisi) {
-    const img = await new Promise((ok, gagal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = gagal; i.src = dataUrl; });
-    // potong ruang kosong transparan supaya tokoh tampil besar
-    const c0 = document.createElement('canvas'); c0.width = img.width; c0.height = img.height; const x0 = c0.getContext('2d'); x0.drawImage(img, 0, 0);
+  // potong ruang kosong transparan supaya tokoh tampil besar; hasil kanvas dengan sisi terpanjang maksimal `sisi`
+  async function potong(sumber, sisi) {
+    const img = typeof sumber === 'string' ? await new Promise((ok, gagal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = gagal; i.src = sumber; }) : sumber;
+    const c0 = document.createElement('canvas'); c0.width = img.naturalWidth || img.width; c0.height = img.naturalHeight || img.height; const x0 = c0.getContext('2d', { willReadFrequently: true }); x0.drawImage(img, 0, 0);
     const d = x0.getImageData(0, 0, c0.width, c0.height).data; let a = c0.width, b = c0.height, e = 0, f = 0;
     for (let y = 0; y < c0.height; y += 2) for (let x = 0; x < c0.width; x += 2) if (d[(y * c0.width + x) * 4 + 3] > 20) { if (x < a) a = x; if (y < b) b = y; if (x > e) e = x; if (y > f) f = y; }
     if (e <= a || f <= b) { a = 0; b = 0; e = c0.width; f = c0.height; }
-    const pad = 6, w = e - a + pad * 2, h = f - b + pad * 2, sk = Math.min(1, sisi / Math.max(w, h));
+    const pad = 6, w = e - a + pad * 2, h = f - b + pad * 2, sk = Math.min(1, (sisi || 99999) / Math.max(w, h));
     const c = document.createElement('canvas'); c.width = Math.round(w * sk); c.height = Math.round(h * sk);
     c.getContext('2d').drawImage(c0, a - pad, b - pad, w, h, 0, 0, c.width, c.height);
+    return c;
+  }
+  async function keWebp(dataUrl, sisi) {
+    const c = await potong(dataUrl, sisi);
     const blob = await new Promise(ok => c.toBlob(ok, 'image/webp', 0.86));
     return new Uint8Array(await blob.arrayBuffer());
   }
@@ -79,5 +83,5 @@
     file['cerita/tokoh.json'] = JSON.stringify({ v: Date.now(), tokoh: p }, null, 1);
     return { file, peta: p, jumlah: dipakai.size };
   }
-  root.TokohCerita = { TOKOH, SUASANA, bacaPustaka, pose, otomatis, peta, siapkanFile };
+  root.TokohCerita = { TOKOH, SUASANA, bacaPustaka, pose, otomatis, peta, siapkanFile, potong };
 })(window);

@@ -87,5 +87,10 @@ Isi kuis, lembar warnai, dan buku suara ada di `data/cerita_lain.js`. Mesin pelu
 ### Avatar tokoh
 Tab **🧑 Tokoh** membaca Pustaka ilustrasi Pabrik Lembar di browser yang sama, memilih pose per suasana (biasa, senang, berpikir, kaget, bingung) untuk tiap tokoh dan si kecil (anak perempuan dan laki-laki), lalu mendorong `cerita/tokoh/` ke Taman Main. Tombol **Dorong avatar saja** tidak butuh kata sandi utama; Bangun & dorong juga ikut mengirimnya. Pose baru untuk Pak Irit, Bu Tagih, dan si kecil sudah ada di daftar pustaka (ID `pakirit_*`, `butagih_*`, `anak_perempuan_*`, `anak_laki_*`).
 
+### Warnai lalu Hidup dan sampul
+- Ada 14 lembar bawaan (data/cerita_lain.js), termasuk suasana baru `angkasa`. Ketuk lembar di tab Lainnya untuk melihat geraknya dengan warna contoh.
+- Lembar tambahan: tab Lainnya > Tambah lembar. Salin prompt untuk AI atau unggah SVG sendiri, atur gerak tiap bagian dan titik putarnya, lalu Simpan. Lembar tersimpan di `S.lembarTambahan` (ikut cadangan) dan masuk ke HIDUP1 pada Bangun & dorong berikutnya (src/cerita/lembar_tambah.js).
+- Sampul 1080 di tab Promosi memakai gambar tokoh utuh dari Pustaka ilustrasi Pabrik Lembar (pose Senang bila ada), dengan cadangan avatar yang sudah didorong ke Taman Main. Halaman /jilid-N/ membaca cerita/tokoh.json untuk menampilkan tokohnya.
+
 ### Kuis
 KUIS1 berisi 4 kuis anak (tokoh Kos Tanggal Tua gratis dicoba, hewan Indonesia, cita-cita, kekuatan super) dan 3 kuis orang tua (Lima Sifat IPIP, gaya mengatur uang, gaya menemani bermain). Isinya di `data/cerita_lain.js` (`kuisAnak`, `kuisLain`, `kuisDewasa`).

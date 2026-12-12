@@ -64,7 +64,7 @@
   function isiPenuh(x, S, D) {
     if (x.jenis === 'jilid') return semuaJilid(S, D).find(j => j.id === x.id);
     if (x.jenis === 'kuis') return { anak: D.kuisAnak, lain: D.kuisLain || [], dewasa: D.kuisDewasa };
-    if (x.jenis === 'warnai') return { lembar: D.warnai.lembar };
+    if (x.jenis === 'warnai') return { lembar: D.warnai.lembar.concat((S && S.lembarTambahan) || []) };
     if (x.jenis === 'suara') return { buku: D.suara.buku };
   }
   function isiCicip(x, S, D) {
@@ -74,7 +74,7 @@
       P.cicip = true; return P;
     }
     if (x.jenis === 'kuis') return { anak: P.anak, daftar: (P.lain || []).map(k => ({ id: k.id, judul: k.judul, ikon: k.ikon, untuk: k.untuk, warna: k.warna, jumlah: k.soal.length })), cicip: true };
-    if (x.jenis === 'warnai') return { lembar: P.lembar.filter(l => l.cicip), cicip: true };
+    if (x.jenis === 'warnai') return { lembar: P.lembar.filter(l => l.cicip), kunci: P.lembar.filter(l => !l.cicip).map(l => l.nama), cicip: true };
     if (x.jenis === 'suara') return { buku: P.buku.filter(b => b.cicip), cicip: true };
   }
 

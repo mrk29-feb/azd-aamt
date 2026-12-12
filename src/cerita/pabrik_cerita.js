@@ -4,7 +4,7 @@
   'use strict';
   const ASET = 'https://raw.githubusercontent.com/littlefindsbylia/taman-main/main/';
   const REPO = 'littlefindsbylia/taman-main', KUNCI_TOKEN = 'rahasia_token_taman_main';
-  const D = window.CERITA_BAWAAN, R = window.RilisCerita, V = window.ValidasiCerita, P = window.PromoCerita, L = window.LembarHidup, T = window.TokohCerita;
+  const D = window.CERITA_BAWAAN, R = window.RilisCerita, V = window.ValidasiCerita, P = window.PromoCerita, L = window.LembarHidup, T = window.TokohCerita, LT = window.LembarTambah;
   const $ = (s, r) => (r || document).querySelector(s);
   function el(tag, atr, isi) {
     const e = document.createElement(tag);
@@ -33,6 +33,7 @@
   function simpan() { try { localStorage.setItem('pc_sumber', JSON.stringify(S)); } catch (e) { alert('Penyimpanan peramban penuh. Ekspor cadangan dulu.'); } }
   const jilidSemua = () => R.semuaJilid(S, D);
   const produkSemua = () => R.daftarProduk(S, D);
+  const semuaLembar = () => D.warnai.lembar.concat(S.lembarTambahan || []);
 
   // ---------- gambar latar (IndexedDB) ----------
   let dbJanji = null;
@@ -271,25 +272,117 @@
       el('h3', { teks: kd.judul + ' (' + kd.butir.length + ' butir)' }), el('p', { class: 'ket', teks: kd.catatan }),
       ...(D.kuisLain || []).map(k => el('details', {}, [el('summary', { teks: (k.untuk === 'dewasa' ? 'Orang tua: ' : 'Anak: ') + k.judul + ' (' + k.soal.length + ' soal, ' + Object.keys(k.hasil).length + ' hasil: ' + Object.values(k.hasil).map(h => h.nama).join(', ') + ')' }),
         el('ol', {}, k.soal.map(s => el('li', { teks: s.t + ' ' + s.o.map(o => '[' + o.t + ']').join(' ') })))]))]));
-    const kw = el('div', { class: 'kartu' }, [el('h2', { teks: '🖍️ Warnai lalu Hidup (HIDUP1)' }),
-      el('p', { class: 'ket', teks: 'Lembar punya kotak hitam di keempat sudut supaya foto bisa diluruskan otomatis. Lembar ikan gratis dicoba, sisanya dibuka kode HIDUP1. Aplikasi juga bisa mencetak lembarnya sendiri, jadi PDF di bawah opsional (misalnya untuk bonus produk cetak).' }),
+    const kw = el('div', { class: 'kartu' }, [el('h2', { teks: '🖍️ Warnai lalu Hidup (HIDUP1) · ' + semuaLembar().length + ' lembar' }),
+      el('p', { class: 'ket', teks: 'Lembar punya kotak hitam di keempat sudut supaya foto bisa diluruskan otomatis. Lembar ikan gratis dicoba, sisanya dibuka kode HIDUP1. Ketuk lembar untuk melihat pratinjau geraknya dengan warna contoh. Aplikasi juga bisa mencetak lembarnya sendiri, jadi PDF di bawah opsional (misalnya untuk bonus produk cetak).' }),
       el('div', { class: 'baris' }, [el('button', { class: 'b', teks: 'Unduh PDF semua lembar (A4)', onclick: pdfLembar })])]);
+    const gerakan = el('div');
     const rak = el('div', { class: 'baris', style: 'align-items:flex-start;margin-top:10px' });
-    D.warnai.lembar.forEach(lb => {
-      const c = el('canvas', { width: 250, height: 354, style: 'border:1px solid #E3D9C8;border-radius:8px' });
-      document.fonts.ready.then(() => L.gambarLembar(c.getContext('2d'), lb, { skala: 0.25, tebal: 9 }));
-      rak.appendChild(el('div', {}, [c, el('div', { class: 'ket', teks: lb.nama + (lb.cicip ? ' (gratis)' : '') })]));
+    semuaLembar().forEach(lb => {
+      const c = el('canvas', { width: 180, height: 255, style: 'border:1px solid #E3D9C8;border-radius:8px;cursor:pointer', title: 'Lihat geraknya' });
+      document.fonts.ready.then(() => L.gambarLembar(c.getContext('2d'), lb, { skala: 0.18, tebal: 10 }));
+      c.addEventListener('click', () => pratinjauLembar(gerakan, lb));
+      rak.appendChild(el('div', { style: 'width:180px' }, [c, el('div', { class: 'ket', teks: lb.nama + (lb.cicip ? ' (gratis)' : '') + (lb.tambahan ? ' · tambahan' : '') })]));
     });
-    kw.appendChild(rak); w.appendChild(kw);
+    kw.appendChild(gerakan); kw.appendChild(rak); w.appendChild(kw);
+    w.appendChild(kartuTambahLembar());
     w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🎙️ Buku Suaraku (SUARA1)' }),
       el('p', { class: 'ket', teks: 'Anak merekam suaranya per halaman. Rekaman tersimpan di HP saja dan bisa dijadikan video untuk dikirim ke keluarga. Buku pertama gratis.' }),
       ...D.suara.buku.map(b => el('details', {}, [el('summary', { teks: b.judul + (b.cicip ? ' (gratis)' : '') + ' · ' + b.hal.length + ' halaman' }), el('ol', {}, b.hal.map(h => el('li', { teks: h.teks })))]))]));
     w.appendChild(el('div', { class: 'kartu' }, [el('p', { class: 'ket', teks: 'Isi kuis, lembar warnai, dan buku suara ada di data/cerita_lain.js. Ubah di sana bila ingin menambah soal, lembar, atau buku, lalu Bangun & dorong lagi.' })]));
   }
+  // pratinjau gerak satu lembar dengan warna contoh
+  let hentiGerak = null;
+  function pratinjauLembar(wadah, lb) {
+    if (hentiGerak) hentiGerak();
+    wadah.innerHTML = '';
+    const kv = el('canvas', { width: 480, height: 600, style: 'border-radius:14px;background:#fff;max-width:100%' });
+    wadah.appendChild(el('div', { class: 'baris', style: 'align-items:flex-start;margin:8px 0' }, [kv,
+      el('div', {}, [el('b', { teks: lb.nama }), el('p', { class: 'ket', teks: 'Warna di sini hanya contoh. Di Taman Main, warnanya diambil dari foto hasil mewarnai si kecil.' }),
+        el('button', { class: 'b2', teks: 'Tutup pratinjau', onclick: () => { if (hentiGerak) hentiGerak(); wadah.innerHTML = ''; } })])]));
+    try { hentiGerak = LT.pratinjauGerak(kv, lb); } catch (e) { wadah.appendChild(el('p', { class: 'ket', teks: 'Pratinjau gagal: ' + e.message })); }
+  }
+
+  // ---------- tambah lembar sendiri (SVG) ----------
+  let draf = null, porosAktif = null;
+  function kartuTambahLembar() {
+    const k = el('div', { class: 'kartu' });
+    const gambarUlang = () => { const baru = kartuTambahLembar(); k.replaceWith(baru); };
+    k.appendChild(el('h2', { teks: '➕ Tambah lembar Warnai lalu Hidup' }));
+    k.appendChild(el('p', { class: 'ket', teks: 'Lembar tambahan ikut masuk ke HIDUP1 setelah Bangun & dorong, jadi pembeli lama juga mendapatkannya. Caranya: salin prompt, minta Claude atau ChatGPT membuat SVG lembar mewarnai, lalu tempel kodenya atau unggah file .svg dari aplikasi gambar mana pun. Setiap bentuk tertutup menjadi bagian yang bisa diwarnai dan digerakkan.' }));
+    const tema = el('input', { type: 'text', placeholder: 'Tema, misalnya: burung cendrawasih di hutan Papua', style: 'min-width:280px;flex:1' });
+    const teks = el('textarea', { rows: 4, placeholder: 'Tempel kode SVG di sini (dimulai dengan <svg ...)', style: 'width:100%;font-family:monospace;font-size:12px' });
+    const file = el('input', { type: 'file', accept: '.svg,image/svg+xml' });
+    const muatSvg = t => { try { const bagian = LT.dariSvg(t); draf = { id: 'x' + Date.now().toString(36), nama: (tema.value || '').trim().replace(/^./, c => c.toUpperCase()).slice(0, 40) || 'Lembar baru', ikon: 'palet', gerakTokoh: 'goyang', suasana: 'taman', tambahan: true, bagian }; gambarUlang(); } catch (e) { alert(e.message); } };
+    file.addEventListener('change', async () => { if (file.files[0]) muatSvg(await file.files[0].text()); });
+    k.appendChild(el('div', { class: 'baris' }, [tema, el('button', { class: 'b2', teks: '📋 Salin prompt untuk AI', onclick: e => salinTeks(LT.prompt(tema.value.trim()), e.target) })]));
+    k.appendChild(teks);
+    k.appendChild(el('div', { class: 'baris' }, [el('button', { class: 'b', teks: 'Pakai kode SVG', onclick: () => teks.value.trim() ? muatSvg(teks.value) : alert('Tempel kode SVG dulu.') }), el('label', {}, ['atau unggah file .svg ', file])]));
+    if (draf) k.appendChild(editorLembar(gambarUlang));
+    const tambahan = S.lembarTambahan || [];
+    if (tambahan.length) {
+      k.appendChild(el('h3', { teks: 'Lembar tambahan (' + tambahan.length + ')' }));
+      tambahan.forEach((lb, i) => k.appendChild(el('div', { class: 'baris' }, [el('span', { teks: lb.nama + ' · ' + lb.bagian.length + ' bagian' }),
+        el('button', { class: 'b2', teks: 'Ubah', onclick: () => { draf = JSON.parse(JSON.stringify(lb)); gambarUlang(); } }),
+        el('button', { class: 'b2', teks: 'Hapus', onclick: () => { if (!confirm('Hapus lembar "' + lb.nama + '"? Lembar hilang dari HIDUP1 pada Bangun & dorong berikutnya.')) return; S.lembarTambahan.splice(i, 1); simpan(); tampil(); } })])));
+    }
+    return k;
+  }
+  function editorLembar(gambarUlang) {
+    const box = el('div', { style: 'border:2px dashed #E3B27A;border-radius:14px;padding:12px;margin-top:12px' });
+    const pv = el('canvas', { width: 400, height: 566, style: 'border:1px solid #E3D9C8;border-radius:8px;cursor:crosshair;max-width:100%' });
+    const gerakKv = el('canvas', { width: 400, height: 500, style: 'border-radius:8px;background:#fff;max-width:100%' });
+    let pilih = null, henti = null;
+    const gambarPv = () => {
+      const c = pv.getContext('2d'); L.gambarLembar(c, draf, { skala: 0.4, tebal: 8 });
+      c.save(); c.scale(0.4, 0.4);
+      draf.bagian.forEach(b => { if (b.poros && b.gerak) { c.fillStyle = b === pilih ? '#E8574B' : 'rgba(76,164,165,.8)'; c.beginPath(); c.arc(b.poros[0], b.poros[1], b === pilih ? 14 : 9, 0, 7); c.fill(); } });
+      if (pilih) { c.strokeStyle = '#E8574B'; c.lineWidth = 12; c.globalAlpha = 0.55; c.stroke(new Path2D(pilih.d)); }
+      c.restore();
+    };
+    const mulaiGerak = () => { if (henti) henti(); try { henti = LT.pratinjauGerak(gerakKv, draf); } catch (e) { console.warn(e); } };
+    pv.addEventListener('click', ev => {
+      const r = pv.getBoundingClientRect(), x = (ev.clientX - r.left) * (400 / r.width) / 0.4, y = (ev.clientY - r.top) * (566 / r.height) / 0.4;
+      if (porosAktif) { porosAktif.poros = [Math.round(x), Math.round(y)]; porosAktif = null; gambarPv(); mulaiGerak(); return; }
+      const c = pv.getContext('2d'); pilih = draf.bagian.slice().reverse().find(b => c.isPointInPath(new Path2D(b.d), x, y) || c.isPointInStroke(new Path2D(b.d), x, y)) || null;
+      gambarPv(); baris.forEach(([b, tr]) => tr.style.background = b === pilih ? '#FFF0D6' : '');
+    });
+    const opsi = (daftar, nilai, ubah) => { const s = el('select', { onchange: e => ubah(e.target.value) }, daftar.map(([v, n]) => el('option', { value: v, teks: n }))); s.value = nilai || ''; return s; };
+    const nama = el('input', { type: 'text', value: draf.nama, oninput: e => { draf.nama = e.target.value; } });
+    box.appendChild(el('div', { class: 'baris' }, [el('label', {}, ['Nama lembar ', nama]),
+      el('label', {}, ['Gerak tokoh ', opsi(LT.GERAK_TOKOH, draf.gerakTokoh, v => { draf.gerakTokoh = v; mulaiGerak(); })]),
+      el('label', {}, ['Suasana ', opsi(LT.SUASANA, draf.suasana, v => { draf.suasana = v; mulaiGerak(); })])]));
+    box.appendChild(el('p', { class: 'ket', teks: 'Ketuk bagian di gambar kiri untuk menandainya. Bagian "latar" tidak ikut bergerak bersama tokoh (awan, matahari, rumput). Tombol 📍 lalu ketuk gambar untuk memindah titik putar (misalnya pangkal ekor atau pangkal sayap). Gambar kanan menunjukkan geraknya dengan warna contoh.' }));
+    box.appendChild(el('div', { class: 'baris', style: 'align-items:flex-start' }, [pv, gerakKv]));
+    const tabel = el('table'), baris = [];
+    tabel.appendChild(el('tr', {}, ['Bagian', 'Gerak', 'Garis saja', 'Latar', 'Titik putar', ''].map(t => el('th', { teks: t }))));
+    draf.bagian.forEach((b, i) => {
+      const tr = el('tr', {}, [
+        el('td', {}, el('input', { type: 'text', value: b.id, style: 'width:120px', oninput: e => { b.id = e.target.value.toLowerCase().replace(/[^a-z0-9_]+/g, '_') || ('bagian_' + (i + 1)); } })),
+        el('td', {}, opsi(LT.GERAK, b.gerak, v => { if (v) { b.gerak = v; if (!b.poros) b.poros = LT.porosTebak(b, [500, 700]); } else { delete b.gerak; } gambarPv(); mulaiGerak(); })),
+        el('td', {}, el('input', { type: 'checkbox', checked: !!b.garis, onchange: e => { if (e.target.checked) b.garis = true; else delete b.garis; gambarPv(); mulaiGerak(); } })),
+        el('td', {}, el('input', { type: 'checkbox', checked: !!b.lepas, onchange: e => { if (e.target.checked) b.lepas = true; else delete b.lepas; mulaiGerak(); } })),
+        el('td', {}, el('button', { class: 'b2', teks: '📍', title: 'Lalu ketuk gambar', onclick: () => { porosAktif = b; if (!b.gerak) { b.gerak = 'goyang'; } pilih = b; gambarPv(); } })),
+        el('td', {}, el('button', { class: 'b2', teks: '✕', title: 'Buang bagian ini', onclick: () => { draf.bagian.splice(draf.bagian.indexOf(b), 1); gambarUlang(); } }))]);
+      tr.addEventListener('click', ev => { if (ev.target.tagName === 'TD' || ev.target === tr) { pilih = b; gambarPv(); baris.forEach(([bb, t2]) => t2.style.background = bb === pilih ? '#FFF0D6' : ''); } });
+      baris.push([b, tr]); tabel.appendChild(tr);
+    });
+    box.appendChild(el('div', { style: 'max-height:340px;overflow:auto;margin-top:8px' }, tabel));
+    box.appendChild(el('div', { class: 'baris', style: 'margin-top:10px' }, [
+      el('button', { class: 'b', teks: '💾 Simpan lembar', onclick: () => {
+        if (!draf.nama.trim()) return alert('Isi nama lembar dulu.');
+        if (!draf.bagian.some(b => !b.garis)) return alert('Belum ada bagian yang bisa diwarnai.');
+        const ids = {}; draf.bagian.forEach((b, i) => { b.id = b.id || ('bagian_' + (i + 1)); if (ids[b.id]) b.id += '_' + i; ids[b.id] = 1; });
+        S.lembarTambahan = S.lembarTambahan || []; const i = S.lembarTambahan.findIndex(l => l.id === draf.id);
+        if (i >= 0) S.lembarTambahan[i] = draf; else S.lembarTambahan.push(draf);
+        simpan(); if (henti) henti(); draf = null; alert('Tersimpan. Tekan Bangun & dorong di tab Kode & Rilis supaya lembar ini masuk ke Taman Main.'); tampil(); } }),
+      el('button', { class: 'b2', teks: 'Batal', onclick: () => { if (henti) henti(); draf = null; gambarUlang(); } })]));
+    document.fonts.ready.then(() => { gambarPv(); mulaiGerak(); });
+    return box;
+  }
   async function pdfLembar() {
     await document.fonts.ready;
     const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
-    D.warnai.lembar.forEach((lb, i) => {
+    semuaLembar().forEach((lb, i) => {
       const c = el('canvas', { width: 2000, height: 2828 }); L.gambarLembar(c.getContext('2d'), lb, { skala: 2 });
       if (i) doc.addPage(); doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
     });
@@ -437,7 +530,7 @@
   let promoPilih = 'jld1', varian = 0;
   async function tabPromosi(w) {
     const { produk, paket } = produkSemua(), semua = produk.concat(paket);
-    const x = semua.find(p => p.id === promoPilih) || semua[0], isi = x.jenis === 'jilid' ? jilidSemua().find(j => j.id === x.id) : null;
+    const x = semua.find(p => p.id === promoPilih) || semua[0], isi = x.jenis === 'jilid' ? jilidSemua().find(j => j.id === x.id) : x.jenis === 'warnai' ? { lembar: semuaLembar() } : null;
     const pilih = el('select', { onchange: e => { promoPilih = e.target.value; tampil(); } }, semua.map(p => el('option', { value: p.id, teks: p.ikon + ' ' + p.nama })));
     pilih.value = x.id;
     w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '📣 Teks promosi otomatis' }),
@@ -455,10 +548,25 @@
     const latarBlob = isi ? await gbrAmbil(isi.id + '/' + Object.keys(isi.latar)[0]) : null;
     const muatImg = src => new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
     const latar = latarBlob ? await muatImg(URL.createObjectURL(latarBlob)) : null;
-    const tokoh = await Promise.all(['pipit', 'pak_rt', 'dodo'].map(t => muatImg(ASET + 'aset/warga/' + t + '.webp')));
+    const tokoh = await tokohSampul(x, muatImg);
     await P.sampul(kv, x, isi, { latar, tokoh, harga: x.harga ? rp(x.harga) : '' });
     w.appendChild(el('div', { class: 'kartu' }, [el('div', { class: 'baris' }, [el('h2', { teks: '🖼️ Sampul 1080×1080', style: 'margin:0' }), el('button', { class: 'b', teks: 'Unduh PNG', onclick: () => kv.toBlob(b => unduh(b, 'Sampul-' + x.id + '.png')) })]),
-      el('p', { class: 'ket', teks: 'Untuk foto produk lynk dan unggahan feed. Bila gambar latar pertama jilid sudah diunggah, sampul memakainya.' }), kv]));
+      el('p', { class: 'ket', teks: 'Untuk foto produk lynk dan unggahan feed. Tokohnya gambar utuh dari Pustaka ilustrasi Pabrik Lembar (pose Senang bila ada, pilihan di tab Tokoh). Bila gambar latar pertama jilid sudah diunggah, sampul memakainya.' }), kv]));
+  }
+  // tokoh sampul: gambar utuh dari pustaka di browser ini, bila tidak ada pakai avatar yang sudah didorong ke Taman Main
+  const PEMERAN = { jilid: ['hero_perempuan', 'pipit', 'pak_rt', 'dodo', 'tata'], kuis: ['pipit', 'tata', 'pak_rt', 'dodo', 'bu_sigap'], warnai: ['pipit', 'pak_rt', 'dodo'], suara: ['tata', 'pipit', 'mbah_kapan'], paket: ['pak_rt', 'pipit', 'dodo', 'tata', 'bu_sigap'] };
+  async function tokohSampul(x, muatImg) {
+    const ids = PEMERAN[x.jenis] || PEMERAN.paket, out = [];
+    let data = {}, peta = {}, terbit = null;
+    try { data = await T.bacaPustaka(); peta = T.peta(data, S.tokohPose); } catch (e) {}
+    for (const id of ids) {
+      const m = peta[id], pose = m && (m.senang || m.biasa);
+      if (pose && data[pose]) { try { out.push(await T.potong(data[pose], 900)); continue; } catch (e) {} }
+      if (terbit === null) { try { terbit = (await (await fetch(ASET + 'cerita/tokoh.json', { cache: 'no-cache' })).json()).tokoh || {}; } catch (e) { terbit = {}; } }
+      const t = terbit[id], p2 = t && (t.senang || t.biasa);
+      if (p2) { const im = await muatImg(ASET + 'cerita/tokoh/' + p2 + '.webp'); if (im) out.push(im); }
+    }
+    return out.slice(0, 5);
   }
 
   // ---------- TAB: Cadangan ----------
