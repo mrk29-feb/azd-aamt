@@ -44,7 +44,7 @@
     const jilid = semuaJilid(S, D);
     const p = jilid.map(j => ({ id: j.id, jenis: 'jilid', jilid: j.jilid, prefix: 'JLD' + j.jilid, nama: 'Cerita Petualangan Jilid ' + j.jilid, judul: j.judul,
       ket: j.sinopsis.replace(/\{nama\}/g, 'si kecil'), ikon: '📖', warna: j.warna || ['#C0612B', '#FFC98A'] }));
-    p.push({ id: 'kuis1', jenis: 'kuis', prefix: 'KUIS1', nama: 'Kuis Kepribadian', judul: 'Kamu tokoh yang mana?', ket: 'Kuis tokoh Kos Tanggal Tua untuk anak, plus Kuis Lima Sifat (Big Five) untuk Ayah Bunda.', ikon: '🔮', warna: ['#7A4EA8', '#D9C2F0'] });
+    p.push({ id: 'kuis1', jenis: 'kuis', prefix: 'KUIS1', nama: 'Kuis Kepribadian', judul: 'Kamu tokoh yang mana?', ket: 'Empat kuis seru untuk anak (tokoh Kos Tanggal Tua, hewan, cita-cita, kekuatan super) dan tiga kuis untuk Ayah Bunda, termasuk Kuis Lima Sifat (Big Five).', ikon: '🔮', warna: ['#7A4EA8', '#D9C2F0'] });
     p.push({ id: 'hidup1', jenis: 'warnai', prefix: 'HIDUP1', nama: 'Warnai lalu Hidup', judul: 'Gambarmu bisa bergerak!', ket: 'Cetak lembarnya, warnai, foto, lalu lihat gambar si kecil bergerak di layar.', ikon: '🖍️', warna: ['#E8574B', '#FFC2A8'] });
     p.push({ id: 'suara1', jenis: 'suara', prefix: 'SUARA1', nama: 'Buku Suaraku', judul: 'Buku cerita dengan suara si kecil', ket: 'Si kecil membaca dan merekam suaranya sendiri, lalu bisa dikirim ke kakek dan nenek.', ikon: '🎙️', warna: ['#1E6FA8', '#A8D8F0'] });
     p.forEach(x => { x.harga = harga[x.id] != null ? harga[x.id] : HARGA_AWAL[x.jenis]; x.beli = beli[x.id] || ''; x.versi = versi[x.id] || [1]; });
@@ -63,7 +63,7 @@
   // ---------- isi & cicip ----------
   function isiPenuh(x, S, D) {
     if (x.jenis === 'jilid') return semuaJilid(S, D).find(j => j.id === x.id);
-    if (x.jenis === 'kuis') return { anak: D.kuisAnak, dewasa: D.kuisDewasa };
+    if (x.jenis === 'kuis') return { anak: D.kuisAnak, lain: D.kuisLain || [], dewasa: D.kuisDewasa };
     if (x.jenis === 'warnai') return { lembar: D.warnai.lembar };
     if (x.jenis === 'suara') return { buku: D.suara.buku };
   }
@@ -73,7 +73,7 @@
       P.petualangan.forEach((p, pi) => { p.bab = p.bab.map((b, bi) => (pi === 0 && bi === 0) ? b : { id: b.id, judul: b.judul, terkunci: true }); });
       P.cicip = true; return P;
     }
-    if (x.jenis === 'kuis') return { anak: P.anak, cicip: true };
+    if (x.jenis === 'kuis') return { anak: P.anak, daftar: (P.lain || []).map(k => ({ id: k.id, judul: k.judul, ikon: k.ikon, untuk: k.untuk, warna: k.warna, jumlah: k.soal.length })), cicip: true };
     if (x.jenis === 'warnai') return { lembar: P.lembar.filter(l => l.cicip), cicip: true };
     if (x.jenis === 'suara') return { buku: P.buku.filter(b => b.cicip), cicip: true };
   }

@@ -44,6 +44,25 @@ KTT.pustakaLembar = [
   { id: 'pak_dhani_menjelaskan', jenis: 'tokoh', tokoh: 'pak_dhani', pose: 'standing calmly and explaining with one open palm raised, friendly confident smile, sleeves rolled up, full body' },
   { id: 'pak_dhani_kalkulator', jenis: 'tokoh', tokoh: 'pak_dhani', pose: 'holding a simple calculator in one hand and a sheet of paper in the other, focused, full body' },
   { id: 'pak_dhani_jempol', jenis: 'tokoh', tokoh: 'pak_dhani', pose: 'giving a calm thumbs-up with a reassuring smile, full body' },
+  // tokoh untuk Rumah Cerita (Pabrik Cerita memakai pose ini sebagai avatar di Taman Main)
+  { id: 'pipit_kaget', jenis: 'tokoh', tokoh: 'pipit', pose: 'surprised with both hands up near her face, wide eyes, small round open mouth, full body' },
+  { id: 'dodo_tertawa', jenis: 'tokoh', tokoh: 'dodo', pose: 'laughing happily with eyes closed and one hand on his belly, full body' },
+  { id: 'tata_kaget', jenis: 'tokoh', tokoh: 'tata', pose: 'surprised, pushing her round glasses up with one finger, wide eyes, small open mouth, full body' },
+  { id: 'busigap_senter', jenis: 'tokoh', tokoh: 'bu_sigap', pose: 'holding a yellow flashlight in one hand and waving with the other, ready-to-help smile, full body' },
+  { id: 'mbah_tertawa', jenis: 'tokoh', tokoh: 'mbah_kapan', pose: 'standing and laughing warmly, holding a small jar of cookies, full body' },
+  { id: 'pakirit_senyum', jenis: 'tokoh', tokoh: 'pak_irit', pose: 'standing with hands behind his back, kind thrifty smile, full body' },
+  { id: 'pakirit_hitung', jenis: 'tokoh', tokoh: 'pak_irit', pose: 'counting coins in one open palm with the other hand, focused, full body' },
+  { id: 'butagih_senyum', jenis: 'tokoh', tokoh: 'bu_tagih', pose: 'standing with a friendly smile, holding a small notebook against her chest, full body' },
+  { id: 'butagih_catat', jenis: 'tokoh', tokoh: 'bu_tagih', pose: 'writing in a small notebook with a pen, one eyebrow raised, full body' },
+  // si kecil (tokoh utama cerita), anak perempuan dan laki-laki umum tanpa nama
+  { id: 'anak_perempuan_biasa', jenis: 'tokoh', tokoh: 'anak_perempuan', gambaran: 'a cheerful 6-year-old Indonesian girl with shoulder-length black hair in two small pigtails, wearing a plain white t-shirt, blue shorts and sneakers', pose: 'standing and smiling, arms relaxed, full body, facing the viewer' },
+  { id: 'anak_perempuan_senang', jenis: 'tokoh', tokoh: 'anak_perempuan', gambaran: 'a cheerful 6-year-old Indonesian girl with shoulder-length black hair in two small pigtails, wearing a plain white t-shirt, blue shorts and sneakers', pose: 'jumping with joy, both arms raised, big open smile, full body' },
+  { id: 'anak_perempuan_kaget', jenis: 'tokoh', tokoh: 'anak_perempuan', gambaran: 'a cheerful 6-year-old Indonesian girl with shoulder-length black hair in two small pigtails, wearing a plain white t-shirt, blue shorts and sneakers', pose: 'surprised with both hands near her cheeks, wide eyes, small round open mouth, full body' },
+  { id: 'anak_perempuan_pikir', jenis: 'tokoh', tokoh: 'anak_perempuan', gambaran: 'a cheerful 6-year-old Indonesian girl with shoulder-length black hair in two small pigtails, wearing a plain white t-shirt, blue shorts and sneakers', pose: 'thinking with one finger on her chin, eyes looking up, full body' },
+  { id: 'anak_laki_biasa', jenis: 'tokoh', tokoh: 'anak_laki', gambaran: 'a cheerful 6-year-old Indonesian boy with short messy black hair, wearing a plain white t-shirt, blue shorts and sneakers', pose: 'standing and smiling, arms relaxed, full body, facing the viewer' },
+  { id: 'anak_laki_senang', jenis: 'tokoh', tokoh: 'anak_laki', gambaran: 'a cheerful 6-year-old Indonesian boy with short messy black hair, wearing a plain white t-shirt, blue shorts and sneakers', pose: 'jumping with joy, both arms raised, big open smile, full body' },
+  { id: 'anak_laki_kaget', jenis: 'tokoh', tokoh: 'anak_laki', gambaran: 'a cheerful 6-year-old Indonesian boy with short messy black hair, wearing a plain white t-shirt, blue shorts and sneakers', pose: 'surprised with both hands near his cheeks, wide eyes, small round open mouth, full body' },
+  { id: 'anak_laki_pikir', jenis: 'tokoh', tokoh: 'anak_laki', gambaran: 'a cheerful 6-year-old Indonesian boy with short messy black hair, wearing a plain white t-shirt, blue shorts and sneakers', pose: 'thinking with one finger on his chin, eyes looking up, full body' },
 
   // ---------- lembar ikon (15 x 12) ----------
   { id: 'ikon_buah', jenis: 'ikon', nama: 'Buah', isi: [
@@ -140,6 +159,7 @@ KTT.promptPustaka = function (e) {
   if (e.jenis === 'ilustrasi') return { lampiran: ['sampul novel byLia (opsional, sebagai acuan gaya)'], teks: `${KTT.gayaByLia}\n\nSCENE (${e.isi})` };
   if (e.jenis === 'sampul') return { lampiran: [], teks: 'Tidak perlu prompt: unduh gambar sampul final dari Novela Studio lalu unggah di sini.' };
   if (e.jenis === 'tokoh') {
+    if (e.gambaran) return { lampiran: ['sheet_pipit.jpg'], teks: `${KTT.gayaStiker}\n\nSUBJECT: a NEW character drawn in exactly the same style as the attached sheet (sheet_pipit.jpg is a style reference only, do not copy her face or outfit): ${e.gambaran}, ${e.pose}. Square 1:1 image, the character centered with generous white margin on all sides.` };
     const lampiran = e.tokoh === 'pak_rt' ? 'sheet_pak_rt.jpg' : `sheet_${e.tokoh}.jpg`;
     return { lampiran: [lampiran], teks: `${KTT.gayaStiker}\n\nSUBJECT: exactly one character from the attached sheet (${lampiran}), ${e.pose}. Square 1:1 image, the character centered with generous white margin on all sides.` };
   }

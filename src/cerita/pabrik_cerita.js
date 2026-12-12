@@ -4,7 +4,7 @@
   'use strict';
   const ASET = 'https://raw.githubusercontent.com/littlefindsbylia/taman-main/main/';
   const REPO = 'littlefindsbylia/taman-main', KUNCI_TOKEN = 'rahasia_token_taman_main';
-  const D = window.CERITA_BAWAAN, R = window.RilisCerita, V = window.ValidasiCerita, P = window.PromoCerita, L = window.LembarHidup;
+  const D = window.CERITA_BAWAAN, R = window.RilisCerita, V = window.ValidasiCerita, P = window.PromoCerita, L = window.LembarHidup, T = window.TokohCerita;
   const $ = (s, r) => (r || document).querySelector(s);
   function el(tag, atr, isi) {
     const e = document.createElement(tag);
@@ -27,7 +27,7 @@
     try { S = JSON.parse(localStorage.getItem('pc_sumber') || 'null'); } catch (e) { S = null; }
     S = S || {};
     S.harga = S.harga || {}; S.beli = S.beli || {}; S.versi = S.versi || {}; S.jilid = S.jilid || {}; S.gambarTerbit = S.gambarTerbit || {};
-    S.tautan = S.tautan || {}; S.alamat = S.alamat || 'https://main.littlefindsbylia.my.id/';
+    S.tokohPose = S.tokohPose || {}; S.tautan = S.tautan || {}; S.alamat = S.alamat || 'https://main.littlefindsbylia.my.id/';
     if (!S.uji) { try { const pm = JSON.parse(localStorage.getItem('pm_sumber') || 'null'); if (pm && pm.uji) S.uji = pm.uji; if (pm && pm.tautan && pm.tautan.lynk && !S.tautan.lynk) S.tautan.lynk = pm.tautan.lynk; } catch (e) {} }
   }
   function simpan() { try { localStorage.setItem('pc_sumber', JSON.stringify(S)); } catch (e) { alert('Penyimpanan peramban penuh. Ekspor cadangan dulu.'); } }
@@ -126,13 +126,13 @@
   }
 
   // ---------- navigasi ----------
-  const TAB = [['jilid', '📖 Jilid cerita'], ['gambar', '🖼️ Gambar latar'], ['lain', '🧩 Kuis, warnai, suara'], ['kode', '🔑 Kode & Rilis'], ['kartu', '🪪 Kartu akses'], ['promosi', '📣 Promosi'], ['cadangan', '💾 Cadangan']];
+  const TAB = [['jilid', '📖 Jilid cerita'], ['gambar', '🖼️ Gambar latar'], ['tokoh', '🧑 Tokoh'], ['lain', '🧩 Kuis, warnai, suara'], ['kode', '🔑 Kode & Rilis'], ['kartu', '🪪 Kartu akses'], ['promosi', '📣 Promosi'], ['cadangan', '💾 Cadangan']];
   let tab = 'jilid', jilidAktif = 'jld1';
   function tampil() {
     const nav = $('#nav'); nav.innerHTML = '';
     TAB.forEach(([k, n]) => nav.appendChild(el('button', { class: tab === k ? 'aktif' : '', teks: n, onclick: () => { tab = k; tampil(); } })));
     const w = $('#isi'); w.innerHTML = '';
-    ({ jilid: tabJilid, gambar: tabGambar, lain: tabLain, kode: tabKode, kartu: tabKartu, promosi: tabPromosi, cadangan: tabCadangan })[tab](w);
+    ({ jilid: tabJilid, gambar: tabGambar, tokoh: tabTokoh, lain: tabLain, kode: tabKode, kartu: tabKartu, promosi: tabPromosi, cadangan: tabCadangan })[tab](w);
   }
   const pilihJilid = (onubah) => {
     const s = el('select', { onchange: e => { jilidAktif = e.target.value; onubah(); } }, jilidSemua().map(j => el('option', { value: j.id, teks: 'Jilid ' + j.jilid + ': ' + j.judul })));
@@ -223,14 +223,54 @@
     }
   }
 
+  // ---------- TAB: tokoh (avatar dari Pustaka ilustrasi Pabrik Lembar) ----------
+  let PUSTAKA = null;
+  async function pustaka(segar) { if (!PUSTAKA || segar) PUSTAKA = await T.bacaPustaka(); return PUSTAKA; }
+  async function tabTokoh(w) {
+    const data = await pustaka(true), petaKini = T.peta(data, S.tokohPose);
+    const jumlah = Object.keys(petaKini).length;
+    w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🧑 Avatar tokoh di Rumah Cerita' }),
+      el('p', { class: 'ket', html: 'Gambar tokoh diambil dari <b>Pustaka ilustrasi Pabrik Lembar</b> di browser ini (gambar berlatar transparan yang sudah Anda unggah di sana). Tiap tokoh bisa punya pose per suasana: tokoh yang sedang bicara berganti pose sesuai kalimatnya (tanda seru jadi senang, tanda tanya jadi berpikir, "Wah!" jadi kaget). Pose yang belum ada otomatis memakai pose Biasa. Tokoh tanpa gambar sama sekali tetap memakai gambar lama.' }),
+      el('p', { class: 'ket', html: 'Pose yang belum dibuat: buka <a href="lembar.html" target="_blank">Pabrik Lembar</a>, tombol <b>Kelola pustaka</b>, salin prompt pose (misalnya <b>pakirit_senyum</b> atau <b>anak_perempuan_biasa</b>), buat di Gemini, lalu unggah dengan nama file sesuai ID. Setelah itu muat ulang halaman ini.' }),
+      el('p', { class: 'ket', teks: jumlah ? jumlah + ' tokoh punya gambar dari pustaka.' : 'Belum ada gambar tokoh di pustaka browser ini. Pakai browser yang sama dengan Pabrik Lembar.' })]));
+    const tabel = el('table', {}, [el('tr', {}, [el('th', { teks: 'Tokoh' }), ...T.SUASANA.map(([, n]) => el('th', { teks: n }))])]);
+    T.TOKOH.forEach(([id, nama, pid]) => {
+      const ps = T.pose(pid, data), auto = T.otomatis(ps), pilih = petaKini[id] || {};
+      const belum = ps.filter(p => !p.ada).map(p => p.id);
+      const baris = el('tr', {}, [el('td', {}, [el('b', { teks: nama }), el('div', { class: 'ket', teks: ps.length ? (ps.length - belum.length) + ' dari ' + ps.length + ' pose ada' + (belum.length ? '. Belum: ' + belum.join(', ') : '') : 'belum ada pose di pustaka' })])]);
+      T.SUASANA.forEach(([su]) => {
+        const nilai = (S.tokohPose[id] || {})[su];
+        const sel = el('select', { onchange: e => { S.tokohPose[id] = S.tokohPose[id] || {}; if (e.target.value === '__auto') delete S.tokohPose[id][su]; else S.tokohPose[id][su] = e.target.value; simpan(); tampil(); } },
+          [el('option', { value: '__auto', teks: 'otomatis' + (auto[su] ? ': ' + auto[su] : su === 'biasa' ? '' : ': pakai Biasa') }), el('option', { value: '', teks: 'jangan pakai' }), ...ps.filter(p => p.ada).map(p => el('option', { value: p.id, teks: p.id }))]);
+        sel.value = nilai === undefined ? '__auto' : nilai;
+        const gb = pilih[su] && data[pilih[su]] ? el('img', { src: data[pilih[su]], style: 'width:84px;height:84px;object-fit:contain;display:block;background:#F6F1E8;border-radius:10px;margin-bottom:4px' }) : el('div', { class: 'ket', teks: su === 'biasa' ? 'gambar lama' : 'pakai Biasa' });
+        baris.appendChild(el('td', {}, [gb, sel]));
+      });
+      tabel.appendChild(baris);
+    });
+    w.appendChild(el('div', { class: 'kartu', style: 'overflow:auto' }, [tabel]));
+    const ps = el('div', { class: 'pesan' });
+    w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🚀 Dorong avatar ke Taman Main' }),
+      el('p', { class: 'ket', teks: 'Tidak perlu kata sandi utama: gambar tokoh tidak dikunci. Bangun & dorong di tab Kode & Rilis juga ikut mengirim avatar ini.' }),
+      tokenGH() ? el('button', { class: 'b', teks: '🚀 Dorong avatar saja', onclick: async e => {
+        if (!jumlah) return alert('Belum ada gambar tokoh di pustaka browser ini.');
+        e.target.disabled = true; ps.className = 'pesan';
+        try { const h = await dorong(t => ps.textContent = t, { hanyaTokoh: true }); ps.className = 'pesan ok'; ps.textContent = h.ubah ? 'Terkirim: ' + h.ubah + ' file. Avatar baru muncul di Rumah Cerita dalam 1 sampai 2 menit.' : 'Tidak ada perubahan.'; }
+        catch (er) { ps.className = 'pesan galat'; ps.textContent = 'Gagal: ' + er.message; }
+        e.target.disabled = false; } }) : el('p', { class: 'ket', teks: 'Isi token GitHub dulu di tab Kode & Rilis.' }), ps]));
+  }
+  async function fileTokoh(lapor) { const data = await pustaka(); return T.siapkanFile(data, S.tokohPose, lapor); }
+
   // ---------- TAB: produk lain ----------
   function tabLain(w) {
     const ka = D.kuisAnak, kd = D.kuisDewasa;
     w.appendChild(el('div', { class: 'kartu' }, [el('h2', { teks: '🔮 Kuis Kepribadian (KUIS1)' }),
-      el('p', { class: 'ket', teks: 'Kuis anak gratis untuk dicoba (bagus untuk dibagikan ke story). Kode KUIS1 membuka Kuis Lima Sifat untuk orang tua. Nama MBTI tidak dipakai. Butir soal orang tua memakai IPIP 50 butir (domain publik).' }),
+      el('p', { class: 'ket', teks: 'Kuis tokoh Kos Tanggal Tua gratis untuk dicoba (bagus untuk dibagikan ke story). Kode KUIS1 membuka tiga kuis anak lainnya dan tiga kuis orang tua. Nama MBTI tidak dipakai. Butir soal orang tua memakai IPIP 50 butir (domain publik).' }),
       el('h3', { teks: ka.judul + ' (' + ka.soal.length + ' soal, ' + Object.keys(ka.hasil).length + ' hasil)' }),
       el('ol', {}, ka.soal.map(s => el('li', { teks: s.t + ' ' + s.o.map(o => '[' + o.t + ']').join(' ') }))),
-      el('h3', { teks: kd.judul + ' (' + kd.butir.length + ' butir)' }), el('p', { class: 'ket', teks: kd.catatan })]));
+      el('h3', { teks: kd.judul + ' (' + kd.butir.length + ' butir)' }), el('p', { class: 'ket', teks: kd.catatan }),
+      ...(D.kuisLain || []).map(k => el('details', {}, [el('summary', { teks: (k.untuk === 'dewasa' ? 'Orang tua: ' : 'Anak: ') + k.judul + ' (' + k.soal.length + ' soal, ' + Object.keys(k.hasil).length + ' hasil: ' + Object.values(k.hasil).map(h => h.nama).join(', ') + ')' }),
+        el('ol', {}, k.soal.map(s => el('li', { teks: s.t + ' ' + s.o.map(o => '[' + o.t + ']').join(' ') })))]))]));
     const kw = el('div', { class: 'kartu' }, [el('h2', { teks: '🖍️ Warnai lalu Hidup (HIDUP1)' }),
       el('p', { class: 'ket', teks: 'Lembar punya kotak hitam di keempat sudut supaya foto bisa diluruskan otomatis. Lembar ikan gratis dicoba, sisanya dibuka kode HIDUP1. Aplikasi juga bisa mencetak lembarnya sendiri, jadi PDF di bawah opsional (misalnya untuk bonus produk cetak).' }),
       el('div', { class: 'baris' }, [el('button', { class: 'b', teks: 'Unduh PDF semua lembar (A4)', onclick: pdfLembar })])]);
@@ -285,7 +325,10 @@
   async function bangun(lapor) {
     const gambar = {};
     for (const k of await gbrKunci()) { const b = await gbrAmbil(k); if (b) gambar[k] = new Uint8Array(await b.arrayBuffer()); }
-    return R.bangun({ master: MASTER, S, D, gambar, promo: P.halaman, lapor });
+    const h = await R.bangun({ master: MASTER, S, D, gambar, promo: P.halaman, lapor });
+    // avatar tokoh dari pustaka ikut terbit, hanya bila browser ini punya gambarnya (supaya tidak menghapus avatar yang sudah terbit)
+    try { const t = await fileTokoh(lapor); if (t.jumlah) Object.assign(h.file, t.file); } catch (e) {}
+    return h;
   }
   const tokenGH = () => { try { return localStorage.getItem(KUNCI_TOKEN) || ''; } catch (e) { return ''; } };
   async function shaBlob(u8) {
@@ -294,14 +337,15 @@
     return [...new Uint8Array(await crypto.subtle.digest('SHA-1', gab))].map(b => b.toString(16).padStart(2, '0')).join('');
   }
   const b64gh = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
-  async function dorong(lapor) {
+  async function dorong(lapor, opsi) {
     const token = tokenGH(); if (!token) throw new Error('Token GitHub belum diisi.');
     const api = async (jalur, metode, isi) => {
       const r = await fetch('https://api.github.com/repos/' + REPO + jalur, { method: metode || 'GET', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, body: isi ? JSON.stringify(isi) : undefined });
       if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 401 ? 'Token ditolak (salah atau kedaluwarsa). Buat token baru.' : r.status === 403 || r.status === 404 ? 'Token tidak punya izin menulis ke ' + REPO + '.' : 'GitHub ' + r.status + ': ' + (j.message || '')); }
       return r.json();
     };
-    const h = await bangun(lapor);
+    const hanyaTokoh = opsi && opsi.hanyaTokoh;
+    const h = hanyaTokoh ? await fileTokoh(lapor) : await bangun(lapor);
     lapor('Membaca isi repo…');
     const ref = await api('/git/ref/heads/main'), induk = await api('/git/commits/' + ref.object.sha);
     const pohon = await api('/git/trees/' + induk.tree.sha + '?recursive=1');
@@ -321,7 +365,7 @@
     }
     lapor('Menyimpan commit…');
     const pohonBaru = await api('/git/trees', 'POST', { base_tree: induk.tree.sha, tree: isiPohon });
-    const komit = await api('/git/commits', 'POST', { message: 'Rilis Rumah Cerita ' + tgl() + ' (Pabrik Cerita)', tree: pohonBaru.sha, parents: [ref.object.sha] });
+    const komit = await api('/git/commits', 'POST', { message: (hanyaTokoh ? 'Avatar tokoh Rumah Cerita ' : 'Rilis Rumah Cerita ') + tgl() + ' (Pabrik Cerita)', tree: pohonBaru.sha, parents: [ref.object.sha] });
     await api('/git/refs/heads/main', 'PATCH', { sha: komit.sha });
     Object.keys(h.file).filter(p => p.startsWith('cerita/latar/')).forEach(p => { const m = p.match(/^cerita\/latar\/([^/]+)\/(.+)\.webp$/); if (m) S.gambarTerbit[m[1] + '/' + m[2]] = 1; });
     simpan();
@@ -339,7 +383,7 @@
         try { const h = await dorong(t => ps.textContent = t); ps.className = 'pesan ok'; ps.textContent = h.ubah ? 'Terkirim: ' + h.ubah + ' file. Rumah Cerita ter-update dalam 1 sampai 2 menit.' : 'Tidak ada perubahan.'; }
         catch (er) { ps.className = 'pesan galat'; ps.textContent = 'Gagal: ' + er.message; }
         e.target.disabled = false; } }) : null,
-      el('p', { class: 'ket', teks: 'Yang diperbarui hanya folder cerita/ (katalog, isi terkunci, cicip gratis, gambar latar) dan halaman promo jilid-N/. Tema Pabrik Main dan kode aplikasi tidak disentuh, tidak ada file yang dihapus.' }), ps]);
+      el('p', { class: 'ket', teks: 'Yang diperbarui hanya folder cerita/ (katalog, isi terkunci, cicip gratis, gambar latar, avatar tokoh) dan halaman promo jilid-N/. Tema Pabrik Main dan kode aplikasi tidak disentuh, tidak ada file yang dihapus.' }), ps]);
   }
 
   // ---------- TAB: Kartu akses ----------

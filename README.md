@@ -83,3 +83,9 @@ Produk dan awalan kode (semua memakai angka sehingga tidak bentrok dengan kode K
 4. **Kartu akses, Promosi, Cadangan.** PDF A5 berisi kode dan QR, teks promosi lima kanal plus sampul 1080, dan cadangan JSON.
 
 Isi kuis, lembar warnai, dan buku suara ada di `data/cerita_lain.js`. Mesin pelurus foto lembar warnai (`src/cerita/lembar_hidup.js`) disalin sama persis ke `taman-main/js/cerita_lembar.js`.
+
+### Avatar tokoh
+Tab **🧑 Tokoh** membaca Pustaka ilustrasi Pabrik Lembar di browser yang sama, memilih pose per suasana (biasa, senang, berpikir, kaget, bingung) untuk tiap tokoh dan si kecil (anak perempuan dan laki-laki), lalu mendorong `cerita/tokoh/` ke Taman Main. Tombol **Dorong avatar saja** tidak butuh kata sandi utama; Bangun & dorong juga ikut mengirimnya. Pose baru untuk Pak Irit, Bu Tagih, dan si kecil sudah ada di daftar pustaka (ID `pakirit_*`, `butagih_*`, `anak_perempuan_*`, `anak_laki_*`).
+
+### Kuis
+KUIS1 berisi 4 kuis anak (tokoh Kos Tanggal Tua gratis dicoba, hewan Indonesia, cita-cita, kekuatan super) dan 3 kuis orang tua (Lima Sifat IPIP, gaya mengatur uang, gaya menemani bermain). Isinya di `data/cerita_lain.js` (`kuisAnak`, `kuisLain`, `kuisDewasa`).

@@ -47,7 +47,7 @@ window.KTT = window.KTT || {};
   }
 
   /* ---------- nama tokoh ---------- */
-  const namaTokoh = { pipit: 'Pipit', dodo: 'Dodo', tata: 'Tata', pak_rt: 'Pak RT', bu_sigap: 'Bu Sigap', mbah_kapan: 'Mbah Kapan', pak_irit: 'Pak Irit', bu_tagih: 'Bu Tagih' };
+  const namaTokoh = { pipit: 'Pipit', dodo: 'Dodo', tata: 'Tata', pak_rt: 'Pak RT', bu_sigap: 'Bu Sigap', mbah_kapan: 'Mbah Kapan', pak_irit: 'Pak Irit', bu_tagih: 'Bu Tagih', anak_perempuan: 'Anak perempuan', anak_laki: 'Anak laki-laki' };
   L.namaTokoh = id => namaTokoh[id] || ((KTT.tokohTambahan && KTT.tokohTambahan.ambil(id)) || {}).nama || id;
   const poseTokoh = () => (KTT.pustakaLembar || []).filter(e => e.jenis === 'tokoh');
 
