@@ -86,6 +86,7 @@
         <label>Kualitas gambar PDF<select id="dpi"><option value="100">Ringan (100 dpi)</option><option value="150" selected>Standar (150 dpi)</option><option value="200">Tajam (200 dpi)</option></select></label>
         <label>Nomor acak (isi soal)<span class="baris"><input id="seed" type="number" min="1"><button id="btnAcak" type="button" title="Isi soal baru" style="flex:none">🎲</button></span></label>
         <label>Edisi file<select id="edisi"><option value="reseller">Reseller (netral, tanpa kredit)</option><option value="pribadi">Pribadi (Etsy, Gumroad)</option></select></label>
+        <label class="penuh">Nama anak untuk pesanan custom (opsional, tidak disimpan)<input id="namaAnak" maxlength="16" autocomplete="off" placeholder="Kosongkan untuk produk biasa"></label>
         <label class="penuh centang"><input id="kunci" type="checkbox" checked> Sertakan kunci jawaban di akhir setiap file</label>
       </div>
       <p class="ringkas" id="ringkasResep" style="margin:10px 0 0"></p>
@@ -168,15 +169,15 @@
 <script src="src/ekspor.js"></script>
 <script src="src/lembar/dasar.js"></script>
 <script src="src/lembar/pustaka.js"></script>
-<script src="src/reseller/dasar.js?v=1"></script>
+<script src="src/reseller/dasar.js?v=2"></script>
 <script src="src/reseller/kata.js?v=1"></script>
 <script src="src/reseller/teka.js?v=1"></script>
 <script src="src/reseller/rangka.js?v=1"></script>
 <script src="src/reseller/format_a.js?v=1"></script>
 <script src="src/reseller/format_b.js?v=1"></script>
 <script src="src/reseller/format_c.js?v=1"></script>
-<script src="src/reseller/produk.js?v=1"></script>
-<script src="src/reseller/app.js?v=1"></script>
+<script src="src/reseller/produk.js?v=2"></script>
+<script src="src/reseller/app.js?v=2"></script>
 <script src="src/cadangan_semua.js?v=1"></script>
 </body>
 </html>

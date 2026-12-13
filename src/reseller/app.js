@@ -42,7 +42,7 @@
     if (j === 'sampler') { $('ringkasResep').textContent = `Paket gratis berisi sampul, katalog tiga paket, ${P.formatSampler().length} contoh kegiatan, dan halaman tawaran produk serta lisensi reseller dengan kode QR ke Instagram ${P.akun()}.`; return; }
     const d = P.daftarResep(r), n = d.reduce((a, f) => a + (r.hal || f.hal || 40), 0);
     const nKertas = r.kertas === 'keduanya' ? 2 : 1;
-    $('ringkasResep').textContent = `${D(P.judul(r), 'id')}: ${d.length} file kegiatan, sekitar ${n} halaman soal${r.kunci ? ' ditambah kunci jawaban' : ''}${nKertas > 1 ? ', untuk dua ukuran kertas' : ''}.${n * nKertas > 600 ? ' File besar: pembuatannya bisa memakan beberapa menit. Pilih kualitas Ringan bila browser terasa berat.' : ''}`;
+    $('ringkasResep').textContent = `${P.namaAnak ? `Pesanan custom untuk ${P.namaAnak}: nama tercetak di sampul dan di kolom nama setiap lembar kerja. ` : ''}${D(P.judul(r), 'id')}: ${d.length} file kegiatan, sekitar ${n} halaman soal${r.kunci ? ' ditambah kunci jawaban' : ''}${nKertas > 1 ? ', untuk dua ukuran kertas' : ''}.${n * nKertas > 600 ? ' File besar: pembuatannya bisa memakan beberapa menit. Pilih kualitas Ringan bila browser terasa berat.' : ''}`;
   }
 
   /* ---------- pratinjau ---------- */
@@ -159,11 +159,15 @@
     $('btnSalin').onclick = async () => { try { await navigator.clipboard.writeText($('teks').value); status('Teks disalin.'); } catch (e) { $('teks').select(); document.execCommand('copy'); status('Teks disalin.'); } };
     const harga = () => { P.simpanHarga({ satuan: +$('hSatuan').value || 0, paket: +$('hPaket').value || 0, kombo: +$('hKombo').value || 0, lisensi: +$('hLisensi').value || 0, usdSatuan: +$('uSatuan').value || 0, usdPaket: +$('uPaket').value || 0, usdKombo: +$('uKombo').value || 0 }); renderTeks(); };
     ['hSatuan', 'hPaket', 'hKombo', 'hLisensi', 'uSatuan', 'uPaket', 'uKombo'].forEach(id => { $(id).onchange = harga; });
-    $('btnProduk').onclick = () => jalankan('Membuat produk', l => P.unduhProduk(resep(), l));
-    $('btnKit').onclick = () => jalankan('Membuat kit reseller', l => P.unduhKitReseller(resep(), l));
-    $('btnBahan').onclick = () => jalankan('Membuat bahan jualan', l => P.unduhBahanPemilik(resep(), l));
-    $('btnSampul').onclick = () => jalankan('Membuat sampul', () => P.unduhSampul(resep()));
-    $('btnSampler').onclick = () => jalankan('Membuat paket gratis', l => P.unduhSampler(resep(), l));
+    // nama anak hanya untuk file produk pesanan custom; kit, bahan jualan, sampul, dan sampler selalu tanpa nama
+    const tanpaNama = fn => async l => { const n = P.namaAnak; P.namaAnak = ''; try { return await fn(l); } finally { P.namaAnak = n; } };
+    $('namaAnak').value = ''; P.namaAnak = '';
+    $('namaAnak').oninput = () => { P.namaAnak = $('namaAnak').value.trim(); segarkan(); };
+    $('btnProduk').onclick = () => jalankan(P.namaAnak ? `Membuat produk custom untuk ${P.namaAnak}` : 'Membuat produk', l => P.unduhProduk(resep(), l));
+    $('btnKit').onclick = () => jalankan('Membuat kit reseller', tanpaNama(l => P.unduhKitReseller(resep(), l)));
+    $('btnBahan').onclick = () => jalankan('Membuat bahan jualan', tanpaNama(l => P.unduhBahanPemilik(resep(), l)));
+    $('btnSampul').onclick = () => jalankan('Membuat sampul', tanpaNama(() => P.unduhSampul(resep())));
+    $('btnSampler').onclick = () => jalankan('Membuat paket gratis', tanpaNama(l => P.unduhSampler(resep(), l)));
     $('btnPrev').onclick = () => bukaBesar(idxBesar - 1); $('btnNext').onclick = () => bukaBesar(idxBesar + 1);
     $('btnTutupBesar').onclick = () => $('dlgBesar').close();
     $('btnKata').onclick = () => { tampilKata(); $('dlgKata').showModal(); };

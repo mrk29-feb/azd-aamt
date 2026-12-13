@@ -426,6 +426,8 @@ window.KTT = window.KTT || {};
         const tNama = R.datar({ id: 'Nama', en: 'Name' }, o.bhs), tTgl = R.datar({ id: 'Tanggal', en: 'Date' }, o.bhs);
         ctx.fillText(tNama, x + 2, y + 4); const wn = ctx.measureText(tNama).width;
         R.garis(ctx, x + 4 + wn, y + 4.4, x + w * 0.6, y + 4.4, '#B5BBC0', 0.3);
+        // pesanan custom: nama anak tercetak di garis nama
+        if (o.namaAnak) { ctx.save(); ctx.font = R.font(4.8, 800); ctx.fillStyle = bw ? R.tinta : T.tua; ctx.fillText(String(o.namaAnak), x + 6 + wn, y + 3.5, w * 0.6 - wn - 8); ctx.restore(); }
         ctx.fillText(tTgl, x + w * 0.64, y + 4); const wt = ctx.measureText(tTgl).width;
         R.garis(ctx, x + w * 0.64 + wt + 2, y + 4.4, x + w - 2, y + 4.4, '#B5BBC0', 0.3);
         ctx.restore();

@@ -52,7 +52,7 @@ window.KTT = window.KTT || {};
     return f.buat(n, R.rng((+r.seed || 1) * 31 + urut * 7919 + kodeBhs[r.bhs] * 104729), r.bhs);
   };
   P.opsi = function (f, r, K, kunci) {
-    return { bhs: r.bhs, tema: R.tema[R.paket[f.paket].tema], mode: f.mode, kunci: !!kunci, K, akun: P.akun() };
+    return { bhs: r.bhs, tema: R.tema[R.paket[f.paket].tema], mode: f.mode, kunci: !!kunci, K, akun: P.akun(), namaAnak: P.namaAnak || '' };
   };
   const D = (v, bhs) => R.datar(v, bhs);
   const teksB = (bhs, id, en) => (bhs === 'en' ? en : bhs === 'dwi' ? `${id} / ${en}` : id);
@@ -80,6 +80,12 @@ window.KTT = window.KTT || {};
       R.tengah(ctx, jd, kx + kw / 2, 54, uk, 900, t.tua);
       if (o.bhs === 'dwi' && judul.en && judul.en !== judul.id) R.tengah(ctx, judul.en, kx + kw / 2, 54 + uk * 0.95, Math.min(8, uk * 0.55), 700, R.abu);
       let y = 78; (sub || []).forEach(s => { R.tengah(ctx, s, kx + kw / 2, y, R.pas(ctx, s, kw - 20, 5, 700), 700, R.tinta); y += 7.5; });
+      // pesanan custom: pita nama anak di tepi bawah kartu judul
+      if (o.namaAnak) {
+        const tn = o.bhs === 'en' ? `Belongs to ${o.namaAnak}` : `Milik ${o.namaAnak}`, un = R.pas(ctx, tn, kw - 50, 8, 900);
+        ctx.save(); ctx.font = R.font(un, 900); const lw = ctx.measureText(tn).width + 16; ctx.restore();
+        R.kotak(ctx, kx + kw / 2 - lw / 2, 112, lw, 13, 6.5, t.utama); R.tengah(ctx, tn, kx + kw / 2, 118.5, un, 900, '#FFFFFF');
+      }
       // contoh halaman
       const ada = (contoh || []).slice(0, 3), mw = 76, mh = mw * K.h / K.w, cy = 130;
       ada.forEach((kv, i) => { const off = (i - (ada.length - 1) / 2); P.gambarMini(ctx, kv, K.w / 2 - mw / 2 + off * 56, cy + Math.abs(off) * 10, mw, mh, off * 0.12); });
@@ -158,7 +164,7 @@ window.KTT = window.KTT || {};
   };
   // pembuka paket: sampul, daftar isi, cara memakai
   P.dokumenPembuka = function (r, daftar, K) {
-    const tema = P.tema(r), o = { bhs: r.bhs, tema, mode: 'warna', kunci: false, K, akun: P.akun() };
+    const tema = P.tema(r), o = { bhs: r.bhs, tema, mode: 'warna', kunci: false, K, akun: P.akun(), namaAnak: P.namaAnak || '' };
     const contoh = daftar.slice(0, 3).map((f, i) => { const h = P.halFormat(f, Object.assign({}, r, { hal: 6 }), i)[0]; return P.renderMini(h, P.opsi(f, r, K, false), 1.3); });
     const nHal = daftar.reduce((a, f) => a + Math.max(4, Math.min(120, +r.hal || f.hal || 40)), 0);
     const baris = []; let grup = null;
@@ -189,6 +195,7 @@ window.KTT = window.KTT || {};
     return pdf.output(keluaran || 'blob');
   };
   const nol = (i) => String(i).padStart(2, '0');
+  P.namaAnak = ''; // pesanan custom (diisi dari dashboard, tidak disimpan)
   P.namaFile = (v, bhs) => KTT.slug(D(v, bhs === 'en' ? 'en' : 'id'));
   const daftarKertas = r => (r.kertas === 'keduanya' ? ['a4', 'letter'] : [r.kertas || 'a4']);
   const labelKertas = k => (k === 'letter' ? 'US-Letter' : 'A4');
@@ -214,7 +221,7 @@ window.KTT = window.KTT || {};
   };
   P.unduhProduk = async function (r, lapor) {
     const daftar = P.daftarResep(r), kertas = daftarKertas(r);
-    const dasar = `${P.namaFile(P.judul(r), r.bhs)}-${r.bhs}`;
+    const dasar = `${P.namaFile(P.judul(r), r.bhs)}-${r.bhs}${P.namaAnak ? '-' + KTT.slug(P.namaAnak) : ''}`;
     if (daftar.length === 1 && kertas.length === 1) {
       const K = R.kertas[kertas[0]];
       const blob = await P.pdf(P.dokumenFormat(daftar[0], r, 0, K, true), K, r.dpi, (a, b) => lapor && lapor(`Halaman ${a}/${b}`, a / b), D(P.judul(r), r.bhs));
