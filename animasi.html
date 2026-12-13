@@ -39,12 +39,13 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
 .progres{height:8px;background:#eee;border-radius:99px;overflow:hidden;width:260px}.progres i{display:block;height:100%;background:#489496;width:0}
 </style></head><body>
 <nav><b class="judul">🎬 Cerita Pak RT</b>
-  <button data-tab="ide">💡 Ide</button><button data-tab="naskah">📝 Naskah</button><button data-tab="studio">🎙️ AI Studio</button><button data-tab="gambar">🖼️ Gambar</button><button data-tab="rakit">🎞️ Rakit</button><button data-tab="paket">⬆️ Paket unggah</button><button data-tab="kitab">📖 Kitab seri</button><button data-tab="atur">⚙️ Pengaturan</button>
+  <button data-tab="ide">💡 Ide</button><button data-tab="naskah">📝 Naskah</button><button data-tab="studio">🎙️ AI Studio</button><button data-tab="gambar">🖼️ Gambar</button><button data-tab="rakit">🎞️ Rakit</button><button data-tab="paket">⬆️ Paket unggah</button><button data-tab="panjang">📺 Video panjang</button><button data-tab="kitab">📖 Kitab seri</button><button data-tab="atur">⚙️ Pengaturan</button>
   <a href="index.html">Studio Komik →</a> <a href="cerita.html">Pabrik Cerita →</a> <a href="reseller.html">Pabrik Reseller →</a></nav>
-<div id="epBar"><b>Episode</b><select id="epPilih"></select><span id="epStatus" class="ket"></span><b id="msg"></b></div>
+<div id="epBar"><b>Seri</b><select id="seriPilih" style="min-width:180px"></select><b>Episode</b><select id="epPilih"></select><span id="epStatus" class="ket"></span><b id="msg"></b></div>
 
 <section id="ide" class="panel"><h2>💡 Cari ide</h2>
-  <p class="ket">Salin perintah, tempel di Gemini atau ChatGPT, lalu tempel jawabannya di bawah. Perintah otomatis memuat Kitab seri, benang merah musim, ringkasan episode yang sudah ada, dan daftar genre.</p>
+  <div id="ideNovel" style="display:none"></div>
+  <div id="ideAI"><p class="ket">Salin perintah, tempel di Gemini atau ChatGPT, lalu tempel jawabannya di bawah. Perintah otomatis memuat Kitab seri, benang merah musim, ringkasan episode yang sudah ada, dan daftar genre.</p>
   <div class="bar"><label>Sumber ide <select id="ideSumber"><option value="bebas">Keseharian yang relatable</option><option value="tren_ketik">Isu ramai (saya ketik)</option><option value="tren_cari">Isu ramai (AI cari sendiri)</option><option value="momen">Momen tertentu</option></select></label>
     <input id="ideIsu" placeholder="isu ramai, mis. penjual bawa dagangan di kereta lalu ada yang protes" style="flex:2;min-width:260px"></div>
   <div class="bar">
@@ -52,7 +53,7 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
   <input id="ideCatatan" placeholder="catatan tambahan untuk AI (opsional), mis. 'minggu ini banyak horor'" style="width:100%;box-sizing:border-box">
   <div class="bar"><button id="btnIde" class="utama">1. Salin perintah cari ide (5 ide)</button><span id="ideInfo" class="ket"></span></div>
   <textarea id="ideJson" rows="5" placeholder="2. Tempel jawaban AI di sini"></textarea>
-  <div class="bar"><button id="btnTempelIde">Masukkan ke bank ide</button><span id="softInfo" class="ket"></span></div>
+  <div class="bar"><button id="btnTempelIde">Masukkan ke bank ide</button><span id="softInfo" class="ket"></span></div></div>
   <div id="bankIde"></div></section>
 
 <section id="naskah" class="panel"><h2>📝 Naskah episode</h2>
@@ -89,6 +90,8 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
 
 <section id="paket" class="panel"><h2>⬆️ Paket unggah</h2><div id="paketIsi"></div></section>
 
+<section id="panjang" class="panel"><h2>📺 Video panjang (YouTube 16:9)</h2><div id="panjangIsi"></div></section>
+
 <section id="kitab" class="panel"><h2>📖 Kitab seri</h2>
   <p class="ket">Selalu disertakan ke perintah ide dan naskah. Resep suara tiap tokoh: <b>suara</b> dan <b>gaya khas</b> tidak berubah, <b>warna tema</b> diambil dari genre episode.</p>
   <div id="kitabIsi"></div></section>
@@ -103,5 +106,5 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
     <div id="musikDaftar"></div></div></section>
 
 <script src="vendor/mp4-muxer.js"></script>
-<script type="module" src="src/animasi/cerita.js?v=4"></script>
+<script type="module" src="src/animasi/cerita.js?v=5"></script>
 </body></html>

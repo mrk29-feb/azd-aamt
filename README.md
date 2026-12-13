@@ -63,6 +63,13 @@ Mesin saat ini (12): Labirin, Cari Kata, TTS bergambar, Sudoku bergambar, Sandi 
 
 Resep: Misi Libur Pipit, 20 Labirin, 15 Cari Kata, Siap Masuk SD, Kumpulan Teka-teki Pak RT, Tantangan Hemat 30 Hari, Discover Indonesia with Pipit.
 
+## Studio Animasi (`animasi.html`)
+Shorts 9:16 bersambung per musim (src/animasi/cerita.js), suara dari AI Studio, gambar dari Gemini.
+
+- **Seri.** Pemilih *Seri* di bilah atas. Cerita Pak RT adalah seri pertama dan tetap memakai kunci penyimpanan lama (`c_kitab`, `c_eps`, `cm_<no>`), jadi data lama tidak dipindah. Tiap novel byLia bisa jadi seri sendiri lewat 📖 Kitab seri → *+ Seri novel (impor paket adegan)*; datanya di kunci `…__novel_<id>` dan `cm_novel_<id>_<no>`. Seri novel punya narator, gaya gambar, tingkat konten "Manis", adegan kunci di tab Ide, dan Shorts yang berhenti sebelum akhir cerita dengan ajakan membaca di KaryaKarsa / Google Play Books.
+- **Format paket adegan** (ekspor Novela Studio): `/mnt/project-files/shared/format-paket-adegan-novel.md`. Impor menyaring adegan di luar `batas_aman`.
+- **📺 Video panjang** (src/animasi/panjang.js): satu musim jadi satu video YouTube 1920×1080 dengan sisi kabur, narasi pembuka/jembatan/penutup, daftar bab, thumbnail 16:9, dan teks unggah. Render di Chrome laptop dalam dua tahap: tiap bagian ditulis ke folder kerja (`seg-<id>.v.bin`, `.a.bin`, `.json`; bagian yang tidak berubah dilewati), lalu *Satukan* menulis MP4 langsung ke file. Mode "cerita panjang baru" disiapkan di `MODE.cerita`, belum dibangun.
+
 ## Pabrik Reseller (`reseller.html`)
 
 Lini lembar kerja umum yang bisa dijual ulang (tanpa tokoh dan cerita Kos Tanggal Tua). Gaya Montessori lembut, tanpa AI, semua soal diacak dengan kunci jawaban.
