@@ -545,7 +545,9 @@
       el('button', { class: 'b2', teks: 'Pratinjau halaman', onclick: () => { const win = window.open(); win.document.write(P.halaman(isi, x, { alamat: S.alamat, tautan: S.tautan }).replace(/\.\.\/(fonts|cerita)\//g, ASET + '$1/')); } })]));
     // sampul
     const kv = el('canvas', { class: 'pratinjau', width: 1080, height: 1080 });
-    const latarBlob = isi ? await gbrAmbil(isi.id + '/' + Object.keys(isi.latar)[0]) : null;
+    // hanya jilid yang punya gambar latar; Warnai lalu Hidup, Kuis, Suara, dan paket memakai latar gradasi
+    const kunciLatar = isi && isi.id && isi.latar ? Object.keys(isi.latar)[0] : null;
+    let latarBlob = null; if (kunciLatar) { try { latarBlob = await gbrAmbil(isi.id + '/' + kunciLatar); } catch (e) {} }
     const muatImg = src => new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
     const latar = latarBlob ? await muatImg(URL.createObjectURL(latarBlob)) : null;
     const tokoh = await tokohSampul(x, muatImg);
