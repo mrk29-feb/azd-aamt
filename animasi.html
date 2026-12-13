@@ -45,7 +45,9 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
 
 <section id="ide" class="panel"><h2>💡 Cari ide</h2>
   <p class="ket">Salin perintah, tempel di Gemini atau ChatGPT, lalu tempel jawabannya di bawah. Perintah otomatis memuat Kitab seri, benang merah musim, ringkasan episode yang sudah ada, dan daftar genre.</p>
-  <div class="bar"><label>Sumber ide <select id="ideSumber"><option value="bebas">Bebas dari keseharian</option><option value="tren">Tren yang sedang ramai</option><option value="momen">Momen tertentu</option></select></label>
+  <div class="bar"><label>Sumber ide <select id="ideSumber"><option value="bebas">Keseharian yang relatable</option><option value="tren_ketik">Isu ramai (saya ketik)</option><option value="tren_cari">Isu ramai (AI cari sendiri)</option><option value="momen">Momen tertentu</option></select></label>
+    <input id="ideIsu" placeholder="isu ramai, mis. penjual bawa dagangan di kereta lalu ada yang protes" style="flex:2;min-width:260px"></div>
+  <div class="bar">
     <input id="ideMomen" placeholder="momen atau kaitan (mis. malam Jumat, tanggal tua) · selalu ikut terkirim bila diisi" style="flex:1;min-width:220px"></div>
   <input id="ideCatatan" placeholder="catatan tambahan untuk AI (opsional), mis. 'minggu ini banyak horor'" style="width:100%;box-sizing:border-box">
   <div class="bar"><button id="btnIde" class="utama">1. Salin perintah cari ide (5 ide)</button><span id="ideInfo" class="ket"></span></div>
@@ -66,7 +68,7 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
   <div id="studioIsi"></div></section>
 
 <section id="gambar" class="panel"><h2>🖼️ Gambar adegan</h2>
-  <p class="ket">Untuk tiap adegan: salin prompt, buat gambar di Gemini dengan <b>melampirkan gambar line up</b>, lalu unggah. Klik pada gambar untuk menandai titik fokus kamera (mis. wajah yang penting).</p>
+  <p class="ket">Untuk tiap adegan: salin prompt, buat gambar di Gemini dengan melampirkan yang tertulis di <b>Lampirkan ke Gemini</b> (selalu gambar line up), lalu unggah. Klik pada gambar untuk menandai titik fokus kamera (mis. wajah yang penting).</p>
   <div id="gambarIsi"></div></section>
 
 <section id="rakit" class="panel"><h2>🎞️ Rakit video</h2>
@@ -78,7 +80,9 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
     <div class="bar"><button id="btnPerkiraan">Selaraskan otomatis (perkiraan)</button><button id="btnWhisper">🎯 Selaraskan akurat (Whisper)</button><div class="progres"><i id="wBar"></i></div><span id="selarasInfo" class="ket"></span></div>
     <p class="ket">Whisper berjalan di browser ini. Pertama kali, model (±40–80 MB) diunduh otomatis dan disimpan; berikutnya langsung jalan. Pakai laptop dengan Chrome atau Edge. Audio tidak dikirim ke mana pun.</p>
     <div id="waktuAdegan"></div></div>
-  <div class="kartu"><b>3. Pratinjau & ekspor</b>
+  <div class="kartu"><b>3. Musik latar episode ini</b>
+    <div id="musikEp"></div></div>
+  <div class="kartu"><b>4. Pratinjau & ekspor</b>
     <div class="bar"><button id="btnSiapkan" class="utama">Siapkan pratinjau</button><button id="play">▶ Putar</button><input id="time" type="range" min="0" step="0.01" value="0" style="flex:1"><span id="tv" class="ket"></span></div>
     <canvas id="cv"></canvas>
     <div class="bar"><span id="durasi" class="durasi"></span><select id="q"><option value="1">1080p</option><option value=".6667">720p</option></select><button id="btnEkspor" class="utama">Ekspor MP4</button><button id="btnSampul">Unduh sampul (PNG)</button></div></div></section>
@@ -95,9 +99,9 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
     <label><input type="checkbox" id="setWm2"> Tanda kedua samar (berpindah tiap adegan)</label></div>
   <label class="blok">Produk untuk soft sell (satu per baris, nama dan singkat isinya)<textarea id="setProduk" rows="3"></textarea></label>
   <div class="kartu"><b>Musik latar</b> <span class="ket">(unduh dari YouTube Audio Library, filter "Attribution not required")</span>
-    <div class="bar"><input id="music" type="file" accept="audio/*"><label>Volume musik <input id="setVol" type="number" min="0" max="1" step="0.02" style="width:70px"></label><label>Volume efek <input id="setVolSfx" type="number" min="0" max="1.5" step="0.05" style="width:70px"></label></div>
+    <div class="bar"><label>Unggah musik (boleh banyak) <input id="music" type="file" accept="audio/*" multiple></label><label>Volume musik <input id="setVol" type="number" min="0" max="1" step="0.02" style="width:70px"></label><label>Volume efek <input id="setVolSfx" type="number" min="0" max="1.5" step="0.05" style="width:70px"></label></div>
     <div id="musikDaftar"></div></div></section>
 
 <script src="vendor/mp4-muxer.js"></script>
-<script type="module" src="src/animasi/cerita.js?v=3"></script>
+<script type="module" src="src/animasi/cerita.js?v=4"></script>
 </body></html>

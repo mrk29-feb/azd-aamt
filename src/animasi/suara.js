@@ -14,9 +14,16 @@ const render = async (dur, isi) => { const ac = new OfflineAudioContext(1, Math.
 function derau(ac, dur) { const b = ac.createBuffer(1, Math.ceil(SR * dur), SR), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(); s.buffer = b; return s; }
 
 /* Efek suara */
-export const SFX = ['boing', 'jreng', 'jangkrik', 'whoosh', 'ding', 'tada', 'ketuk', 'deg', 'angin', 'kriet'];
+export const SFX = ['boing', 'jreng', 'jangkrik', 'whoosh', 'ding', 'tada', 'ketuk', 'deg', 'angin', 'kriet', 'kejut'];
 export async function sfx(nama) {
-  const dur = { boing: .6, jreng: 1.4, jangkrik: 2.2, whoosh: .45, ding: .8, tada: 1.3, ketuk: 1.5, deg: 1.6, angin: 2.6, kriet: 1.2 }[nama] || .5;
+  const dur = { boing: .6, jreng: 1.4, jangkrik: 2.2, whoosh: .45, ding: .8, tada: 1.3, ketuk: 1.5, deg: 1.6, angin: 2.6, kriet: 1.2, kejut: 1.4 }[nama] || .5;
+  /* jumpscare kocak: hentakan nada sumbang + ledakan derau + dentum rendah (tanpa jeritan) */
+  if (nama === 'kejut') return render(dur, ac => {
+    const out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+    [233, 247, 349, 370, 494].forEach(f => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.04, 0); o.frequency.exponentialRampToValueAtTime(f * .97, .9); g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(.16, .008); g.gain.exponentialRampToValueAtTime(.001, 1.2); o.connect(g).connect(out); o.start(0); o.stop(1.25); });
+    const s = derau(ac, .5), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'highpass'; f.frequency.value = 1800; g.gain.setValueAtTime(.9, 0); g.gain.exponentialRampToValueAtTime(.001, .35); s.connect(f).connect(g).connect(out); s.start(0);
+    const b = ac.createOscillator(), bg = ac.createGain(); b.frequency.setValueAtTime(90, 0); b.frequency.exponentialRampToValueAtTime(32, .7); bg.gain.setValueAtTime(1.1, 0); bg.gain.exponentialRampToValueAtTime(.001, .9); b.connect(bg).connect(out); b.start(0); b.stop(.95);
+  });
   if (['ketuk', 'deg', 'angin', 'kriet'].includes(nama)) return render(dur, ac => {
     const out = ac.createGain(); out.gain.value = .8; out.connect(ac.destination);
     if (nama === 'ketuk') for (let i = 0; i < 3; i++) { const t = i * .42, s = derau(ac, .12), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 520; g.gain.setValueAtTime(1.4, t); g.gain.exponentialRampToValueAtTime(.001, t + .11); s.connect(f).connect(g).connect(out); s.start(t); const o = ac.createOscillator(), og = ac.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(70, t + .1); og.gain.setValueAtTime(.7, t); og.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(og).connect(out); o.start(t); o.stop(t + .13); }

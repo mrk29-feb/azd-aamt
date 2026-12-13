@@ -1,7 +1,7 @@
 /* 🎬 Cerita Pak RT · Studio Animasi Kos Tanggal Tua (YouTube Shorts 9:16, bersambung per musim).
    Alur: Kitab seri → Ide → Naskah (AI di luar) → Kartu AI Studio (suara) → Gambar adegan (Gemini + line up)
    → Rakit (selaras teks–suara, subtitle per kata, gerak kamera, efek, musik, watermark) → MP4 → Paket unggah. */
-import { sfx, SFX } from './suara.js';
+import { sfx, SFX } from './suara.js?v=2';
 
 const $ = i => document.getElementById(i);
 const el = (tag, props, par) => { const e = Object.assign(document.createElement(tag), props); par?.append(e); return e; };
@@ -14,10 +14,24 @@ const salin = async (t, info) => { try { await navigator.clipboard.writeText(t);
 const jsonDari = raw => { const a = raw.indexOf('{'), b = raw.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('bukan JSON'); return JSON.parse(raw.slice(a, b + 1)); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ASET_TM = 'https://raw.githubusercontent.com/littlefindsbylia/taman-main/main/aset/';
-const W = 1080, H = 1920, EKOR = 1.8, KATA_PER_DTK = 2.75, MAKS_DTK = 170;
+const W = 1080, H = 1920, EKOR = 1.8, LAJU_AWAL = 2.0, MAKS_DTK = 150, BATAS_SHORTS = 180, JEDA_BLOK = .3;
 const TEMPO_AWAL = 'Tempo cepat dan mengalir seperti pendongeng yang bersemangat; jeda panjang HANYA sebelum punchline';
 const KOMEDI_AWAL = 'Komedi receh dan konyol khas Indonesia, bukan lucu sopan. Wajib pakai minimal 3 teknik ini: salah paham yang makin parah, eskalasi absurd (masalah kecil jadi heboh tak masuk akal), reaksi lebay tokoh, pola tiga (dua kali normal, ketiga kali melenceng), callback ke lelucon awal di bagian akhir, dan punchline yang tidak tertebak. Hindari lelucon yang dijelaskan, nasihat panjang, dan dialog kaku seperti buku pelajaran. Kalimat pendek, bahasa sehari-hari anak kos.';
-const MODE = { panjang: { nama: 'Panjang 90–120 detik', kata: [260, 330], adegan: [10, 14], dtk: [85, 125] }, padat: { nama: 'Padat 60–75 detik', kata: [150, 190], adegan: [6, 9], dtk: [55, 80] } };
+const KOMEDI_BARU = 'Komedi receh, santai, dan konyol khas tongkrongan Indonesia, bukan lucu sopan atau lucu buku pelajaran. Wajib pakai minimal 3 teknik: salah paham yang makin parah, eskalasi absurd (masalah kecil jadi heboh tak masuk akal), reaksi lebay, pola tiga (dua kali normal, ketiga melenceng), logika ngawur yang diyakini sepenuh hati, plesetan ringan, callback ke lelucon awal di bagian akhir, dan punchline yang tidak tertebak. Contoh rasa recehnya: "Dodo bilang dompetnya lagi diet. Saya intip. Bukan diet. Mati suri." · "Tata mencatat pengeluaran sampai recehan. Koin yang jatuh ke got dicatat sebagai utang alam semesta." · "Pak Irit menawar tarif parkir sampai tukang parkirnya ragu, sebenarnya siapa yang jaga motor siapa." Lelucon tidak pernah dijelaskan. Kalimat pendek, bahasa sehari-hari anak kos, boleh kata seru seperti "lah", "kok bisa", "astaga". Pesan baik paling banyak satu kalimat ringan di akhir, tidak menggurui.';
+const LOKASI_AWAL = {
+  kamar_dodo: { nama: 'Kamar kos Dodo', deskripsi: 'kamar sempit 3x3 meter, dinding krem kusam, kasur tipis di lantai, meja lipat kecil, hoodie kuning tergantung di paku, jendela kecil bertirai biru' },
+  lorong_kos: { nama: 'Lorong Kos Tanggal Tua', deskripsi: 'lorong panjang berlantai keramik putih keabuan, deretan pintu kamar kayu cokelat bernomor, galon air di ujung lorong, papan pengumuman, bohlam kuning di langit-langit' },
+  dapur_kos: { nama: 'Dapur bersama kos', deskripsi: 'kompor dua tungku, rak piring, kulkas kecil penuh label nama, meja kayu, dinding keramik hijau muda' },
+  teras_kos: { nama: 'Teras depan kos', deskripsi: 'bangku kayu panjang, jemuran, sandal berserakan, pagar besi hijau, papan nama "Kos Tanggal Tua"' },
+  rumah_keluarga: { nama: 'Rumah keluarga Dodo di kampung', deskripsi: 'ruang tamu sederhana, kursi rotan, foto keluarga di dinding, TV tabung, tikar pandan' },
+  gang_kampung: { nama: 'Gang kampung', deskripsi: 'jalan semen sempit, pagar rumah warna-warni, pot tanaman, tiang listrik, pos ronda di sudut' },
+  warung: { nama: 'Warung kelontong', deskripsi: 'etalase kaca, toples kerupuk, sachet kopi bergantungan, bangku panjang di depan' },
+  kampus_tata: { nama: 'Kampus Tata', deskripsi: 'koridor kelas dengan papan tulis putih, kursi lipat, mading penuh poster, taman kecil dan kantin kampus' },
+  kantor: { nama: 'Kantor tempat kerja', deskripsi: 'meja kerja berkubikel abu-abu, laptop, dispenser air, papan target di dinding, lampu neon' },
+  pasar: { nama: 'Pasar tradisional', deskripsi: 'lapak sayur dan ikan beratap terpal biru, timbangan, keranjang bambu, lantai basah' },
+  kereta: { nama: 'Gerbong kereta', deskripsi: 'kursi panjang saling berhadapan, pegangan tangan kuning, jendela lebar, lantai abu-abu, penumpang duduk dan berdiri' }
+};
+const MODE = { panjang: { nama: 'Panjang 120–150 detik', adegan: [10, 13], dtk: [120, 150] }, padat: { nama: 'Padat 60–75 detik', adegan: [6, 9], dtk: [60, 75] } };
 
 /* ======================= penyimpanan ======================= */
 const db = await new Promise((ok, no) => { const q = indexedDB.open('kos-animasi', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
@@ -48,7 +62,8 @@ function kitabAwal() {
       petualangan: { suara: 'bersemangat, cepat, penuh energi', visual: 'dinamis, sudut pandang lebar, gerak' }
     },
     tempo: TEMPO_AWAL,
-    komedi: KOMEDI_AWAL,
+    komedi: KOMEDI_BARU,
+    lokasi: JSON.parse(JSON.stringify(LOKASI_AWAL)),
     tag: 'argh, breath, cackle, cheer, chuckle, gasp, giggle, groan, growl, grr, grunt',
     musim: [{ no: 1, judul: 'Musim 1', benang: '', target: 12 }], aktif: 1
   };
@@ -58,13 +73,28 @@ function kitabAwal() {
 const A = (await idb('aset')) || { music: [], logo: null }; A.music ||= [];
 const SET = Object.assign({ akun: '@littlefindsbylia', lynk: 'https://lynk.id/kap29', musik: 0, volMusik: .12, volSfx: .7, wm2: true, produk: '' }, (await idb('c_set')) || {});
 const KITAB = (await idb('c_kitab')) || kitabAwal();
-KITAB.tempo ??= TEMPO_AWAL; KITAB.komedi ??= KOMEDI_AWAL;
+KITAB.tempo ??= TEMPO_AWAL; KITAB.komedi ??= KOMEDI_BARU;
+if (KITAB.komedi === KOMEDI_AWAL) KITAB.komedi = KOMEDI_BARU; // teks bawaan lama yang belum diubah: naikkan diam-diam
+KITAB.lokasi ??= JSON.parse(JSON.stringify(LOKASI_AWAL));
 let EPS = (await idb('c_eps')) || [], IDE = (await idb('c_ide')) || [];
 const simpan = { set: () => idb('c_set', SET), kitab: () => idb('c_kitab', KITAB), eps: () => idb('c_eps', EPS), ide: () => idb('c_ide', IDE), aset: () => idb('aset', A) };
+/* musik: tiap lagu punya id; bawaan = SET.musikId; per episode = e.musik (id | 'tanpa' | kosong = bawaan) */
+if (A.music.some(x => !x.id)) { A.music.forEach(x => x.id ||= crypto.randomUUID()); await simpan.aset(); }
+if (SET.musikId === undefined) { SET.musikId = A.music[SET.musik]?.id || ''; await simpan.set(); }
+const musikById = id => A.music.find(x => x.id === id);
+const musikEpisode = e => e?.musik === 'tanpa' ? null : musikById(e?.musik) || musikById(SET.musikId) || null;
+/* kecepatan bicara terkalibrasi: kata per detik dari episode yang sudah dirakit (SET.laju = { no: kpd }) */
+SET.laju ||= {};
+const lajuData = () => Object.values(SET.laju).filter(v => v > .8 && v < 5).slice(-6);
+const laju = () => { const d = lajuData(); return d.length ? clamp(d.reduce((a, b) => a + b, 0) / d.length, 1.3, 3.6) : LAJU_AWAL; };
+const lajuTeks = () => `${laju().toFixed(2)} kata/detik${lajuData().length ? ` (dari ${lajuData().length} episode yang sudah dirakit)` : ' (perkiraan awal; makin tepat setelah episode dirakit)'}`;
+/* jumlah kata agar perkiraan durasi jatuh di rentang detik tertentu (jeda per blok ±2 blok per adegan) */
+const kataUntuk = (dtk, adegan) => Math.max(60, Math.round((dtk - EKOR - JEDA_BLOK * adegan * 2) * laju()));
+const targetKata = md => [kataUntuk(md.dtk[0], md.adegan[0]), kataUntuk(md.dtk[1] - 8, md.adegan[1])];
 let pilih = EPS.length ? EPS[EPS.length - 1].no : null;
 const ep = () => EPS.find(e => e.no === pilih);
 const media = {};
-async function M() { const e = ep(); if (!e) return null; return media[e.no] ||= (await idb('cm_' + e.no)) || { audio: [], img: {}, fokus: {}, waktu: null }; }
+async function M() { const e = ep(); if (!e) return null; return media[e.no] ||= (await idb('cm_' + e.no)) || { audio: [], img: {}, fokus: {}, acuan: {}, waktu: null }; }
 const simpanM = async () => { const e = ep(); if (e && media[e.no]) await idb('cm_' + e.no, media[e.no]); };
 const musimAktif = () => KITAB.musim.find(m => m.no === KITAB.aktif) || KITAB.musim[0];
 const kode = e => `S${e.musim}E${String(e.eps).padStart(2, '0')}`;
@@ -102,11 +132,14 @@ MUSIM ${m.no}${m.judul ? ' "' + m.judul + '"' : ''} (${m.target} episode)
 Benang merah: ${m.benang || '(belum ditentukan; usulkan yang menarik dan sederhana)'}
 ${lalu.length ? 'Yang sudah terjadi:\n' + lalu.map(x => `- E${x.eps} "${x.judul}": ${x.ringkasan}`).join('\n') : 'Belum ada episode di musim ini.'}
 
+LOKASI TETAP (pakai id bila cocok dan salin deskripsinya; boleh membuat lokasi baru bila cerita membutuhkan):
+${Object.entries(KITAB.lokasi || {}).map(([id, l]) => `- ${id} = ${l.nama}: ${l.deskripsi}`).join('\n')}
+
 PAGAR: ${KITAB.pagar}`;
 }
 function perintahPeta(m) {
   const ada = EPS.filter(e => e.musim === m.no && e.ringkasan).sort((a, b) => a.eps - b.eps), t = m.target;
-  return `Susun rencana Musim ${m.no} serial YouTube Shorts "Cerita Pak RT" berisi ${t} episode (90–120 detik per episode).
+  return `Susun rencana Musim ${m.no} serial YouTube Shorts "Cerita Pak RT" berisi ${t} episode (120–150 detik per episode).
 
 KITAB SERI
 ${teksKitab()}
@@ -120,6 +153,7 @@ ATURAN
 - Setiap episode tetap lucu dan bisa dinikmati penonton baru, tetapi benang merah maju bertahap.
 - Ada titik balik di tengah musim (sekitar E${Math.ceil(t / 2)}), puncak kekacauan di E${t - 1}, dan penutup musim di E${t} yang menyelesaikan benang merah sambil menyisakan pancingan untuk musim berikutnya.
 - Variasikan genre kedua dan tokoh tamu (satu tamu bersuara per episode, id dari Kitab).
+- Cerita dekat dengan keseharian (tetangga, grup WA RT, parkir, kerja, kuliah, belanja) dan tokoh boleh pergi ke mana pun cerita membutuhkan, tidak harus di kos.
 - "peran": label singkat posisi episode, mis. pengenalan, masalah muncul, salah langkah, titik balik, makin kacau, puncak, penutup.
 
 Jawab HANYA JSON:
@@ -180,6 +214,8 @@ function kitabUI() {
     isian(k, 'Sifat', t.sifat, v => t.sifat = v);
     isian(k, 'Suara di AI Studio (tetap)', t.suara, v => t.suara = v).placeholder = 'mis. Enzo';
     isian(k, 'Gaya khas (tetap)', t.gaya, v => t.gaya = v);
+    const lu = el('input', { type: 'checkbox', checked: t.lineup !== false }, el('label', { className: 'ket', textContent: ' Ada di gambar line up' }, k)); lu.onchange = () => { t.lineup = lu.checked; simpan.kitab(); };
+    lu.parentElement.prepend(lu);
     if (id !== 'pak_rt') btn('Hapus tokoh', () => { if (confirm('Hapus ' + t.nama + '?')) { delete KITAB.tokoh[id]; simpan.kitab(); kitabUI(); } }, k, 'kecil');
   });
   btn('+ Tokoh', () => { const n = prompt('Nama tokoh baru (mis. Bu Warung):'); if (!n) return; const id = slug(n); if (KITAB.tokoh[id]) return alert('Sudah ada.'); KITAB.tokoh[id] = { nama: n, tampilan: '', sifat: '', suara: '', gaya: '', warna: '#B8E0FF' }; simpan.kitab(); kitabUI(); }, tk);
@@ -192,8 +228,22 @@ function kitabUI() {
     if (g !== 'komedi') btn('Hapus', () => { delete KITAB.genre[g]; simpan.kitab(); kitabUI(); }, k, 'kecil');
   });
   btn('+ Genre', () => { const n = slug(prompt('Nama genre (mis. thriller):') || ''); if (!n || KITAB.genre[n]) return; KITAB.genre[n] = { suara: '', visual: '' }; simpan.kitab(); kitabUI(); }, gk);
+  const lk = el('div', { className: 'kartu' }, w); el('h4', { textContent: '📍 Lokasi tetap' }, lk);
+  el('p', { className: 'ket', textContent: 'Deskripsi lokasi disalin kata per kata ke setiap prompt gambar adegan di lokasi itu, supaya latarnya konsisten. Kondisi (malam, mati lampu, hujan) ditulis AI per episode.' }, lk);
+  Object.entries(KITAB.lokasi).forEach(([id, l]) => {
+    const k = el('div', { className: 'kartu' }, lk); el('b', { textContent: id }, k);
+    isian(k, 'Nama', l.nama, v => l.nama = v); isian(k, 'Deskripsi tetap (bentuk ruang, benda, warna)', l.deskripsi, v => l.deskripsi = v);
+    btn('Hapus lokasi', () => { if (confirm('Hapus lokasi ' + l.nama + '?')) { delete KITAB.lokasi[id]; simpan.kitab(); kitabUI(); } }, k, 'kecil');
+  });
+  btn('+ Lokasi', () => { const n = prompt('Nama lokasi baru (mis. Stasiun kereta):'); if (!n) return; const id = slug(n); if (KITAB.lokasi[id]) return alert('Sudah ada.'); KITAB.lokasi[id] = { nama: n, deskripsi: '' }; simpan.kitab(); kitabUI(); }, lk);
   const kk = el('div', { className: 'kartu' }, w); el('h4', { textContent: '😂 Gaya komedi tetap' }, kk);
   area(kk, 'Selalu ikut ke perintah ide dan naskah. Tulis tekniknya, bukan hanya kata sifat.', KITAB.komedi, v => KITAB.komedi = v, 4);
+  const baruAda = KITAB.komedi !== KOMEDI_BARU || Object.keys(LOKASI_AWAL).some(id => !KITAB.lokasi[id]);
+  if (baruAda) btn('Pakai versi baru (komedi receh + contoh lelucon, lokasi baru)', async () => {
+    if (!confirm('Teks gaya komedi diganti versi baru yang lebih receh dan berisi contoh lelucon. Lokasi baru (kampus, kantor, pasar, kereta, dll.) ditambahkan; lokasi yang sudah ada dan genre buatan Bapak tidak diubah. Lanjut?')) return;
+    KITAB.komedi = KOMEDI_BARU; Object.entries(LOKASI_AWAL).forEach(([id, l]) => { KITAB.lokasi[id] ||= { ...l }; });
+    await simpan.kitab(); kitabUI(); msg('Versi baru diterapkan ✓');
+  }, kk, 'kecil');
   const tp = el('div', { className: 'kartu' }, w); el('h4', { textContent: '⏩ Tempo umum' }, tp);
   area(tp, 'Ikut di setiap blok, untuk semua tokoh dan genre', KITAB.tempo, v => KITAB.tempo = v, 2);
   btn('Pakai tempo cepat (perbarui gaya Pak RT & warna genre bawaan)', async () => {
@@ -213,18 +263,23 @@ function teksSambungan(mu, eps) {
   const m = KITAB.musim.find(x => x.no === mu) || musimAktif(), out = [], pt = (m.peta || []).find(x => x.eps === eps), pv = umpanSebelum(mu, eps);
   if (m.peta?.length) out.push(`RENCANA MUSIM ${m.no}:\n${m.peta.map(x => `- E${x.eps} [${x.peran}] ${x.inti}${x.genre ? ' (genre: ' + x.genre + ')' : ''}${x.tamu ? ' (tamu: ' + x.tamu + ')' : ''}`).join('\n')}`);
   if (pt) out.push(`EPISODE INI = E${eps}, PERANNYA DI MUSIM: [${pt.peran}] ${pt.inti}. Jalankan peran ini (boleh dengan cara kreatif), jangan melompat ke peran episode lain.`);
-  if (pv) out.push(`EPISODE SEBELUMNYA (E${pv.eps} "${pv.judul}") DITUTUP DENGAN UMPAN: "${pv.umpanAkhir}". Episode ini WAJIB membuka dengan menjawab atau menindaklanjuti umpan itu dalam 10 detik pertama, dengan cara yang tetap lucu dan bisa dipahami penonton baru.`);
+  if (pv) out.push(`EPISODE SEBELUMNYA (E${pv.eps} "${pv.judul}") DITUTUP DENGAN UMPAN: "${pv.umpanAkhir}". Jangan membuka dengan rekap: kalimat pertama tetap hook baru. Sambungkan umpan itu sesudah hook (adegan 2 atau 3), cukup satu kalimat singkat yang lucu dan bisa dipahami penonton baru.`);
   return out.join('\n\n');
 }
 
 /* ======================= Ide ======================= */
 const sejakSoft = () => { const urut = [...EPS].sort((a, b) => a.no - b.no); let n = 0; for (let i = urut.length - 1; i >= 0; i--) { if (urut[i].soft_sell) return n; n++; } return n; };
+const ATURAN_TREN = `- Untuk isu yang sedang ramai: yang ditertawakan SITUASINYA, bukan kelompok orang, profesi, suku, agama, atau daerah. Kedua pihak boleh sama-sama jadi bahan lelucon dan sama-sama punya sisi yang bisa dimengerti. Tanpa nama orang, akun, atau merek sungguhan; tokohnya selalu warga Cerita Pak RT. Tetap patuhi PAGAR (tanpa politik, tragedi, berita duka).`;
+const CONTOH_SEHARI = 'tetangga membangun pagar sampai memakan bahu jalan, grup WA RT yang ramai salah paham, parkir liar di depan pagar, paket COD yang bukan pesanan, antre galon, iuran kebersihan, kerja kelompok kampus, rapat kantor yang bisa jadi chat, promo tanggal kembar, listrik token habis tengah malam';
 $('btnIde').onclick = () => {
-  const sumber = $('ideSumber').value, m = musimAktif(), sisa = m.target - EPS.filter(e => e.musim === m.no).length;
-  const sumberTeks = sumber === 'tren' ? 'Cari 3–5 hal yang sedang ramai di Indonesia minggu ini (media sosial, kebiasaan baru, obrolan ringan). Pakai tren sebagai SITUASI cerita, bukan menyalin konten orang. Sebutkan trennya di tiap ide.'
-    : sumber === 'momen' ? `Gunakan momen ini: ${$('ideMomen').value || 'momen terdekat di kalender Indonesia'}.` : 'Ide bebas dari keseharian anak kos dan keluarga.';
+  const sumber = $('ideSumber').value, m = musimAktif(), sisa = m.target - EPS.filter(e => e.musim === m.no).length, isu = $('ideIsu').value.trim();
+  if (sumber === 'tren_ketik' && !isu) { $('ideInfo').textContent = 'Ketik dulu isu yang sedang ramai.'; $('ideIsu').focus(); return; }
+  const sumberTeks = sumber === 'tren_cari' ? `Cari sendiri 3–5 hal yang sedang ramai di Indonesia minggu ini (obrolan media sosial, kebiasaan baru, kejadian sehari-hari yang viral). Pakai sebagai SITUASI cerita, bukan menyalin konten orang. Sebutkan trennya di tiap ide.\n${ATURAN_TREN}`
+    : sumber === 'tren_ketik' ? `Isu yang sedang ramai (dari saya): ${isu}\nOlah isu itu menjadi kejadian di dunia Cerita Pak RT (tokoh boleh pergi ke tempat kejadian, mis. naik kereta, ke kampus, ke kantor). Sebutkan trennya di tiap ide.\n${ATURAN_TREN}`
+    : sumber === 'momen' ? `Gunakan momen ini: ${$('ideMomen').value || 'momen terdekat di kalender Indonesia'}.`
+    : `Kejadian sehari-hari yang relatable dan bikin penonton bilang "ini gue banget" atau "tetangga gue banget", mis. ${CONTOH_SEHARI}. Tokoh boleh pergi ke mana pun cerita membutuhkan (kampus, kantor, pasar, kereta), tidak harus di kos.`;
   const produk = SET.produk.trim(), n = epsBerikut(), momen = $('ideMomen').value.trim(), samb = teksSambungan(KITAB.aktif, n);
-  const teks = `Kamu penulis serial YouTube Shorts "Cerita Pak RT" (90–120 detik per episode, cepat dan padat adegan, dinarasikan Pak RT).
+  const teks = `Kamu penulis serial YouTube Shorts "Cerita Pak RT" (120–150 detik per episode, cepat dan padat adegan, dinarasikan Pak RT).
 Tugas: 5 ide untuk EPISODE ${n} musim ${KITAB.aktif}.
 
 KITAB SERI
@@ -239,15 +294,16 @@ SISA EPISODE MUSIM INI: ${Math.max(0, sisa)}${sisa <= 2 ? ' (musim hampir selesa
 ATURAN
 - Tiap ide tetap bisa dinikmati penonton baru: langsung paham dan tertawa tanpa menonton episode sebelumnya.
 - Tiap ide memajukan benang merah musim sedikit saja.
-- Lucu dan konyol, dengan pesan baik yang terasa lewat cerita, tidak menggurui.
-- Cerita harus cukup kaya untuk 10–14 adegan: ada eskalasi berlapis, salah paham atau nyaris ketahuan, twist, lalu punchline.
-- Hook kuat di kalimat pertama, punchline jelas, dan umpan penasaran untuk episode berikutnya.
+- Receh dan konyol, dengan pesan baik yang terasa lewat cerita, tidak menggurui.
+- Cerita harus cukup kaya untuk 10–13 adegan: ada eskalasi berlapis, salah paham atau nyaris ketahuan, twist, lalu punchline.
+- Hook: kalimat pembuka Pak RT paling banyak 8 kata, langsung ke momen paling heboh atau aneh, tanpa salam atau perkenalan.
+- "kejut": ide jumpscare kocak yang MASUK AKAL dari cerita itu sendiri (mis. bunyi "duk" di lorong saat mati lampu ternyata galon jatuh), atau kosongkan bila tidak cocok. Boleh di genre apa pun.
 - Satu tokoh "tamu" yang bersuara (selain Pak RT). Pilih dari id tokoh, atau kosongkan bila Pak RT bercerita sendiri.
-- Variasikan genre dan tokoh tamu antar-ide; jangan mengulang premis yang sudah terjadi.
+- Variasikan genre, lokasi, dan tokoh tamu antar-ide; jangan mengulang premis yang sudah terjadi.
 ${produk ? `- Soft sell: maksimal 1 dari 5 ide boleh memunculkan satu produk berikut secara wajar sebagai properti cerita (bukan iklan): \n${produk.split('\n').map(x => '  • ' + x.trim()).filter(x => x.length > 4).join('\n')}\n  Sudah ${sejakSoft()} episode sejak soft sell terakhir.` : ''}
 
 Beri 5 ide yang MATANG dan berbeda. Jawab HANYA JSON:
-{"ide":[{"judul":"","genre":"horor","hook":"kalimat pembuka Pak RT","premis":"","punchline":"","pesan":"pesan baik satu kalimat","tamu":"id atau kosong","benang":"bagaimana ide ini memajukan benang merah","umpan":"teaser episode berikutnya","soft_sell":"nama produk atau kosong","tren":"nama tren atau kosong"}]}`;
+{"ide":[{"judul":"","genre":"horor","hook":"kalimat pembuka Pak RT, maks 8 kata","premis":"","lokasi":"tempat utama","punchline":"","kejut":"ide jumpscare masuk akal atau kosong","pesan":"pesan baik satu kalimat","tamu":"id atau kosong","benang":"bagaimana ide ini memajukan benang merah","umpan":"teaser episode berikutnya","soft_sell":"nama produk atau kosong","tren":"nama tren atau kosong"}]}`;
   salin(teks, $('ideInfo'));
 };
 $('btnTempelIde').onclick = async () => {
@@ -258,7 +314,7 @@ $('btnTempelIde').onclick = async () => {
 };
 async function jadikanEpisode(x) {
   const no = (EPS.reduce((m, e) => Math.max(m, e.no), 0) || 0) + 1, mu = KITAB.aktif, eps = EPS.filter(e => e.musim === mu).length + 1;
-  EPS.push({ no, musim: mu, eps, judul: x.judul, genre: x.genre || 'komedi', hook: x.hook || '', premis: x.premis || '', punchline: x.punchline || '', pesan: x.pesan || '', tamu: x.tamu || '', benang: x.benang || '', umpan: x.umpan || '', soft_sell: x.soft_sell || '', tren: x.tren || '', durasi: 'panjang', status: 'ide', tanggal: tgl() });
+  EPS.push({ no, musim: mu, eps, judul: x.judul, genre: x.genre || 'komedi', hook: x.hook || '', premis: x.premis || '', punchline: x.punchline || '', pesan: x.pesan || '', tamu: x.tamu || '', benang: x.benang || '', umpan: x.umpan || '', soft_sell: x.soft_sell || '', tren: x.tren || '', kejut: x.kejut || '', lokasi: x.lokasi || '', durasi: 'panjang', status: 'ide', tanggal: tgl() });
   await simpan.eps(); pilih = no; epBar(); tab('naskah');
 }
 function ideUI() {
@@ -269,7 +325,7 @@ function ideUI() {
     const k = el('div', { className: 'kartu' }, w);
     const basi = x.untukEps && x.musim === KITAB.aktif && epsBerikut() > x.untukEps;
     k.innerHTML = `${basi ? `<p class="err" style="margin:0 0 4px">⚠ Dibuat untuk S${x.musim}E${String(x.untukEps).padStart(2, '0')} (sudah lewat). Cek kecocokan, atau pakai sebagai cadangan episode lepas.</p>` : x.untukEps ? `<p class="ket" style="margin:0 0 4px">Untuk S${x.musim}E${String(x.untukEps).padStart(2, '0')}</p>` : ''}<h4>${esc(x.judul)} <span class="chip">komedi + ${esc(x.genre)}</span>${x.tamu ? `<span class="chip">tamu: ${esc(tokohNama(x.tamu))}</span>` : ''}${x.soft_sell ? `<span class="chip">🛍️ ${esc(x.soft_sell)}</span>` : ''}</h4>
-      <div><b>Hook:</b> ${esc(x.hook)}</div><div><b>Premis:</b> ${esc(x.premis)}</div><div><b>Punchline:</b> ${esc(x.punchline)}</div><div><b>Pesan:</b> ${esc(x.pesan)}</div>
+      <div><b>Hook:</b> ${esc(x.hook)}</div><div><b>Premis:</b> ${esc(x.premis)}</div>${x.lokasi ? `<div><b>Lokasi:</b> ${esc(x.lokasi)}</div>` : ''}<div><b>Punchline:</b> ${esc(x.punchline)}</div>${x.kejut ? `<div><b>😱 Kejut:</b> ${esc(x.kejut)}</div>` : ''}<div><b>Pesan:</b> ${esc(x.pesan)}</div>
       <div class="ket"><b>Benang merah:</b> ${esc(x.benang)} · <b>Umpan:</b> ${esc(x.umpan)}${x.tren ? ' · tren: ' + esc(x.tren) : ''}</div>`;
     const b = el('div', { className: 'bar' }, k);
     btn('🎬 Jadikan episode', async () => { IDE = IDE.filter(y => y !== x); await simpan.ide(); await jadikanEpisode(x); }, b, 'utama');
@@ -284,7 +340,7 @@ function naskahUI() {
   const e = ep(), w = $('naskahIde');
   if (!e) { w.innerHTML = '<span class="ket">Belum ada episode. Buka tab 💡 Ide.</span>'; $('naskahHasil').textContent = ''; return; }
   w.innerHTML = `<h4>${kode(e)} · ${esc(e.judul)}</h4><div class="ket">komedi + ${esc(e.genre)}${e.tamu ? ' · tamu: ' + esc(tokohNama(e.tamu)) : ''}${e.soft_sell ? ' · soft sell: ' + esc(e.soft_sell) : ''}</div>
-    <div><b>Hook:</b> ${esc(e.hook)}</div><div><b>Premis:</b> ${esc(e.premis)}</div><div><b>Punchline:</b> ${esc(e.punchline)}</div><div><b>Umpan:</b> ${esc(e.umpan)}</div>`;
+    <div><b>Hook:</b> ${esc(e.hook)}</div><div><b>Premis:</b> ${esc(e.premis)}</div><div><b>Punchline:</b> ${esc(e.punchline)}</div>${e.kejut ? `<div><b>😱 Kejut:</b> ${esc(e.kejut)}</div>` : ''}<div><b>Umpan:</b> ${esc(e.umpan)}</div>`;
   const bar = el('div', { className: 'bar' }, w);
   const gs = el('select', {}, el('label', { textContent: 'Genre kedua ' }, bar)); Object.keys(KITAB.genre).forEach(g => el('option', { value: g, textContent: g }, gs)); gs.value = e.genre; gs.onchange = async () => { e.genre = gs.value; await simpan.eps(); epBar(); };
   const ts = el('select', {}, el('label', { textContent: ' Tamu bersuara ' }, bar)); el('option', { value: '', textContent: '— Pak RT sendiri —' }, ts); Object.entries(KITAB.tokoh).filter(([id]) => id !== 'pak_rt').forEach(([id, t]) => el('option', { value: id, textContent: t.nama }, ts)); ts.value = e.tamu; ts.onchange = async () => { e.tamu = ts.value; await simpan.eps(); epBar(); };
@@ -294,15 +350,15 @@ function naskahUI() {
 }
 $('btnNaskah').onclick = () => {
   const e = ep(); if (!e) return alert('Pilih episode dulu.');
-  const tamu = e.tamu ? KITAB.tokoh[e.tamu] : null, md = MODE[e.durasi || 'panjang'];
+  const tamu = e.tamu ? KITAB.tokoh[e.tamu] : null, md = MODE[e.durasi || 'panjang'], [k0, k1] = targetKata(md), kMaks = kataUntuk(MAKS_DTK, md.adegan[1]);
   const teks = `Tulis naskah YouTube Shorts "Cerita Pak RT" ${kode(e)} (${md.nama}, tempo cepat dan padat adegan).
 
 IDE
 Judul: ${e.judul}
 Genre: komedi + ${e.genre}
 Hook: ${e.hook}
-Premis: ${e.premis}
-Punchline: ${e.punchline}
+Premis: ${e.premis}${e.lokasi ? `\nLokasi utama: ${e.lokasi}` : ''}
+Punchline: ${e.punchline}${e.kejut ? `\nIde jumpscare: ${e.kejut}` : ''}
 Pesan baik: ${e.pesan}
 Benang merah: ${e.benang}
 Umpan episode berikutnya: ${e.umpan}${e.soft_sell ? `\nSoft sell (wajar, sebagai properti cerita, maksimal 1 kalimat): ${e.soft_sell}` : ''}
@@ -312,25 +368,54 @@ ${teksKitab(e)}
 ${teksSambungan(e.musim, e.eps) ? '\n' + teksSambungan(e.musim, e.eps) + '\n' : ''}
 GAYA KOMEDI (wajib): ${KITAB.komedi}
 
-ATURAN WAJIB
-- Pak RT bercerita dengan sudut pandang orang pertama ("Saya, Pak RT…"), bahasa Indonesia santai, kalimat pendek-pendek yang enak didengar.
-- Yang bersuara hanya Pak RT${tamu ? ` dan ${tamu.nama} (id "${e.tamu}")` : ''}. Ucapan tokoh lain DITIRUKAN Pak RT di dalam narasinya, mis. Kata Tata, "Itu mi gue!"
-- Total ${md.kata[0]}–${md.kata[1]} kata (${md.nama}). Maksimal 2 menit 50 detik.
+1. DURASI (aturan keras, naskah yang lewat batas ditolak)
+- Seluruh teks yang dibacakan berjumlah ${k0}–${k1} kata. Lebih dari ${kMaks} kata = lebih dari ${MAKS_DTK} detik = DITOLAK.
+- Suara Pak RT di AI Studio ±${laju().toFixed(1)} kata per detik termasuk jeda. Hitung sendiri jumlah kata sebelum menjawab; jika lebih, pangkas narasi yang mengulang, bukan leluconnya.
 - ${md.adegan[0]}–${md.adegan[1]} adegan. Tiap adegan = satu gambar baru, berisi 1–2 blok (maks 3). Satu blok = satu giliran bicara, maks 25 kata. Jangan menulis nama pembicara di dalam teks.
-- SETIAP adegan harus membawa hal baru: informasi, aksi, atau lelucon. Tidak boleh ada adegan yang hanya mengulang.
-- Struktur berlapis: hook (kalimat pertama, ≤5 detik) → situasi → masalah → eskalasi 1 → eskalasi 2 → nyaris ketahuan / salah paham → twist → punchline → umpan episode berikutnya (satu kalimat penutup).
-- Kira-kira setiap 20 detik harus ada kejutan kecil atau tawa.
+
+2. HOOK 1–3 DETIK (penentu penonton bertahan)
+- Blok pertama adegan 1 paling banyak 8 kata dan langsung masuk ke momen paling heboh, aneh, atau menegangkan (in medias res). Dilarang salam, perkenalan, "Halo", "Saya Pak RT", atau rekap episode lalu di kalimat pertama.
+- Adegan 1 adalah gambar paling mencolok di seluruh episode (aksi besar, ekspresi ekstrem, benda aneh). "sfx" adegan 1 WAJIB diisi supaya ada bunyi sejak detik nol.
+- "hook_layar" WAJIB: teks besar yang tampil sejak detik nol, maks 6 kata, menambah rasa penasaran, tidak mengulang kalimat pertama.
+- Baru di adegan 2–3 cerita mundur sebentar untuk menjelaskan situasi.
+- Kalimat penutup boleh menyambung ke kalimat pembuka supaya penonton menonton ulang (loop), sambil tetap menjadi umpan episode berikutnya.
+
+3. STRUKTUR & HUMOR RECEH
+- Pak RT bercerita dengan sudut pandang orang pertama, bahasa Indonesia santai, kalimat pendek-pendek yang enak didengar.
+- Yang bersuara hanya Pak RT${tamu ? ` dan ${tamu.nama} (id "${e.tamu}")` : ''}. Ucapan tokoh lain DITIRUKAN Pak RT di dalam narasinya, mis. Kata Tata, "Itu mi gue!"
+- Struktur berlapis: hook → situasi → masalah → eskalasi 1 → eskalasi 2 → nyaris ketahuan / salah paham → twist → punchline → umpan (satu kalimat penutup).
+- SETIAP adegan membawa hal baru: informasi, aksi, atau lelucon. Kira-kira tiap 15 detik ada tawa atau kejutan kecil.
+- Pesan baik paling banyak satu kalimat ringan menjelang akhir; tidak menggurui.
 - Tandai adegan punchline dengan "punchline": true (tepat satu adegan).
-- "teks_layar" (opsional, maks 2 kata, huruf besar): kata hentakan yang muncul sekilas di layar, mis. "TOK!", "WADUH!", "Rp0". Pakai di 3–6 adegan saja.
+
+4. JUMPSCARE KOCAK (boleh di genre apa pun, hanya bila masuk akal)
+- Paling banyak 1 adegan dengan "kejut": true, dan HANYA bila sebabnya sudah ditanam di adegan sebelumnya (bunyi aneh, bayangan, pintu bergerak, lampu berkedip). Contoh: saat mati lampu terdengar "duk" di lorong, ternyata galon jatuh.
+- Polanya: suasana makin tegang dan Pak RT berbisik melambat → blok terakhir sebelum kejut diberi catatan "berhenti sejenak, hening" → adegan kejut dibuka dengan kata hentakan pendek, "teks_layar" mis. "DOR!", kamera "guncang" → ternyata penyebabnya konyol dan tidak berbahaya.
+- Aman untuk keluarga: tanpa darah, luka, wajah menyeramkan, atau hantu sungguhan. Jika tidak ada sebab yang masuk akal, jangan pakai kejut.
+
+5. LATAR KONSISTEN (aturan ketat untuk gambar)
+- Isi "lokasi": daftar tempat di episode ini. Tiap lokasi punya "id", "nama", "deskripsi" (bentuk ruang, benda tetap, warna) dan "kondisi" (waktu, cahaya, cuaca, mis. "malam, mati lampu, hanya cahaya senter"). Untuk lokasi yang ada di LOKASI TETAP, pakai id-nya dan salin deskripsinya apa adanya.
+- Setiap adegan WAJIB menunjuk satu "lokasi" (id). Jika kondisi berubah (lampu menyala lagi, hujan berhenti), buat lokasi baru dengan id berbeda, mis. "lorong_kos_terang".
+- "gambar" tidak boleh bertentangan dengan lokasi dan kondisinya (saat mati lampu tidak ada lampu yang menyala).
+- Tokoh boleh pergi ke mana pun cerita membutuhkan (Tata ke kampus, Dodo ke tempat kerja, naik kereta, ke pasar).
+
+6. TOKOH BARU (FIGURAN)
+- Orang yang bukan tokoh Kitab (penjual, satpam, penumpang, tetangga baru) masuk "figuran" dengan "ciri" pembeda yang jelas: umur, jenis kelamin, bentuk badan dan wajah, rambut, pakaian beserta warnanya. "jangan_mirip": id tokoh Kitab yang mungkin tertukar dengannya (mis. bapak-bapak → pak_irit).
+- Adegan yang menampilkan figuran menyebut id-nya di "figuran". Figuran tidak bersuara; ucapannya ditirukan Pak RT. "tokoh" hanya berisi id tokoh Kitab.
+
+7. ISIAN LAIN
+- "teks_layar" (maks 2 kata, huruf besar): kata hentakan yang muncul sekilas di layar, mis. "TOK!", "WADUH!", "Rp0". Pakai di 3–6 adegan (adegan 1 tidak perlu, sudah ada hook_layar).
 - Tag ekspresi opsional, maksimal 1 per blok, hanya dari daftar ini dan ditulis dalam kurung sudut: ${daftarTag().map(t => '<' + t + '>').join(' ')}.
-- "gambar": deskripsi ilustrasi 9:16 untuk adegan itu (siapa, sedang apa, di mana, ekspresi), tanpa teks di gambar.
-- "kamera": ${Object.keys(KAMERA).join('|')}. "sfx" (opsional, maks 1 per adegan): ${SFX.join('|')}.
-- "catatan": cara baca khusus blok itu bila perlu (mis. "paling pelan", "menahan tawa"), boleh kosong.
+- "gambar": deskripsi ilustrasi 9:16 untuk adegan itu (siapa, sedang apa, ekspresi), tanpa teks di gambar.
+- "kamera": ${Object.keys(KAMERA).join('|')}. "sfx" (maks 1 per adegan, adegan 1 wajib): ${SFX.join('|')}. Pakai "kejut" hanya di adegan kejut.
+- "catatan": cara baca khusus blok itu bila perlu (mis. "berbisik", "menahan tawa"), boleh kosong.
 - "ringkasan": 1–2 kalimat apa yang terjadi di episode ini, untuk ingatan seri.
 - "umpan": salin kalimat umpan penutup (kalimat terakhir naskah) apa adanya.
 
+SEBELUM MENJAWAB: nilai sendiri tiap adegan dari 1 sampai 5 (seberapa lucu dan seberapa ingin penonton lanjut menonton), lalu tulis ulang setiap adegan yang nilainya di bawah 4 supaya lebih receh atau lebih menegangkan. Periksa juga jumlah kata total. Jangan menuliskan nilainya.
+
 Jawab HANYA JSON:
-{"judul":"","hook_layar":"teks besar di 2 detik pertama, maks 6 kata","ringkasan":"","adegan":[{"gambar":"","tokoh":["id"],"kamera":"dorong","sfx":[],"teks_layar":"","punchline":false,"blok":[{"oleh":"pak_rt","catatan":"","teks":""}]}],"umpan":"","deskripsi":"1–2 kalimat untuk YouTube","tag":["",""]}`;
+{"judul":"","hook_layar":"maks 6 kata","ringkasan":"","lokasi":[{"id":"lorong_kos","nama":"","deskripsi":"","kondisi":""}],"figuran":[{"id":"penjual_kopi","nama":"","ciri":"","jangan_mirip":["pak_irit"]}],"adegan":[{"lokasi":"lorong_kos","gambar":"","tokoh":["id"],"figuran":[],"kamera":"dorong","sfx":[],"teks_layar":"","punchline":false,"kejut":false,"blok":[{"oleh":"pak_rt","catatan":"","teks":""}]}],"umpan":"","deskripsi":"1–2 kalimat untuk YouTube","tag":["",""]}`;
   salin(teks, $('naskahInfo'));
 };
 const bersihTag = s => String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -341,10 +426,23 @@ function periksaNaskah(d, e) {
   if (!Array.isArray(d.adegan) || d.adegan.length < 2 || d.adegan.length > 18) return { err: ['Jumlah adegan harus 2–18.'], warn };
   if (d.adegan.length < md.adegan[0]) warn.push(`Hanya ${d.adegan.length} adegan; target ${md.nama} ${md.adegan[0]}–${md.adegan[1]} adegan.`);
   const bicara = new Set();
+  /* lokasi & figuran */
+  const lok = []; [d.lokasi].flat().filter(x => x && typeof x === 'object').forEach(l => { const id = slug(l.id || l.nama); if (!id || lok.some(x => x.id === id)) return; const kb = KITAB.lokasi?.[id]; lok.push({ id, nama: String(l.nama || kb?.nama || id), deskripsi: String(l.deskripsi || kb?.deskripsi || ''), kondisi: String(l.kondisi || '') }); });
+  d.lokasi = lok;
+  const fig = []; [d.figuran].flat().filter(x => x && typeof x === 'object').forEach(f => { const id = slug(f.id || f.nama); if (!id || fig.some(x => x.id === id)) return; if (KITAB.tokoh[id]) { warn.push(`Figuran "${id}" ternyata tokoh Kitab; dipindah ke tokoh.`); return; } fig.push({ id, nama: String(f.nama || id.replace(/_/g, ' ')), ciri: String(f.ciri || ''), jangan_mirip: [f.jangan_mirip].flat().filter(Boolean).map(slug).filter(x => KITAB.tokoh[x]) }); });
+  d.figuran = fig;
+  let tanpaLokasi = 0, kejut = 0;
   d.adegan.forEach((a, i) => {
     const n = `Adegan ${i + 1}`;
     if (!a.gambar) warn.push(`${n}: deskripsi gambar kosong.`);
-    a.tokoh = [a.tokoh].flat().filter(Boolean).map(slug).filter(id => KITAB.tokoh[id]);
+    a.lokasi = slug(a.lokasi);
+    if (a.lokasi && !lok.some(x => x.id === a.lokasi)) { const kb = KITAB.lokasi?.[a.lokasi]; lok.push({ id: a.lokasi, nama: kb?.nama || a.lokasi.replace(/_/g, ' '), deskripsi: kb?.deskripsi || '', kondisi: '' }); if (!kb) warn.push(`${n}: lokasi "${a.lokasi}" tidak dijelaskan; lengkapi di tab 🖼️ Gambar.`); }
+    if (!a.lokasi) tanpaLokasi++;
+    const asliTokoh = [a.tokoh].flat().filter(Boolean).map(slug);
+    asliTokoh.filter(id => !KITAB.tokoh[id] && fig.some(f => f.id === id)).forEach(id => { a.figuran = [a.figuran].flat().concat(id); });
+    a.figuran = [...new Set([a.figuran].flat().filter(Boolean).map(slug).filter(id => fig.some(f => f.id === id)))];
+    a.kejut = (a.kejut === true || a.kejut === 'true') && !kejut++;
+    a.tokoh = asliTokoh.filter(id => KITAB.tokoh[id]);
     a.kamera = KAMERA[a.kamera] ? a.kamera : 'dorong';
     a.sfx = [a.sfx].flat().filter(s => SFX.includes(s)).slice(0, 2);
     a.teks_layar = String(a.teks_layar || '').trim().toUpperCase().split(/\s+/).slice(0, 3).join(' ');
@@ -363,27 +461,51 @@ function periksaNaskah(d, e) {
       if (b.oleh !== 'pak_rt' && !KITAB.tokoh[b.oleh]) err.push(`${m}: pembicara "${b.oleh}" tidak ada di Kitab.`);
       bicara.add(b.oleh);
     });
-    const dt = a.blok.reduce((x, b) => x + hitungKata(b.teks) / KATA_PER_DTK + .3, 0); if (dt > 11) warn.push(`${n}: ±${Math.round(dt)} detik dalam satu gambar, terlalu lama. Pecah jadi dua adegan.`);
+    const dt = a.blok.reduce((x, b) => x + hitungKata(b.teks) / laju() + JEDA_BLOK, 0); if (dt > 13) warn.push(`${n}: ±${Math.round(dt)} detik dalam satu gambar, terlalu lama. Pecah jadi dua adegan.`);
   });
+  if (tanpaLokasi) warn.push(`${tanpaLokasi} adegan tanpa lokasi; latar gambarnya bisa tidak konsisten. Pilih lokasinya di tab 🖼️ Gambar.`);
+  if (kejut > 1) warn.push(`Ada ${kejut} adegan kejut; hanya yang pertama dipakai.`);
+  /* hook: kalimat pertama pendek, tanpa salam, ada bunyi sejak detik nol */
+  const a0 = d.adegan[0], b0 = a0?.blok?.[0];
+  if (b0) { const kk = hitungKata(b0.teks); if (kk > 8) warn.push(`Hook: kalimat pertama ${kk} kata (saran maks 8).`); if (/^(halo|hai|hallo|assalamu|selamat (pagi|siang|sore|malam)|saya,? pak rt|perkenalkan|kembali lagi)/i.test(bersihTag(b0.teks))) warn.push('Hook: kalimat pertama dibuka dengan salam/perkenalan. Lebih kuat bila langsung ke kejadian.'); }
+  if (a0 && !a0.sfx.length) a0.sfx = [/horor|misteri/.test(e.genre) ? 'deg' : 'whoosh'];
   const pc = d.adegan.filter(a => a.punchline); if (pc.length !== 1) { d.adegan.forEach(a => a.punchline = false); const i = Math.max(0, d.adegan.length - 2); d.adegan[i].punchline = true; warn.push(`Adegan punchline tidak ditandai tepat satu; dianggap adegan ${i + 1}.`); }
   const lain = [...bicara].filter(x => x !== 'pak_rt');
   if (lain.length > 1) err.push(`Pembicara selain Pak RT ada ${lain.length} (${lain.map(tokohNama).join(', ')}). AI Studio hanya mendukung 2 suara: Pak RT + satu tamu.`);
   if (lain.length === 1 && e.tamu && lain[0] !== e.tamu) warn.push(`Tamu di naskah ${tokohNama(lain[0])}, bukan ${tokohNama(e.tamu)}. Tamu episode disesuaikan.`);
   const kata = d.adegan.reduce((n, a) => n + a.blok.reduce((m, b) => m + hitungKata(b.teks), 0), 0), dtk = perkiraanDurasi(d);
-  if (dtk > MAKS_DTK) err.push(`Perkiraan ${Math.round(dtk)} detik, melebihi batas ${MAKS_DTK} detik. Pangkas naskah.`);
+  if (dtk > MAKS_DTK) err.push(`Perkiraan ${Math.round(dtk)} detik (${kata} kata), melebihi batas ${MAKS_DTK} detik. Pangkas naskah dulu sebelum masuk AI Studio.`);
   else if (dtk > md.dtk[1]) warn.push(`Perkiraan ${Math.round(dtk)} detik; di atas target ${md.nama}.`);
   else if (dtk < md.dtk[0]) warn.push(`Perkiraan ${Math.round(dtk)} detik; di bawah target ${md.nama}.`);
   return { d, err, warn, kata, dtk, tamu: lain[0] || '' };
 }
-const perkiraanDurasi = d => d.adegan.reduce((n, a) => n + a.blok.reduce((m, b) => m + hitungKata(b.teks) / KATA_PER_DTK + .3, 0), 0) + EKOR;
+const perkiraanDurasi = d => d.adegan.reduce((n, a) => n + a.blok.reduce((m, b) => m + hitungKata(b.teks) / laju() + JEDA_BLOK, 0), 0) + EKOR;
+const jumlahBlok = d => d.adegan.reduce((n, a) => n + a.blok.length, 0);
+function promptPangkas(d, e) {
+  const md = MODE[e.durasi || 'panjang'], dtk = perkiraanDurasi(d), kata = d.adegan.reduce((n, a) => n + a.blok.reduce((m, b) => m + hitungKata(b.teks), 0), 0);
+  const target = md.dtk[1] - 10, maksKata = Math.max(60, Math.floor((target - EKOR - JEDA_BLOK * Math.min(jumlahBlok(d), md.adegan[1] * 2)) * laju()));
+  return `Naskah JSON "Cerita Pak RT" di bawah terlalu panjang: ${kata} kata, perkiraan ${Math.round(dtk)} detik. Batas keras ${MAKS_DTK} detik, target paling lama ${target} detik.
+
+Pangkas menjadi PALING BANYAK ${maksKata} kata total (hitung sendiri sebelum menjawab). Suara Pak RT ±${laju().toFixed(1)} kata per detik.
+Cara memangkas:
+- Buang kalimat yang mengulang informasi, basa-basi, dan penjelasan lelucon.
+- Gabungkan adegan yang isinya mirip; boleh mengurangi jumlah adegan (minimal ${md.adegan[0]}).
+- Persingkat narasi, bukan leluconnya. Punchline, kejut, dan umpan penutup tetap ada.
+- Pertahankan hook (kalimat pertama maks 8 kata), urutan cerita, "lokasi", "figuran", tag ekspresi, dan semua kolom JSON.
+Jawab HANYA JSON utuh dengan format yang sama.
+
+${JSON.stringify(d)}`;
+}
 $('btnTerimaNaskah').onclick = async () => {
   const e = ep(); if (!e) return alert('Pilih episode dulu.');
   let d; try { d = jsonDari($('naskahJson').value); } catch { $('naskahHasil').innerHTML = '<p class="err">Jawaban bukan JSON yang valid.</p>'; return; }
   const r = periksaNaskah(d, e), out = $('naskahHasil'); out.textContent = '';
   if (r.err.length) {
     out.innerHTML = `<p class="err"><b>Naskah belum lolos:</b><br>${r.err.map(esc).join('<br>')}</p>`;
-    const fix = 'Perbaiki naskah JSON sebelumnya dan kirim HANYA JSON utuh. Masalah: ' + r.err.join(' ');
-    btn('📋 Salin permintaan perbaikan untuk AI', () => salin(fix), out); return;
+    const lain = r.err.filter(x => !/melebihi batas/.test(x)), b = el('div', { className: 'bar' }, out), info = el('span', { className: 'ket' });
+    if (r.dtk > MAKS_DTK) btn('✂️ Salin prompt pangkas', () => salin(promptPangkas(r.d, e), info), b, 'utama');
+    if (lain.length) { const fix = 'Perbaiki naskah JSON sebelumnya dan kirim HANYA JSON utuh. Masalah: ' + r.err.join(' '); btn('📋 Salin permintaan perbaikan untuk AI', () => salin(fix, info), b); }
+    b.append(info); return;
   }
   const lama = !!e.naskah;
   if (lama && !confirm('Ganti naskah lama? Centang AI Studio dan penyelarasan akan diulang.')) return;
@@ -397,8 +519,11 @@ function ringkasNaskah(e, out, warn) {
   const md = MODE[e.durasi || 'panjang'], d = e.naskah, dtk = perkiraanDurasi(d), kata = d.adegan.reduce((n, a) => n + a.blok.reduce((m, b) => m + hitungKata(b.teks), 0), 0), cls = dtk > MAKS_DTK ? 'merah' : dtk > md.dtk[1] || dtk < md.dtk[0] ? 'kuning' : 'hijau';
   const k = el('div', { className: 'kartu' }, out);
   k.innerHTML = `<p class="ok"><b>✓ Naskah tersimpan.</b> ${d.adegan.length} adegan · ${d.adegan.reduce((n, a) => n + a.blok.length, 0)} blok · ${kata} kata · <span class="durasi ${cls}">±${Math.round(dtk)} detik</span></p>
+    <p class="ket">Perkiraan memakai kecepatan bicara ${esc(lajuTeks())}. Target ${md.nama}, batas keras ${MAKS_DTK} detik.</p>
     ${warn.length ? `<p class="ket">Catatan: ${warn.map(esc).join(' ')}</p>` : ''}<p><b>Hook layar:</b> ${esc(d.hook_layar)}<br><b>Ringkasan (masuk Kitab):</b> ${esc(d.ringkasan)}<br><b>Umpan (dibawa ke episode berikutnya):</b> ${esc(e.umpanAkhir || '—')}</p>`;
-  d.adegan.forEach((a, i) => { el('div', { className: 'adegan', textContent: `Adegan ${i + 1}${a.punchline ? ' · 💥 PUNCHLINE' : ''} · ${KAMERA[a.kamera]}${a.teks_layar ? ' · "' + a.teks_layar + '"' : ''}${a.sfx.length ? ' · 🔊 ' + a.sfx.join(', ') : ''}` }, k); a.blok.forEach(b => el('div', { innerHTML: `<b>${esc(tokohNama(b.oleh))}:</b> ${esc(b.teks)}` }, k)); });
+  if (dtk > MAKS_DTK) { const pb = el('div', { className: 'bar' }, k), info = el('span', { className: 'ket' }); el('span', { className: 'err', textContent: `Naskah ini melebihi ${MAKS_DTK} detik. Pangkas dulu sebelum membuat suara.` }, pb); btn('✂️ Salin prompt pangkas', () => salin(promptPangkas(d, e), info), pb, 'utama'); pb.append(info); }
+  const nmLok = id => (d.lokasi || []).find(l => l.id === id)?.nama || id;
+  d.adegan.forEach((a, i) => { el('div', { className: 'adegan', textContent: `Adegan ${i + 1}${a.punchline ? ' · 💥 PUNCHLINE' : ''}${a.kejut ? ' · 😱 KEJUT' : ''}${a.lokasi ? ' · 📍 ' + nmLok(a.lokasi) : ''} · ${KAMERA[a.kamera]}${a.teks_layar ? ' · "' + a.teks_layar + '"' : ''}${a.sfx.length ? ' · 🔊 ' + a.sfx.join(', ') : ''}` }, k); a.blok.forEach(b => el('div', { innerHTML: `<b>${esc(tokohNama(b.oleh))}:</b> ${esc(b.teks)}` }, k)); });
   const b = el('div', { className: 'bar' }, k); btn('Lanjut ke 🎙️ AI Studio →', () => tab('studio'), b, 'utama');
 }
 
@@ -462,30 +587,82 @@ function studioUI() {
 $('modePerAdegan').onchange = studioUI;
 
 /* ======================= Gambar adegan ======================= */
-function promptGambar(e, a) {
-  const g = KITAB.genre[e.genre] || KITAB.genre.komedi, tk = a.tokoh.length ? a.tokoh : [];
-  return `Berdasarkan gambar line up terlampir, buat SATU ilustrasi kartun 2D vertikal rasio 9:16 untuk serial "Cerita Pak RT" (Kos Tanggal Tua).
-Adegan: ${a.gambar}
-${tk.length ? 'Tokoh yang tampil:\n' + tk.map(id => `- ${tokohNama(id)}: ${KITAB.tokoh[id].tampilan}`).join('\n') : ''}
-Gaya: sama persis dengan line up (kartun 2D, garis tebal cokelat tua, warna datar, proporsi dan pakaian tokoh sama).
-Suasana: ${g.visual || 'cerah'}; tetap lucu dan ramah keluarga.
-Komposisi: tokoh dan aksi utama di tengah; 25% bagian bawah gambar dibiarkan tenang (akan tertutup subtitle).
-Tanpa teks, tanpa balon kata, tanpa tanda air.`;
+const diLineup = id => KITAB.tokoh[id] && KITAB.tokoh[id].lineup !== false;
+const lokasiAdegan = (e, a) => (e.naskah.lokasi || []).find(l => l.id === a.lokasi) || null;
+/* adegan lain (sebelumnya) di lokasi yang sama, untuk acuan latar */
+const adeganSeLokasi = (e, i) => { const a = e.naskah.adegan[i]; return a.lokasi ? e.naskah.adegan.map((x, j) => j).filter(j => j < i && e.naskah.adegan[j].lokasi === a.lokasi) : []; };
+function promptGambar(e, a, i, m) {
+  const g = KITAB.genre[e.genre] || KITAB.genre.komedi, lu = a.tokoh.filter(diLineup), bukanLu = a.tokoh.filter(id => !diLineup(id));
+  const fig = (a.figuran || []).map(id => (e.naskah.figuran || []).find(f => f.id === id)).filter(Boolean);
+  const lok = lokasiAdegan(e, a), sama = adeganSeLokasi(e, i), samaAda = sama.filter(j => m?.img?.[j]);
+  const baru = [...bukanLu.map(id => ({ nama: tokohNama(id), ciri: KITAB.tokoh[id].tampilan, jangan: [], acuan: false })), ...fig.map(f => ({ nama: f.nama, ciri: f.ciri, jangan: f.jangan_mirip || [], acuan: !!m?.acuan?.[f.id] }))];
+  const semuaLu = Object.keys(KITAB.tokoh).filter(diLineup);
+  const t = [];
+  t.push(`Buat SATU ilustrasi kartun 2D vertikal rasio 9:16 untuk serial "Cerita Pak RT" (Kos Tanggal Tua).`);
+  t.push(`Gambar line up terlampir HANYA acuan wajah, pakaian, dan gaya tokoh line up yang disebut di bawah. Gaya gambar sama persis dengan line up (kartun 2D, garis tebal cokelat tua, warna datar).`);
+  t.push(`\nADEGAN: ${a.gambar}`);
+  if (lok) t.push(`\nLATAR (wajib sama persis, jangan diubah): ${lok.nama}. ${lok.deskripsi}${lok.kondisi ? `\nKONDISI (wajib, berlaku di seluruh gambar): ${lok.kondisi}. Jangan menambah atau mengganti kondisi ini${/mati lampu|gelap|padam/i.test(lok.kondisi) ? '; tidak boleh ada lampu yang menyala selain sumber cahaya yang disebut' : ''}.` : ''}${sama.length ? `\nLatar ini juga dipakai di adegan ${sama.map(j => j + 1).join(', ')}: tata letak ruang, benda, warna dinding, dan arah cahaya harus identik.${samaAda.length ? ` Gambar adegan ${samaAda.map(j => j + 1).join(', ')} terlampir sebagai acuan latar: tiru latarnya persis, ganti hanya tokoh dan aksinya.` : ''}` : ''}`);
+  else t.push(`\nLATAR: sesuai deskripsi adegan; jaga tetap sama dengan adegan lain di tempat yang sama.`);
+  if (lu.length) t.push(`\nTOKOH LINE UP yang tampil (wajib persis seperti line up):\n${lu.map(id => `- ${tokohNama(id)}: ${KITAB.tokoh[id].tampilan}`).join('\n')}`);
+  if (baru.length) t.push(`\nTOKOH BARU yang TIDAK ADA di line up (jangan memakai wajah, rambut, kumis, baju, atau warna tokoh line up mana pun):\n${baru.map(b => `- ${b.nama}: ${b.ciri || 'buat ciri yang jelas berbeda dari semua tokoh line up'}${b.jangan.length ? `. JANGAN mirip ${b.jangan.map(id => `${tokohNama(id)} (${KITAB.tokoh[id].tampilan})`).join(' maupun ')}` : ''}${b.acuan ? `. Gambar acuan ${b.nama} terlampir: tiru persis` : ''}`).join('\n')}`);
+  t.push(`\nJumlah tokoh: hanya yang disebut di atas${lu.length + baru.length ? ` (${lu.length + baru.length} tokoh)` : ''}. Jangan menambahkan tokoh line up lain${semuaLu.length ? ` (mis. ${semuaLu.filter(id => !lu.includes(id)).slice(0, 3).map(tokohNama).join(', ')})` : ''}; orang di latar boleh ada tetapi kecil, samar, dan tidak mirip tokoh mana pun.`);
+  t.push(`Suasana: ${g.visual || 'cerah'}; tetap lucu dan ramah keluarga.${a.kejut ? ' Ini momen kaget: ekspresi terkejut berlebihan dan lucu, tanpa darah atau wajah menyeramkan.' : ''}`);
+  t.push(`Komposisi: tokoh dan aksi utama di tengah; 25% bagian bawah gambar dibiarkan tenang (akan tertutup subtitle).${i === 0 ? ' Ini gambar PEMBUKA: buat paling mencolok dan dramatis (aksi besar, ekspresi ekstrem, kontras kuat) supaya penonton berhenti menggulir.' : ''}`);
+  t.push(`Tanpa teks, tanpa balon kata, tanpa tanda air.`);
+  return t.join('\n');
+}
+function promptAcuan(f) {
+  return `Buat SATU gambar acuan tokoh baru untuk serial kartun "Cerita Pak RT", gaya sama persis dengan gambar line up terlampir (kartun 2D, garis tebal cokelat tua, warna datar).
+Tokoh ini BUKAN salah satu tokoh di line up dan tidak boleh mirip mereka.
+Tokoh: ${f.nama}. Ciri: ${f.ciri || 'buat ciri yang jelas berbeda dari semua tokoh line up'}.${(f.jangan_mirip || []).length ? `\nJANGAN mirip ${f.jangan_mirip.map(id => `${tokohNama(id)} (${KITAB.tokoh[id]?.tampilan || ''})`).join(' maupun ')}.` : ''}
+Tampilkan sendirian, berdiri seluruh badan tampak depan, ekspresi netral, latar polos putih. Tanpa teks, tanpa tanda air.`;
 }
 /* titik fokus: data lama [x,y] → [[x,y]] */
 const daftarFokus = f => !f ? [] : typeof f[0] === 'number' ? [f] : f;
 async function gambarUI() {
   const e = ep(), w = $('gambarIsi'); w.textContent = '';
   if (!e?.naskah) { w.innerHTML = '<p class="ket">Simpan naskah dulu di tab 📝 Naskah.</p>'; return; }
-  const m = await M();
+  const m = await M(); m.acuan ||= {}; e.naskah.lokasi ||= []; e.naskah.figuran ||= [];
+  const ubah = async () => { await simpan.eps(); R = null; };
+  /* latar episode */
+  const lk = el('div', { className: 'kartu' }, w); el('h4', { textContent: '📍 Latar episode ini' }, lk);
+  el('p', { className: 'ket', textContent: 'Deskripsi dan kondisi disalin apa adanya ke prompt setiap adegan di lokasi itu. Kalau kondisinya berubah di tengah cerita (lampu menyala lagi), buat lokasi baru.' }, lk);
+  e.naskah.lokasi.forEach(l => {
+    const r = el('div', { className: 'kartu' }, lk), h = el('div', { className: 'bar' }, r); el('b', { textContent: l.id }, h);
+    const pakai = e.naskah.adegan.map((a, j) => a.lokasi === l.id ? j + 1 : 0).filter(Boolean); el('span', { className: 'ket', textContent: pakai.length ? 'adegan ' + pakai.join(', ') : 'belum dipakai' }, h);
+    [['nama', 'Nama'], ['deskripsi', 'Deskripsi tetap'], ['kondisi', 'Kondisi (waktu, cahaya, cuaca)']].forEach(([f, lab]) => { const L = el('label', { className: 'blok' }, r); el('span', { className: 'ket', textContent: lab }, L); const inp = el('input', { value: l[f] || '' }, L); inp.onchange = async () => { l[f] = inp.value.trim(); await ubah(); gambarUI(); }; });
+  });
+  const lb = el('div', { className: 'bar' }, lk), ls = el('select', {}, lb); el('option', { value: '', textContent: '+ tambah lokasi…' }, ls);
+  Object.entries(KITAB.lokasi || {}).filter(([id]) => !e.naskah.lokasi.some(l => l.id === id)).forEach(([id, l]) => el('option', { value: id, textContent: l.nama }, ls)); el('option', { value: '_baru', textContent: 'lokasi baru…' }, ls);
+  ls.onchange = async () => { let id = ls.value, l; if (!id) return; if (id === '_baru') { const n = prompt('Nama lokasi:'); if (!n) return gambarUI(); id = slug(n); l = { id, nama: n, deskripsi: '', kondisi: '' }; } else l = { id, nama: KITAB.lokasi[id].nama, deskripsi: KITAB.lokasi[id].deskripsi, kondisi: '' }; if (!e.naskah.lokasi.some(x => x.id === id)) e.naskah.lokasi.push(l); await ubah(); gambarUI(); };
+  /* tokoh baru (figuran) */
+  if (e.naskah.figuran.length) {
+    const fk = el('div', { className: 'kartu' }, w); el('h4', { textContent: '🧍 Tokoh baru (tidak ada di line up)' }, fk);
+    el('p', { className: 'ket', textContent: 'Untuk tokoh baru yang muncul di 2 adegan atau lebih: buat gambar acuannya sekali (lampirkan line up juga), unggah di sini, lalu lampirkan bersama line up di adegan-adegannya.' }, fk);
+    e.naskah.figuran.forEach(f => {
+      const r = el('div', { className: 'kartu' }, fk), g2 = el('div', { className: 'grid2' }, r), ki = el('div', {}, g2), ka = el('div', {}, g2);
+      const muncul = e.naskah.adegan.map((a, j) => (a.figuran || []).includes(f.id) ? j + 1 : 0).filter(Boolean);
+      el('b', { textContent: `${f.nama} · muncul di adegan ${muncul.join(', ') || '—'}` }, ki);
+      const L = el('label', { className: 'blok' }, ki); el('span', { className: 'ket', textContent: 'Ciri pembeda (umur, badan, wajah, rambut, baju & warna)' }, L); const ci = el('textarea', { rows: 2, value: f.ciri }, L); ci.onchange = async () => { f.ciri = ci.value.trim(); await ubah(); gambarUI(); };
+      const b = el('div', { className: 'bar' }, ki), info = el('span', { className: 'ket' }); btn('📋 Salin prompt gambar acuan', () => salin(promptAcuan(f), info), b); b.append(info);
+      const up = el('input', { type: 'file', accept: 'image/*' }, el('label', { textContent: 'Unggah acuan ' }, ka)); up.onchange = async () => { const fl = up.files[0]; if (!fl) return; m.acuan[f.id] = fl; await simpanM(); gambarUI(); };
+      if (m.acuan[f.id]) { el('img', { src: URL.createObjectURL(m.acuan[f.id]), style: 'max-height:160px;border-radius:8px;display:block' }, ka); btn('Hapus acuan', async () => { delete m.acuan[f.id]; await simpanM(); gambarUI(); }, ka, 'kecil'); }
+    });
+  }
   e.naskah.adegan.forEach((a, i) => {
-    const k = el('div', { className: 'kartu' }, w); el('div', { className: 'adegan', textContent: `Adegan ${i + 1}` }, k);
+    const k = el('div', { className: 'kartu' }, w); el('div', { className: 'adegan', textContent: `Adegan ${i + 1}${a.kejut ? ' · 😱 kejut' : ''}` }, k);
     const g2 = el('div', { className: 'grid2' }, k), kiri = el('div', {}, g2), kanan = el('div', {}, g2);
-    const pr = promptGambar(e, a); el('div', { className: 'isi', textContent: pr, style: 'white-space:pre-wrap;background:#F7F1E8;border-radius:6px;padding:6px 8px;font-size:12.5px' }, kiri);
+    const lpb = el('div', { className: 'bar' }, kiri), lsel = el('select', {}, el('label', { textContent: '📍 Lokasi ' }, lpb)); el('option', { value: '', textContent: '— belum ditentukan —' }, lsel);
+    e.naskah.lokasi.forEach(l => el('option', { value: l.id, textContent: l.nama + (l.kondisi ? ' (' + l.kondisi + ')' : '') }, lsel)); lsel.value = a.lokasi || ''; lsel.onchange = async () => { a.lokasi = lsel.value; await ubah(); gambarUI(); };
+    const lamp = ['gambar line up'], fa = (a.figuran || []).map(id => e.naskah.figuran.find(f => f.id === id)).filter(Boolean), sl = adeganSeLokasi(e, i).filter(j => m.img[j]);
+    fa.forEach(f => lamp.push(m.acuan[f.id] ? `acuan ${f.nama}` : `acuan ${f.nama} (belum dibuat; opsional)`)); if (sl.length) lamp.push(`gambar adegan ${sl.slice(-1)[0] + 1} (latar sama)`);
+    el('div', { className: 'langkah', innerHTML: '<b>Lampirkan ke Gemini:</b> ' + lamp.map(esc).join(' + ') }, kiri);
+    const pr = promptGambar(e, a, i, m); el('div', { className: 'isi', textContent: pr, style: 'white-space:pre-wrap;background:#F7F1E8;border-radius:6px;padding:6px 8px;font-size:12.5px' }, kiri);
     const b = el('div', { className: 'bar' }, kiri); const info = el('span', { className: 'ket' }); btn('📋 Salin prompt gambar', () => salin(pr, info), b, 'utama'); b.append(info);
     const kb = el('div', { className: 'bar' }, kiri);
     const tl = el('input', { value: a.teks_layar || '', placeholder: 'mis. TOK!', style: 'width:110px' }, el('label', { textContent: 'Teks hentakan ' }, kb)); tl.onchange = async () => { a.teks_layar = tl.value.trim().toUpperCase(); await simpan.eps(); R = null; };
     const pc = el('input', { type: 'checkbox', checked: !!a.punchline }, el('label', { textContent: ' 💥 Punchline' }, kb)); pc.onchange = async () => { e.naskah.adegan.forEach(x => x.punchline = false); a.punchline = pc.checked; await simpan.eps(); R = null; gambarUI(); };
+    const kj = el('input', { type: 'checkbox', checked: !!a.kejut }, el('label', { textContent: ' 😱 Kejut' }, kb)); kj.onchange = async () => { e.naskah.adegan.forEach(x => x.kejut = false); a.kejut = kj.checked; await simpan.eps(); R = null; gambarUI(); };
     const ks = el('select', {}, el('label', { textContent: 'Kamera awal ' }, kb)); Object.entries(KAMERA).forEach(([v, n]) => el('option', { value: v, textContent: n }, ks)); ks.value = a.kamera; ks.onchange = async () => { a.kamera = ks.value; await simpan.eps(); R = null; };
     const sb = el('div', { className: 'bar' }, kiri); el('span', { textContent: 'Efek suara:' }, sb);
     a.sfx.forEach(s => { const c = el('span', { className: 'chip', textContent: s }, sb); btn('✕', async () => { a.sfx = a.sfx.filter(x => x !== s); await simpan.eps(); R = null; gambarUI(); }, c); });
@@ -654,16 +831,23 @@ async function siapkan() {
   const sv = await gabungSuara(m), dur = sv.dur + EKOR, sr = 44100, oc = new OfflineAudioContext(2, Math.ceil(sr * dur), sr);
   const vb = oc.createBuffer(1, sv.data.length, sr); vb.copyToChannel(sv.data, 0); const vs = oc.createBufferSource(); vs.buffer = vb; vs.connect(oc.destination); vs.start(0);
   const tmp = new AudioContext(), dek = async b => { try { return await tmp.decodeAudioData(await b.arrayBuffer()); } catch { return null; } };
-  for (const [i, a] of e.naskah.adegan.entries()) for (const s of (a.sfx.length ? a.sfx : a.punchline ? ['jreng'] : [])) { const b = await dek(await sfx(s)); if (!b) continue; const src = oc.createBufferSource(), g = oc.createGain(); src.buffer = b; g.gain.value = SET.volSfx; src.connect(g).connect(oc.destination); src.start(m.waktu.adegan[i] + .05); }
-  const mu = A.music[SET.musik];
+  /* kalibrasi kecepatan bicara dari audio episode ini */
+  const nKata = kataBlokSemua(e).length, nBlok = jumlahBlok(e.naskah), bersih = sv.dur - JEDA_BLOK * nBlok;
+  if (nKata > 30 && bersih > 10) { SET.laju[e.no] = +(nKata / bersih).toFixed(3); await simpan.set(); }
+  const ki = e.naskah.adegan.findIndex(a => a.kejut);
+  for (const [i, a] of e.naskah.adegan.entries()) for (const s of [...new Set((a.sfx.length ? a.sfx : a.punchline ? ['jreng'] : []).concat(a.kejut ? ['kejut'] : []))]) { const b = await dek(await sfx(s)); if (!b) continue; const src = oc.createBufferSource(), g = oc.createGain(); src.buffer = b; g.gain.value = SET.volSfx; src.connect(g).connect(oc.destination); src.start(m.waktu.adegan[i] + .05); }
+  const mu = musikEpisode(e);
   if (mu) {
     const b = await dek(mu.blob);
     if (b) {
       const src = oc.createBufferSource(), g = oc.createGain(), v = SET.volMusik, naik = Math.min(.4, v * 2); src.buffer = b; src.loop = true;
+      /* hening sebelum kejut: musik turun ke nol ±1,2 detik sebelumnya, kembali setelah hentakan */
+      const gk = oc.createGain(); gk.gain.setValueAtTime(1, 0);
+      if (ki > 0) { const tk = m.waktu.adegan[ki]; gk.gain.setValueAtTime(1, Math.max(0, tk - 1.5)); gk.gain.linearRampToValueAtTime(0, Math.max(.01, tk - 1.1)); gk.gain.setValueAtTime(0, tk + .9); gk.gain.linearRampToValueAtTime(1, tk + 1.6); }
       g.gain.setValueAtTime(v, 0); const regs = m.waktu.regs || [];
       for (let i = 1; i < regs.length; i++) { const a = regs[i - 1][1], z = regs[i][0]; if (z - a >= .7) { g.gain.setValueAtTime(v, a); g.gain.linearRampToValueAtTime(naik, a + .25); g.gain.setValueAtTime(naik, z - .25); g.gain.linearRampToValueAtTime(v, z); } }
       g.gain.setValueAtTime(v, sv.dur); g.gain.linearRampToValueAtTime(naik, sv.dur + .3); g.gain.setValueAtTime(naik, dur - 1.1); g.gain.linearRampToValueAtTime(0, dur);
-      src.connect(g).connect(oc.destination); src.start(0);
+      src.connect(g).connect(gk).connect(oc.destination); src.start(0);
     }
   }
   tmp.close();
@@ -671,7 +855,7 @@ async function siapkan() {
   const bmp = {}; for (const [i, f] of Object.entries(m.img)) if (f) bmp[i] = await createImageBitmap(f);
   const bl = semuaBlok(e), kata = kataBlokSemua(e).map((k, i) => ({ ...k, s: m.waktu.kata[i]?.[0] ?? 0, e: m.waktu.kata[i]?.[1] ?? 0 }));
   const mulai = m.waktu.adegan, shot = e.naskah.adegan.map((a, i) => buatShot(a, i, kata, mulai[i], mulai[i + 1] ?? dur, daftarFokus(m.fokus[i])));
-  R = { buf, dur, suaraAkhir: sv.dur, mulai, bmp, shot, adegan: e.naskah.adegan, frasa: frasaDari(kata, bl), e, hook: e.naskah.hook_layar || e.hook || '', punch: e.naskah.adegan.findIndex(a => a.punchline) };
+  R = { buf, dur, suaraAkhir: sv.dur, mulai, bmp, shot, adegan: e.naskah.adegan, frasa: frasaDari(kata, bl), e, hook: e.naskah.hook_layar || e.hook || '', punch: e.naskah.adegan.findIndex(a => a.punchline), kejut: ki, musik: mu?.name || '' };
   $('time').max = dur; await naikStatus(e, 'dirakit'); durasiInfo(); msg(''); gambar(0);
 }
 const kataBlokSemua = e => semuaBlok(e).flatMap(b => kataBlok(b).map(w => ({ w, oleh: b.oleh, ai: b.ai, bl: b.idx })));
@@ -696,7 +880,7 @@ function buatShot(a, i, kata, s0, s1, F) {
   if (seg.length > 1 && seg[seg.length - 1][1] - seg[seg.length - 1][0] < 1.4) { const z = seg.pop(); seg[seg.length - 1][1] = z[1]; }
   const pecah = []; for (const [x, y] of seg) { const n = Math.max(1, Math.ceil((y - x) / 3.5)); for (let j = 0; j < n; j++) pecah.push([x + (y - x) * j / n, x + (y - x) * (j + 1) / n]); }
   const fokus = F.length ? F : [[.5, .42], [.5, .32]], pola = ['dekat', 'sedang', 'dekat', 'lebar'];
-  return pecah.map(([x, y], n) => ({ a: x, b: y, jenis: n === 0 ? (a.punchline ? 'hentak' : 'awal') : pola[(n - 1) % pola.length], f: fokus[n === 0 ? 0 : (n - 1) % fokus.length], arah: n % 2 ? 1 : -1 }));
+  return pecah.map(([x, y], n) => ({ a: x, b: y, jenis: n === 0 ? (a.kejut ? 'kejut' : a.punchline ? 'hentak' : 'awal') : pola[(n - 1) % pola.length], f: fokus[n === 0 ? 0 : (n - 1) % fokus.length], arah: n % 2 ? 1 : -1 }));
 }
 function gambarAdegan(i, t, alpha) {
   const a = R.adegan[i], b = R.bmp[i];
@@ -715,7 +899,8 @@ function gambarAdegan(i, t, alpha) {
     else if (k === 'tarik') { z = 1.16 - .16 * p; cx = fx + (.5 - fx) * p; cy = fy + (.5 - fy) * p; }
     else if (k === 'geser_kiri' || k === 'geser_kanan') { z = 1.18; const arah = k === 'geser_kiri' ? 1 : -1; cx = fx + arah * (.08 - .16 * p); }
     else if (k === 'guncang') { z = 1.1 + .04 * p; const q = u < .8 ? (.8 - u) / .8 : 0; dx = Math.sin(u * 55) * 22 * q; dy = Math.cos(u * 47) * 15 * q; }
-  } else if (o.jenis === 'hentak') { const q = clamp(u / .3, 0, 1); z = 1.12 + .38 * (1 - (1 - q) ** 3) + .03 * p; const g2 = u < .45 ? (.45 - u) / .45 : 0; dx = Math.sin(u * 60) * 12 * g2; }
+  } else if (o.jenis === 'kejut') { const q = clamp(u / .09, 0, 1); z = u < .09 ? 1 + .55 * q : 1.55 - .2 * clamp((u - .09) / .9, 0, 1); const g2 = u < .6 ? (.6 - u) / .6 : 0; dx = Math.sin(u * 70) * 30 * g2; dy = Math.cos(u * 61) * 22 * g2; }
+  else if (o.jenis === 'hentak') { const q = clamp(u / .3, 0, 1); z = 1.12 + .38 * (1 - (1 - q) ** 3) + .03 * p; const g2 = u < .45 ? (.45 - u) / .45 : 0; dx = Math.sin(u * 60) * 12 * g2; }
   else if (o.jenis === 'dekat') { z = 1.36 + .08 * p; cx = fx + o.arah * .012 * (p - .5); }
   else if (o.jenis === 'sedang') { z = 1.14 + .07 * p; cx = .5 + (fx - .5) * .6 + o.arah * .04 * (p - .5); cy = .5 + (fy - .5) * .6; }
   else { z = 1 + .06 * p; cx = .5; cy = .5 - .03 * p; }
@@ -760,10 +945,13 @@ function gambar(t) {
   const u = t - R.mulai[i];
   if (i > 0 && u < .18) { gambarAdegan(i - 1, t, 1); gambarAdegan(i, t, halus(u / .18)); } else gambarAdegan(i, t, 1);
   if (i === R.punch && u < .25) { g.save(); g.globalAlpha = .85 * (1 - u / .25); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
+  /* kejut: layar menggelap pelan sebelum hentakan, lalu kilat putih */
+  if (R.kejut > 0 && i === R.kejut - 1) { const sisa = R.mulai[R.kejut] - t; if (sisa < 1.3) { g.save(); g.globalAlpha = .55 * clamp(1 - sisa / 1.3, 0, 1); g.fillStyle = '#05030a'; g.fillRect(0, 0, W, H); g.restore(); } }
+  if (i === R.kejut && u < .2) { g.save(); g.globalAlpha = .95 * (1 - u / .2); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
   const gr = g.createLinearGradient(0, H * .52, 0, H); gr.addColorStop(0, 'rgba(20,12,18,0)'); gr.addColorStop(1, 'rgba(20,12,18,.5)'); g.fillStyle = gr; g.fillRect(0, H * .52, W, H * .48);
   // hook di 2 detik pertama + label seri
   if (R.hook && t < 2.4) {
-    const a = clamp((2.4 - t) / .35, 0, 1); g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(20,12,18,.38)'; g.fillRect(0, 0, W, H);
+    const a = clamp((2.4 - t) / .35, 0, 1); g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(20,12,18,.16)'; g.fillRect(0, 0, W, H);
     g.font = '104px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; const br = bungkus(R.hook, W - 140);
     br.forEach((b, n) => teksTepi(b, W / 2, H * .36 + (n - (br.length - 1) / 2) * 120, 104, '#FFE066', '#2E1F28', 22)); g.restore();
   }
@@ -786,7 +974,12 @@ function gambar(t) {
   if (SET.wm2 && t < R.suaraAkhir) { const [px, py] = POS2[i % POS2.length]; watermark(.72, W * px, H * py, .26); }
   g.globalAlpha = 1;
 }
-function durasiInfo() { const d = $('durasi'); if (!R) { d.textContent = ''; return; } const md = MODE[R.e.durasi || 'panjang'], n = R.shot.reduce((x, s) => x + s.length, 0); d.className = 'durasi ' + (R.dur > MAKS_DTK ? 'merah' : R.dur > md.dtk[1] || R.dur < md.dtk[0] ? 'kuning' : 'hijau'); d.textContent = `Durasi ${R.dur.toFixed(1)} detik · ${R.adegan.length} adegan · ${n} shot (±${(R.dur / n).toFixed(1)} dtk/shot)` + (R.dur > MAKS_DTK ? ' · melebihi batas Shorts!' : R.dur > md.dtk[1] ? ` · di atas target ${md.nama}` : R.dur < md.dtk[0] ? ` · di bawah target ${md.nama}` : ' · pas'); }
+function durasiInfo() {
+  const d = $('durasi'); if (!R) { d.textContent = ''; return; }
+  const md = MODE[R.e.durasi || 'panjang'], n = R.shot.reduce((x, s) => x + s.length, 0);
+  d.className = 'durasi ' + (R.dur > MAKS_DTK ? 'merah' : R.dur < md.dtk[0] ? 'kuning' : 'hijau');
+  d.textContent = `Durasi ${R.dur.toFixed(1)} detik · ${R.adegan.length} adegan · ${n} shot (±${(R.dur / n).toFixed(1)} dtk/shot) · musik: ${R.musik || 'tanpa'}` + (R.dur > BATAS_SHORTS ? ' · melebihi batas Shorts 3 menit!' : R.dur > MAKS_DTK ? ` · di atas batas ${MAKS_DTK} detik` : R.dur < md.dtk[0] ? ` · di bawah target ${md.nama}` : ' · pas');
+}
 
 /* pratinjau */
 let main = null;
@@ -809,7 +1002,7 @@ $('btnSampul').onclick = async () => { if (!R) try { await siapkan(); } catch (e
 $('btnEkspor').onclick = async () => {
   berhenti();
   try { if (!R) await siapkan(); } catch (err) { return msg(err.message || String(err)); }
-  if (R.dur > MAKS_DTK && !confirm(`Durasi ${R.dur.toFixed(0)} detik melebihi ${MAKS_DTK} detik. Tetap ekspor?`)) return;
+  if (R.dur > MAKS_DTK && !confirm(`Durasi ${R.dur.toFixed(0)} detik melebihi batas ${MAKS_DTK} detik${R.dur > BATAS_SHORTS ? ' dan batas Shorts 3 menit' : ''}. Tetap ekspor?`)) return;
   const kosong = R.adegan.map((_, i) => i).filter(i => !R.bmp[i]); if (kosong.length && !confirm(`Gambar adegan ${kosong.map(i => i + 1).join(', ')} belum diunggah. Tetap ekspor?`)) return;
   document.body.inert = true;
   try {
@@ -875,13 +1068,47 @@ function paketUI() {
 function aturUI() {
   $('setAkun').value = SET.akun; $('setLynk').value = SET.lynk; $('setWm2').checked = SET.wm2; $('setProduk').value = SET.produk; $('setVol').value = SET.volMusik; $('setVolSfx').value = SET.volSfx;
   $('logoPrev').src = A.logo ? URL.createObjectURL(A.logo) : (potretPakRT?.src || '');
-  const m = $('musikDaftar'); m.textContent = '';
-  A.music.forEach((x, i) => { const r = el('div', { className: 'bar' }, m); el('span', { textContent: (i === SET.musik ? '● ' : '○ ') + x.name }, r); btn('Pakai', async () => { SET.musik = i; await simpan.set(); R = null; aturUI(); }, r, 'kecil'); btn('▶', () => new Audio(URL.createObjectURL(x.blob)).play(), r, 'kecil'); btn('✕', async () => { A.music.splice(i, 1); if (SET.musik >= A.music.length) SET.musik = 0; await simpan.aset(); await simpan.set(); R = null; aturUI(); }, r, 'kecil'); });
+  const m = $('musikDaftar'); m.textContent = ''; const e = ep();
+  el('p', { className: 'ket', innerHTML: `Unggah banyak lagu sekaligus. ▶ untuk mendengar, ■ untuk berhenti. <b>Pilih</b> = dipakai untuk episode yang sedang dibuka${e ? ` (${kode(e)})` : ''} dan langsung terlihat di tab 🎞️ Rakit. <b>Jadikan bawaan</b> = dipakai episode yang belum memilih musik.` }, m);
+  A.music.forEach(x => {
+    const r = el('div', { className: 'bar' }, m), bawaan = x.id === SET.musikId, dipakai = e && e.musik === x.id;
+    btn('▶', () => putarMusik(x), r, 'kecil').dataset.musik = x.id;
+    el('span', { innerHTML: `${esc(x.name)}${bawaan ? ' <span class="chip">bawaan</span>' : ''}${dipakai ? ` <span class="chip">dipakai ${esc(kode(e))}</span>` : ''}` }, r);
+    if (e) btn(dipakai ? '✓ Terpilih' : 'Pilih', async () => { e.musik = x.id; await simpan.eps(); R = null; aturUI(); msg(`Musik "${x.name}" dipakai untuk ${kode(e)} ✓`); }, r, dipakai ? 'kecil' : 'kecil utama');
+    if (!bawaan) btn('Jadikan bawaan', async () => { SET.musikId = x.id; await simpan.set(); R = null; aturUI(); }, r, 'kecil');
+    btn('✕', async () => { if (!confirm('Hapus musik ' + x.name + '?')) return; if (putar?.id === x.id) hentiMusik(); A.music = A.music.filter(y => y !== x); if (SET.musikId === x.id) SET.musikId = A.music[0]?.id || ''; await simpan.aset(); await simpan.set(); R = null; aturUI(); }, r, 'kecil');
+  });
+  if (e && e.musik) btn(e.musik === 'tanpa' ? `${kode(e)}: tanpa musik · kembalikan ke bawaan` : `${kode(e)}: kembalikan ke musik bawaan`, async () => { e.musik = ''; await simpan.eps(); R = null; aturUI(); }, el('div', { className: 'bar' }, m), 'kecil');
   if (!A.music.length) el('p', { className: 'ket', textContent: 'Belum ada musik. Video tetap bisa dibuat tanpa musik.' }, m);
+  tombolMusik();
+}
+/* pemutar pratinjau musik: satu lagu sekaligus, ▶ ↔ ■ */
+let putar = null;
+function tombolMusik() { document.querySelectorAll('[data-musik]').forEach(b => { b.textContent = putar?.id === b.dataset.musik ? '■' : '▶'; b.title = putar?.id === b.dataset.musik ? 'Hentikan' : 'Dengarkan'; }); }
+function hentiMusik() { if (putar) { putar.a.pause(); URL.revokeObjectURL(putar.url); putar = null; } tombolMusik(); }
+function putarMusik(x) {
+  const sama = putar?.id === x.id; hentiMusik(); if (sama || !x) return;
+  const url = URL.createObjectURL(x.blob), a = new Audio(url); a.volume = .8; a.onended = hentiMusik; putar = { a, id: x.id, url };
+  a.play().catch(hentiMusik); tombolMusik();
+}
+function musikEpUI() {
+  const w = $('musikEp'); w.textContent = ''; const e = ep(); if (!e) return;
+  const b = el('div', { className: 'bar' }, w), sel = el('select', {}, b), bawa = musikById(SET.musikId);
+  el('option', { value: '', textContent: `Musik bawaan (${bawa ? bawa.name : 'tanpa musik'})` }, sel);
+  A.music.forEach(x => el('option', { value: x.id, textContent: x.name }, sel)); el('option', { value: 'tanpa', textContent: 'Tanpa musik' }, sel);
+  sel.value = e.musik === 'tanpa' || musikById(e.musik) ? e.musik : ''; 
+  sel.onchange = async () => { e.musik = sel.value; await simpan.eps(); hentiMusik(); R = null; musikEpUI(); durasiInfo(); };
+  const mu = musikEpisode(e); if (mu) btn('▶', () => putarMusik(mu), b, 'kecil').dataset.musik = mu.id;
+  el('span', { className: 'ket', innerHTML: A.music.length ? 'Lagu baru diunggah di ⚙️ Pengaturan.' : 'Belum ada musik; unggah di ⚙️ Pengaturan.' }, b);
+  tombolMusik();
 }
 const setDari = (id, k, f = v => v) => $(id).onchange = async e => { SET[k] = f(e.target.type === 'checkbox' ? e.target.checked : e.target.value); await simpan.set(); R = null; };
 setDari('setAkun', 'akun', v => v.trim() || '@littlefindsbylia'); setDari('setLynk', 'lynk', v => v.trim()); setDari('setWm2', 'wm2'); setDari('setProduk', 'produk'); setDari('setVol', 'volMusik', v => clamp(+v, 0, 1)); setDari('setVolSfx', 'volSfx', v => clamp(+v, 0, 1.5));
-$('music').onchange = async e => { const f = e.target.files[0]; if (!f) return; A.music.push({ name: f.name, blob: f }); SET.musik = A.music.length - 1; await simpan.aset(); await simpan.set(); e.target.value = ''; R = null; aturUI(); };
+$('music').onchange = async e => {
+  const fs = [...e.target.files]; if (!fs.length) return;
+  fs.forEach(f => A.music.push({ id: crypto.randomUUID(), name: f.name, blob: f })); if (!musikById(SET.musikId)) SET.musikId = A.music[0].id;
+  await simpan.aset(); await simpan.set(); e.target.value = ''; R = null; aturUI(); msg(`${fs.length} musik masuk ✓`);
+};
 $('logoFile').onchange = async e => { A.logo = e.target.files[0] || null; await simpan.aset(); await muatLogo(); aturUI(); };
 $('logoReset').onclick = async () => { A.logo = null; await simpan.aset(); await muatLogo(); aturUI(); };
 
@@ -889,10 +1116,12 @@ $('logoReset').onclick = async () => { A.logo = null; await simpan.aset(); await
 const TABS = ['ide', 'naskah', 'studio', 'gambar', 'rakit', 'paket', 'kitab', 'atur'];
 let tabAktif = 'ide';
 function tab(n) {
-  tabAktif = n; berhenti();
+  tabAktif = n; berhenti(); hentiMusik();
   document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === n));
   TABS.forEach(id => $(id).style.display = n === id ? '' : 'none');
-  ({ ide: ideUI, naskah: naskahUI, studio: studioUI, gambar: gambarUI, rakit: async () => { await audioUI(); durasiInfo(); if (R) seek(+$('time').value || 0); }, paket: paketUI, kitab: kitabUI, atur: aturUI })[n]();
+  ({ ide: ideUI, naskah: naskahUI, studio: studioUI, gambar: gambarUI, rakit: async () => { await audioUI(); musikEpUI(); durasiInfo(); if (R) seek(+$('time').value || 0); }, paket: paketUI, kitab: kitabUI, atur: aturUI })[n]();
 }
 document.querySelectorAll('nav [data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+const ideIsuTampil = () => { $('ideIsu').style.display = $('ideSumber').value === 'tren_ketik' ? '' : 'none'; };
+$('ideSumber').onchange = ideIsuTampil; ideIsuTampil();
 epBar(); tab(EPS.length ? 'naskah' : 'ide');
