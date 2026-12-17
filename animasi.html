@@ -104,7 +104,7 @@ body:not(.gerakNyala) .hanyaGerak{display:none}
     <label><input type="checkbox" id="setWm2"> Tanda kedua samar (berpindah tiap adegan)</label></div>
   <div class="kartu"><label><input type="checkbox" id="setGerakAktif"> <b>✨ Nyalakan gerak hidup adegan</b></label> <span class="ket">(mati = video seperti biasa. Nyala = latar bergeser pelan, tokoh bernapas dan bergoyang, mata berkedip dan mulut ikut suara bila wajahnya terbaca)</span>
     <div class="hanyaGerak"><div class="bar"><label>Kekuatan gerak <select id="setGerak"><option value="halus">Halus</option><option value="sedang">Sedang</option><option value="kuat">Kuat</option></select></label>
-      <label>Mulut bergerak <select id="setMulut"><option value="suara">Ikuti suara</option><option value="tokoh">Hanya saat tokoh bicara (bukan narator)</option><option value="mati">Mati</option></select></label>
+      <label>Mulut bergerak <select id="setMulut"><option value="pembicara">Hanya tokoh yang sedang bicara (dikenali dari line up pemeran)</option><option value="suara">Ikuti suara (wajah utama)</option><option value="tokoh">Hanya saat tokoh bicara (bukan narator)</option><option value="mati">Mati</option></select></label>
       <label><input type="checkbox" id="setKedip"> Mata berkedip</label></div>
     <p class="ket">Pertama kali, model kedalaman (±25–50 MB) dan pendeteksi wajah (±4 MB) diunduh otomatis lalu disimpan di browser. Hasil baca tiap gambar juga disimpan, jadi gambar yang sama tidak dibaca ulang. Coba per adegan lewat tombol ✨ Lihat gerak di tab 🖼️ Gambar.</p></div></div>
   <label class="blok">Produk untuk soft sell (satu per baris, nama dan singkat isinya)<textarea id="setProduk" rows="3"></textarea></label>
@@ -113,5 +113,5 @@ body:not(.gerakNyala) .hanyaGerak{display:none}
     <div id="musikDaftar"></div></div></section>
 
 <script src="vendor/mp4-muxer.js"></script>
-<script type="module" src="src/animasi/cerita.js?v=7"></script>
+<script type="module" src="src/animasi/cerita.js?v=8"></script>
 </body></html>
