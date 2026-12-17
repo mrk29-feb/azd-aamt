@@ -2,7 +2,7 @@
    Alur: Kitab seri → Ide → Naskah (AI di luar) → Kartu AI Studio (suara) → Gambar adegan (Gemini + line up)
    → Rakit (selaras teks–suara, subtitle per kata, gerak kamera, efek, musik, watermark) → MP4 → Paket unggah. */
 import { sfx, SFX } from './suara.js?v=2';
-import { pasangPanjang } from './panjang.js?v=2';
+import { pasangPanjang } from './panjang.js?v=3';
 import { pasangGerak, kurvaMulut, KEKUATAN, GERAK_VERSI } from './gerak.js?v=1';
 
 const $ = i => document.getElementById(i);
@@ -159,7 +159,10 @@ const ajakanBaca = () => { const t = KITAB.novel?.tautan || {}, p = [t.karyakars
 
 /* ======================= data ======================= */
 const A = (await idb('aset')) || { music: [], logo: null }; A.music ||= [];
-const SET = Object.assign({ akun: '@littlefindsbylia', lynk: 'https://lynk.id/kap29', musik: 0, volMusik: .12, volSfx: .7, wm2: true, produk: '', gerak: 'sedang', mulut: 'suara', kedip: true }, (await idb('c_set')) || {});
+const SET = Object.assign({ akun: '@littlefindsbylia', lynk: 'https://lynk.id/kap29', musik: 0, volMusik: .12, volSfx: .7, wm2: true, produk: '', gerak: 'sedang', gerakAktif: false, mulut: 'suara', kedip: true }, (await idb('c_set')) || {});
+if (!['halus', 'sedang', 'kuat'].includes(SET.gerak)) SET.gerak = 'sedang';
+const gerakNyala = () => SET.gerakAktif === true;
+const tandaiGerak = () => document.body.classList.toggle('gerakNyala', gerakNyala());
 const KITAB = (await idb(kunci('c_kitab'))) || (NOVEL ? kitabNovel(null) : kitabAwal());
 KITAB.tempo ??= TEMPO_AWAL; KITAB.komedi ??= NOVEL ? GAYA_CERITA_NOVEL : KOMEDI_BARU;
 if (!NOVEL && KITAB.komedi === KOMEDI_AWAL) KITAB.komedi = KOMEDI_BARU; // teks bawaan lama yang belum diubah: naikkan diam-diam
@@ -951,7 +954,7 @@ async function gambarUI() {
       im.onclick = async ev => { const r = im.getBoundingClientRect(), p = [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height], lama = daftarFokus(m.fokus[i]); m.fokus[i] = lama.length >= 3 ? [p] : lama.concat([p]); gambarTitik(); await simpanM(); R = null; };
       const fb = el('div', { className: 'bar' }, kanan); el('span', { className: 'ket', textContent: 'Ketuk hingga 3 titik fokus (wajah/benda penting). Ketukan ke-4 mengulang dari awal.' }, fb);
       btn('Hapus titik', async () => { delete m.fokus[i]; gambarTitik(); await simpanM(); R = null; }, fb, 'kecil');
-      const gb = el('div', { className: 'bar' }, kanan), gi = el('span', { className: 'ket' }); btn('✨ Lihat gerak', () => lihatGerak(m, i, kanan, gi), gb, 'kecil'); gb.append(gi);
+      const gb = el('div', { className: 'bar' }, kanan), gi = el('span', { className: 'ket' }); gb.classList.add('hanyaGerak'); btn('✨ Lihat gerak', () => lihatGerak(m, i, kanan, gi), gb, 'kecil'); gb.append(gi);
     } else el('p', { className: 'ket', textContent: 'Belum ada gambar.' }, kanan);
   });
 }
@@ -962,7 +965,7 @@ async function lihatGerak(m, i, par, info) {
   if (pratGerak) pratGerak.henti = true;
   const ini = pratGerak = { henti: false };
   try {
-    if (SET.gerak === 'mati') { info.textContent = 'Gerak hidup sedang mati. Nyalakan di ⚙️ Pengaturan.'; return; }
+    if (!gerakNyala()) { info.textContent = 'Gerak hidup sedang mati. Nyalakan di ⚙️ Pengaturan.'; return; }
     const bmp = await createImageBitmap(m.img[i]), fk = daftarFokus(m.fokus[i]);
     const an = await GERAK.analisis(m.img[i], bmp, fk, t => info.textContent = t), hd = GERAK.penggerak(bmp, an, { seed: i + 1, fokus: fk }), gg = GERAK.modelGagal();
     info.textContent = `${an.sumber === 'ai' ? 'Kedalaman AI ✓' : 'Kedalaman perkiraan dari titik fokus' + (gg.dalam ? ' (model tidak bisa dimuat)' : '')} · ${an.wajah.length ? `${an.wajah.length} wajah ketemu (kedip${SET.mulut === 'mati' ? '' : ' + mulut wajah utama'})` : 'wajah tidak ketemu: adegan tetap bergerak tanpa kedip dan mulut' + (gg.wajah ? ' (pendeteksi tidak bisa dimuat)' : '')}`;
@@ -1168,7 +1171,7 @@ async function buatR(e, m, o = {}) {
 }
 /* ✨ gerak hidup: analisis tiap gambar adegan (kedalaman + wajah, disimpan sekali) lalu buat penggeraknya */
 async function siapkanGerak(m, bmp) {
-  const hidup = {}, info = { n: 0, ai: 0, wajah: 0, mati: SET.gerak === 'mati' };
+  const hidup = {}, info = { n: 0, ai: 0, wajah: 0, mati: !gerakNyala() };
   if (info.mati) return { hidup, info };
   const idx = Object.keys(bmp).filter(i => bmp[i] && m.img[i]);
   for (const [n, i] of idx.entries()) {
@@ -1182,7 +1185,7 @@ async function siapkanGerak(m, bmp) {
   info.gagal = GERAK.modelGagal(); msg('');
   return { hidup, info };
 }
-const teksGerak = gi => !gi ? '' : gi.mati ? 'Gerak hidup: mati (Pengaturan).' : `✨ Gerak hidup ${gi.n} adegan · kedalaman AI ${gi.ai}/${gi.n}${gi.ai < gi.n ? ' (sisanya perkiraan dari titik fokus)' : ''} · wajah ketemu di ${gi.wajah} adegan (kedip${SET.mulut === 'mati' ? '' : ' + mulut'})` + (gi.gagal?.dalam ? ' · ⚠ model kedalaman tidak bisa dimuat (cek internet)' : '') + (gi.gagal?.wajah ? ' · ⚠ pendeteksi wajah tidak bisa dimuat' : '');
+const teksGerak = gi => !gi || gi.mati ? '' : `✨ Gerak hidup ${gi.n} adegan · kedalaman AI ${gi.ai}/${gi.n}${gi.ai < gi.n ? ' (sisanya perkiraan dari titik fokus)' : ''} · wajah ketemu di ${gi.wajah} adegan (kedip${SET.mulut === 'mati' ? '' : ' + mulut'})` + (gi.gagal?.dalam ? ' · ⚠ model kedalaman tidak bisa dimuat (cek internet)' : '') + (gi.gagal?.wajah ? ' · ⚠ pendeteksi wajah tidak bisa dimuat' : '');
 const kataBlokSemua = e => semuaBlok(e).flatMap(b => kataBlok(b).map(w => ({ w, oleh: b.oleh, ai: b.ai, bl: b.idx })));
 function frasaDari(kata, bl) {
   const out = []; let cur = null;
@@ -1233,14 +1236,16 @@ function gambarAdegan(i, t, alpha) {
   const S = s0c * z, vw = W / S, vh = H / S;
   let px = cx * b.width, py = cy * b.height;
   px = vw >= b.width ? b.width / 2 : clamp(px, vw / 2, b.width - vw / 2); py = vh >= b.height ? b.height / 2 : clamp(py, vh / 2, b.height - vh / 2);
-  let src = b, sw = b.width, sh2 = b.height; const hd = R.hidup?.[i];
-  if (hd) {
+  const hd = gerakNyala() ? R.hidup?.[i] : null;
+  if (!hd) g.drawImage(b, W / 2 - px * S + dx, H / 2 - py * S + dy, b.width * S, b.height * S); /* gerak hidup mati: persis seperti sebelumnya */
+  else {
+    let src = b, sw = b.width, sh2 = b.height;
     const kuat = KEKUATAN[SET.gerak] ?? 1, lokal = t - R.mulai[i], panjang = (R.mulai[i + 1] ?? R.dur) - R.mulai[i];
     let buka = 0;
     if (SET.mulut !== 'mati' && R.buka) { buka = R.buka[Math.floor(t * 100)] || 0; if (SET.mulut === 'tokoh') { const f = R.frasa.find(x => t >= x.s && t < x.e); if (!f || f.oleh === nar()) buka = 0; } }
     const fr = hd.frame(lokal, lokal / Math.max(.5, panjang), buka, kuat, SET.kedip !== false); if (fr) { src = fr.c; sw = fr.w; sh2 = fr.h; }
+    g.drawImage(src, 0, 0, sw, sh2, W / 2 - px * S + dx, H / 2 - py * S + dy, b.width * S, b.height * S);
   }
-  g.drawImage(src, 0, 0, sw, sh2, W / 2 - px * S + dx, H / 2 - py * S + dy, b.width * S, b.height * S);
   g.restore();
 }
 function teksTepi(t, x, y, ukuran, isi, tepi = '#2E1F28', lebar) { g.font = `${ukuran}px "Lilita One"`; g.lineJoin = 'round'; g.lineWidth = lebar ?? ukuran * .2; g.strokeStyle = tepi; g.strokeText(t, x, y); g.fillStyle = isi; g.fillText(t, x, y); }
@@ -1432,7 +1437,7 @@ function paketNovelUI(e, m, lalu, w) {
 
 /* ======================= Pengaturan ======================= */
 function aturUI() {
-  $('setAkun').value = SET.akun; $('setLynk').value = SET.lynk; $('setWm2').checked = SET.wm2; $('setProduk').value = SET.produk; $('setVol').value = SET.volMusik; $('setVolSfx').value = SET.volSfx; $('setGerak').value = SET.gerak; $('setMulut').value = SET.mulut; $('setKedip').checked = SET.kedip !== false;
+  $('setAkun').value = SET.akun; $('setLynk').value = SET.lynk; $('setWm2').checked = SET.wm2; $('setProduk').value = SET.produk; $('setVol').value = SET.volMusik; $('setVolSfx').value = SET.volSfx; $('setGerakAktif').checked = gerakNyala(); tandaiGerak(); $('setGerak').value = SET.gerak; $('setMulut').value = SET.mulut; $('setKedip').checked = SET.kedip !== false;
   $('logoPrev').src = A.logo ? URL.createObjectURL(A.logo) : (potretPakRT?.src || '');
   const m = $('musikDaftar'); m.textContent = ''; const e = ep();
   el('p', { className: 'ket', innerHTML: `Unggah banyak lagu sekaligus. ▶ untuk mendengar, ■ untuk berhenti. <b>Pilih</b> = dipakai untuk episode yang sedang dibuka${e ? ` (${kode(e)})` : ''} dan langsung terlihat di tab 🎞️ Rakit. <b>Jadikan bawaan</b> = dipakai episode yang belum memilih musik.` }, m);
@@ -1469,7 +1474,7 @@ function musikEpUI() {
   tombolMusik();
 }
 const setDari = (id, k, f = v => v) => $(id).onchange = async e => { SET[k] = f(e.target.type === 'checkbox' ? e.target.checked : e.target.value); await simpan.set(); R = null; };
-setDari('setAkun', 'akun', v => v.trim() || '@littlefindsbylia'); setDari('setLynk', 'lynk', v => v.trim()); setDari('setWm2', 'wm2'); setDari('setProduk', 'produk'); setDari('setVol', 'volMusik', v => clamp(+v, 0, 1)); setDari('setVolSfx', 'volSfx', v => clamp(+v, 0, 1.5)); setDari('setGerak', 'gerak'); setDari('setMulut', 'mulut'); setDari('setKedip', 'kedip');
+setDari('setAkun', 'akun', v => v.trim() || '@littlefindsbylia'); setDari('setLynk', 'lynk', v => v.trim()); setDari('setWm2', 'wm2'); setDari('setProduk', 'produk'); setDari('setVol', 'volMusik', v => clamp(+v, 0, 1)); setDari('setVolSfx', 'volSfx', v => clamp(+v, 0, 1.5)); setDari('setGerakAktif', 'gerakAktif'); $('setGerakAktif').addEventListener('change', tandaiGerak); setDari('setGerak', 'gerak'); setDari('setMulut', 'mulut'); setDari('setKedip', 'kedip');
 $('music').onchange = async e => {
   const fs = [...e.target.files]; if (!fs.length) return;
   fs.forEach(f => A.music.push({ id: crypto.randomUUID(), name: f.name, blob: f })); if (!musikById(SET.musikId)) SET.musikId = A.music[0].id;

@@ -75,7 +75,8 @@ export function pasangPanjang(X) {
     return X.buatR(pe, pm, { ekor, musikSampaiAkhir: seg.id === 'tutup' });
   }
   async function tandaSeg(seg, eps) {
-    const d = { VERSI, q: ST.kualitas, id: seg.id, teks: seg.teks || '', akun: SET.akun, seri: SR.nama, musik: [ST.musik, SET.musikId, SET.volMusik, SET.volSfx], logo: A.logo?.size || 0, gerak: [SET.gerak, SET.mulut, SET.kedip, 1] };
+    const d = { VERSI, q: ST.kualitas, id: seg.id, teks: seg.teks || '', akun: SET.akun, seri: SR.nama, musik: [ST.musik, SET.musikId, SET.volMusik, SET.volSfx], logo: A.logo?.size || 0 };
+    if (SET.gerakAktif === true) d.gerak = [SET.gerak, SET.mulut, SET.kedip, 1]; /* gerak mati: kunci sama seperti dulu */
     if (seg.jenis === 'episode') {
       const m = await X.mediaEp(seg.ep);
       Object.assign(d, { naskah: seg.ep.naskah, judul: seg.ep.judul, epMusik: seg.ep.musik, audio: m.audio.map(a => [a.name, a.blob?.size]), waktu: m.waktu, img: Object.entries(m.img || {}).map(([k, f]) => [k, f?.size || 0]), fokus: m.fokus, nomor: seg.ep.eps });

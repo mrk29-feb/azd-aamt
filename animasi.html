@@ -37,6 +37,7 @@ canvas#cv{display:block;max-width:100%;max-height:70vh;margin:auto;background:#0
 .err{color:#9C1C1C}.ok{color:#2c6e2f}
 table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8px;border-bottom:1px solid #eee}
 .progres{height:8px;background:#eee;border-radius:99px;overflow:hidden;width:260px}.progres i{display:block;height:100%;background:#489496;width:0}
+body:not(.gerakNyala) .hanyaGerak{display:none}
 </style></head><body>
 <nav><b class="judul">🎬 Cerita Pak RT</b>
   <button data-tab="ide">💡 Ide</button><button data-tab="naskah">📝 Naskah</button><button data-tab="studio">🎙️ AI Studio</button><button data-tab="gambar">🖼️ Gambar</button><button data-tab="rakit">🎞️ Rakit</button><button data-tab="paket">⬆️ Paket unggah</button><button data-tab="panjang">📺 Video panjang</button><button data-tab="kitab">📖 Kitab seri</button><button data-tab="atur">⚙️ Pengaturan</button>
@@ -101,16 +102,16 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
   <div class="bar"><label>Akun watermark <input id="setAkun" style="width:180px"></label><label>Tautan lynk <input id="setLynk" style="width:260px"></label></div>
   <div class="bar"><span>Logo watermark</span><img id="logoPrev" style="height:42px;border-radius:50%"><label>Ganti logo <input id="logoFile" type="file" accept="image/*"></label><button id="logoReset">Pakai potret Pak RT</button>
     <label><input type="checkbox" id="setWm2"> Tanda kedua samar (berpindah tiap adegan)</label></div>
-  <div class="kartu"><b>✨ Gerak hidup adegan</b> <span class="ket">(otomatis untuk semua adegan: latar bergeser pelan, tokoh bernapas dan bergoyang, mata berkedip dan mulut ikut suara bila wajahnya terbaca)</span>
-    <div class="bar"><label>Kekuatan gerak <select id="setGerak"><option value="mati">Mati (seperti dulu)</option><option value="halus">Halus</option><option value="sedang">Sedang</option><option value="kuat">Kuat</option></select></label>
+  <div class="kartu"><label><input type="checkbox" id="setGerakAktif"> <b>✨ Nyalakan gerak hidup adegan</b></label> <span class="ket">(mati = video seperti biasa. Nyala = latar bergeser pelan, tokoh bernapas dan bergoyang, mata berkedip dan mulut ikut suara bila wajahnya terbaca)</span>
+    <div class="hanyaGerak"><div class="bar"><label>Kekuatan gerak <select id="setGerak"><option value="halus">Halus</option><option value="sedang">Sedang</option><option value="kuat">Kuat</option></select></label>
       <label>Mulut bergerak <select id="setMulut"><option value="suara">Ikuti suara</option><option value="tokoh">Hanya saat tokoh bicara (bukan narator)</option><option value="mati">Mati</option></select></label>
       <label><input type="checkbox" id="setKedip"> Mata berkedip</label></div>
-    <p class="ket">Pertama kali, model kedalaman (±25–50 MB) dan pendeteksi wajah (±4 MB) diunduh otomatis lalu disimpan di browser. Hasil baca tiap gambar juga disimpan, jadi gambar yang sama tidak dibaca ulang. Coba per adegan lewat tombol ✨ Lihat gerak di tab 🖼️ Gambar.</p></div>
+    <p class="ket">Pertama kali, model kedalaman (±25–50 MB) dan pendeteksi wajah (±4 MB) diunduh otomatis lalu disimpan di browser. Hasil baca tiap gambar juga disimpan, jadi gambar yang sama tidak dibaca ulang. Coba per adegan lewat tombol ✨ Lihat gerak di tab 🖼️ Gambar.</p></div></div>
   <label class="blok">Produk untuk soft sell (satu per baris, nama dan singkat isinya)<textarea id="setProduk" rows="3"></textarea></label>
   <div class="kartu"><b>Musik latar</b> <span class="ket">(unduh dari YouTube Audio Library, filter "Attribution not required")</span>
     <div class="bar"><label>Unggah musik (boleh banyak) <input id="music" type="file" accept="audio/*" multiple></label><label>Volume musik <input id="setVol" type="number" min="0" max="1" step="0.02" style="width:70px"></label><label>Volume efek <input id="setVolSfx" type="number" min="0" max="1.5" step="0.05" style="width:70px"></label></div>
     <div id="musikDaftar"></div></div></section>
 
 <script src="vendor/mp4-muxer.js"></script>
-<script type="module" src="src/animasi/cerita.js?v=6"></script>
+<script type="module" src="src/animasi/cerita.js?v=7"></script>
 </body></html>
