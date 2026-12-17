@@ -86,7 +86,8 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
   <div class="kartu"><b>4. Pratinjau & ekspor</b>
     <div class="bar"><button id="btnSiapkan" class="utama">Siapkan pratinjau</button><button id="play">▶ Putar</button><input id="time" type="range" min="0" step="0.01" value="0" style="flex:1"><span id="tv" class="ket"></span></div>
     <canvas id="cv"></canvas>
-    <div class="bar"><span id="durasi" class="durasi"></span><select id="q"><option value="1">1080p</option><option value=".6667">720p</option></select><button id="btnEkspor" class="utama">Ekspor MP4</button><button id="btnSampul">Unduh sampul (PNG)</button></div></div></section>
+    <div class="bar"><span id="durasi" class="durasi"></span><select id="q"><option value="1">1080p</option><option value=".6667">720p</option></select><button id="btnEkspor" class="utama">Ekspor MP4</button><button id="btnSampul">Unduh sampul (PNG)</button></div>
+    <p id="gerakInfo" class="ket"></p></div></section>
 
 <section id="paket" class="panel"><h2>⬆️ Paket unggah</h2><div id="paketIsi"></div></section>
 
@@ -100,11 +101,16 @@ table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8
   <div class="bar"><label>Akun watermark <input id="setAkun" style="width:180px"></label><label>Tautan lynk <input id="setLynk" style="width:260px"></label></div>
   <div class="bar"><span>Logo watermark</span><img id="logoPrev" style="height:42px;border-radius:50%"><label>Ganti logo <input id="logoFile" type="file" accept="image/*"></label><button id="logoReset">Pakai potret Pak RT</button>
     <label><input type="checkbox" id="setWm2"> Tanda kedua samar (berpindah tiap adegan)</label></div>
+  <div class="kartu"><b>✨ Gerak hidup adegan</b> <span class="ket">(otomatis untuk semua adegan: latar bergeser pelan, tokoh bernapas dan bergoyang, mata berkedip dan mulut ikut suara bila wajahnya terbaca)</span>
+    <div class="bar"><label>Kekuatan gerak <select id="setGerak"><option value="mati">Mati (seperti dulu)</option><option value="halus">Halus</option><option value="sedang">Sedang</option><option value="kuat">Kuat</option></select></label>
+      <label>Mulut bergerak <select id="setMulut"><option value="suara">Ikuti suara</option><option value="tokoh">Hanya saat tokoh bicara (bukan narator)</option><option value="mati">Mati</option></select></label>
+      <label><input type="checkbox" id="setKedip"> Mata berkedip</label></div>
+    <p class="ket">Pertama kali, model kedalaman (±25–50 MB) dan pendeteksi wajah (±4 MB) diunduh otomatis lalu disimpan di browser. Hasil baca tiap gambar juga disimpan, jadi gambar yang sama tidak dibaca ulang. Coba per adegan lewat tombol ✨ Lihat gerak di tab 🖼️ Gambar.</p></div>
   <label class="blok">Produk untuk soft sell (satu per baris, nama dan singkat isinya)<textarea id="setProduk" rows="3"></textarea></label>
   <div class="kartu"><b>Musik latar</b> <span class="ket">(unduh dari YouTube Audio Library, filter "Attribution not required")</span>
     <div class="bar"><label>Unggah musik (boleh banyak) <input id="music" type="file" accept="audio/*" multiple></label><label>Volume musik <input id="setVol" type="number" min="0" max="1" step="0.02" style="width:70px"></label><label>Volume efek <input id="setVolSfx" type="number" min="0" max="1.5" step="0.05" style="width:70px"></label></div>
     <div id="musikDaftar"></div></div></section>
 
 <script src="vendor/mp4-muxer.js"></script>
-<script type="module" src="src/animasi/cerita.js?v=5"></script>
+<script type="module" src="src/animasi/cerita.js?v=6"></script>
 </body></html>

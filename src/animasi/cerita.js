@@ -2,7 +2,8 @@
    Alur: Kitab seri → Ide → Naskah (AI di luar) → Kartu AI Studio (suara) → Gambar adegan (Gemini + line up)
    → Rakit (selaras teks–suara, subtitle per kata, gerak kamera, efek, musik, watermark) → MP4 → Paket unggah. */
 import { sfx, SFX } from './suara.js?v=2';
-import { pasangPanjang } from './panjang.js?v=1';
+import { pasangPanjang } from './panjang.js?v=2';
+import { pasangGerak, kurvaMulut, KEKUATAN, GERAK_VERSI } from './gerak.js?v=1';
 
 const $ = i => document.getElementById(i);
 const el = (tag, props, par) => { const e = Object.assign(document.createElement(tag), props); par?.append(e); return e; };
@@ -42,6 +43,7 @@ const MODE = { panjang: { nama: 'Panjang 120–150 detik', adegan: [10, 13], dtk
 /* ======================= penyimpanan ======================= */
 const db = await new Promise((ok, no) => { const q = indexedDB.open('kos-animasi', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 const idb = (k, v) => new Promise((ok, no) => { const s = db.transaction('p', v !== undefined ? 'readwrite' : 'readonly').objectStore('p'), q = v !== undefined ? s.put(v, k) : s.get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+const GERAK = pasangGerak(idb);
 const idbHapus = k => new Promise((ok, no) => { const q = db.transaction('p', 'readwrite').objectStore('p').delete(k); q.onsuccess = () => ok(); q.onerror = () => no(q.error); });
 
 /* ======================= Seri =======================
@@ -157,7 +159,7 @@ const ajakanBaca = () => { const t = KITAB.novel?.tautan || {}, p = [t.karyakars
 
 /* ======================= data ======================= */
 const A = (await idb('aset')) || { music: [], logo: null }; A.music ||= [];
-const SET = Object.assign({ akun: '@littlefindsbylia', lynk: 'https://lynk.id/kap29', musik: 0, volMusik: .12, volSfx: .7, wm2: true, produk: '' }, (await idb('c_set')) || {});
+const SET = Object.assign({ akun: '@littlefindsbylia', lynk: 'https://lynk.id/kap29', musik: 0, volMusik: .12, volSfx: .7, wm2: true, produk: '', gerak: 'sedang', mulut: 'suara', kedip: true }, (await idb('c_set')) || {});
 const KITAB = (await idb(kunci('c_kitab'))) || (NOVEL ? kitabNovel(null) : kitabAwal());
 KITAB.tempo ??= TEMPO_AWAL; KITAB.komedi ??= NOVEL ? GAYA_CERITA_NOVEL : KOMEDI_BARU;
 if (!NOVEL && KITAB.komedi === KOMEDI_AWAL) KITAB.komedi = KOMEDI_BARU; // teks bawaan lama yang belum diubah: naikkan diam-diam
@@ -949,8 +951,31 @@ async function gambarUI() {
       im.onclick = async ev => { const r = im.getBoundingClientRect(), p = [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height], lama = daftarFokus(m.fokus[i]); m.fokus[i] = lama.length >= 3 ? [p] : lama.concat([p]); gambarTitik(); await simpanM(); R = null; };
       const fb = el('div', { className: 'bar' }, kanan); el('span', { className: 'ket', textContent: 'Ketuk hingga 3 titik fokus (wajah/benda penting). Ketukan ke-4 mengulang dari awal.' }, fb);
       btn('Hapus titik', async () => { delete m.fokus[i]; gambarTitik(); await simpanM(); R = null; }, fb, 'kecil');
+      const gb = el('div', { className: 'bar' }, kanan), gi = el('span', { className: 'ket' }); btn('✨ Lihat gerak', () => lihatGerak(m, i, kanan, gi), gb, 'kecil'); gb.append(gi);
     } else el('p', { className: 'ket', textContent: 'Belum ada gambar.' }, kanan);
   });
+}
+
+/* ✨ pratinjau gerak satu adegan (6 detik berulang, mulut digerakkan pola bicara contoh) */
+let pratGerak = null;
+async function lihatGerak(m, i, par, info) {
+  if (pratGerak) pratGerak.henti = true;
+  const ini = pratGerak = { henti: false };
+  try {
+    if (SET.gerak === 'mati') { info.textContent = 'Gerak hidup sedang mati. Nyalakan di ⚙️ Pengaturan.'; return; }
+    const bmp = await createImageBitmap(m.img[i]), fk = daftarFokus(m.fokus[i]);
+    const an = await GERAK.analisis(m.img[i], bmp, fk, t => info.textContent = t), hd = GERAK.penggerak(bmp, an, { seed: i + 1, fokus: fk }), gg = GERAK.modelGagal();
+    info.textContent = `${an.sumber === 'ai' ? 'Kedalaman AI ✓' : 'Kedalaman perkiraan dari titik fokus' + (gg.dalam ? ' (model tidak bisa dimuat)' : '')} · ${an.wajah.length ? `${an.wajah.length} wajah ketemu (kedip${SET.mulut === 'mati' ? '' : ' + mulut wajah utama'})` : 'wajah tidak ketemu: adegan tetap bergerak tanpa kedip dan mulut' + (gg.wajah ? ' (pendeteksi tidak bisa dimuat)' : '')}`;
+    const c = par.querySelector('canvas.gerak') || el('canvas', { className: 'gerak', width: 540, height: 960, style: 'display:block;width:270px;height:480px;border-radius:8px;margin-top:6px;background:#000' }, par), x = c.getContext('2d');
+    const t0 = performance.now(), ucap = t => { const u = t % 3; return u > 2.2 ? 0 : clamp(.55 + .45 * Math.sin(t * 17) * Math.sin(t * 5.3), 0, 1); };
+    const step = () => {
+      if (ini.henti || !c.isConnected) return; const t = ((performance.now() - t0) / 1000) % 6;
+      const fr = hd.frame(t, t / 6, SET.mulut === 'mati' ? 0 : ucap(t), KEKUATAN[SET.gerak] ?? 1, SET.kedip !== false), src = fr ? fr.c : bmp, sw = fr ? fr.w : bmp.width, sh = fr ? fr.h : bmp.height;
+      const S = Math.max(c.width / bmp.width, c.height / bmp.height); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(src, 0, 0, sw, sh, (c.width - bmp.width * S) / 2, (c.height - bmp.height * S) / 2, bmp.width * S, bmp.height * S); requestAnimationFrame(step);
+    };
+    step();
+  } catch (err) { console.error(err); info.textContent = 'Gerak gagal: ' + (err.message || err); }
 }
 
 /* ======================= Rakit: audio & penyelarasan ======================= */
@@ -1102,7 +1127,7 @@ async function siapkan() {
   if (!m.waktu) throw new Error('Penyelarasan belum berhasil; cek jumlah file audio.');
   msg('Mencampur audio…');
   R = await buatR(e, m, { kalibrasi: true });
-  $('time').max = R.dur; await naikStatus(e, 'dirakit'); durasiInfo(); msg(''); gambar(0);
+  $('time').max = R.dur; await naikStatus(e, 'dirakit'); durasiInfo(); msg(''); $('gerakInfo').textContent = teksGerak(R.gerakInfo); gambar(0);
 }
 /* R = semua bahan satu video (audio campuran, gambar, shot, frasa subtitle). Dipakai juga oleh 📺 Video panjang
    dengan o.ekor lebih pendek dan episode semu untuk narasi pembuka/jembatan/penutup. */
@@ -1138,8 +1163,26 @@ async function buatR(e, m, o = {}) {
   const bmp = {}; for (const [i, f] of Object.entries(m.img)) if (f) bmp[i] = await createImageBitmap(f);
   const bl = semuaBlok(e), kata = kataBlokSemua(e).map((k, i) => ({ ...k, s: m.waktu.kata[i]?.[0] ?? 0, e: m.waktu.kata[i]?.[1] ?? 0 }));
   const mulai = m.waktu.adegan, shot = e.naskah.adegan.map((a, i) => buatShot(a, i, kata, mulai[i], mulai[i + 1] ?? dur, daftarFokus(m.fokus[i])));
-  return { buf, dur, suaraAkhir: sv.dur, mulai, bmp, shot, adegan: e.naskah.adegan, frasa: frasaDari(kata, bl), e, hook: e.naskah.hook_layar || e.hook || '', punch: e.naskah.adegan.findIndex(a => a.punchline), kejut: ki, musik: mu?.name || '' };
+  const { hidup, info: gerakInfo } = await siapkanGerak(m, bmp);
+  return { buf, dur, suaraAkhir: sv.dur, mulai, bmp, shot, hidup, gerakInfo, buka: kurvaMulut(sv.env), adegan: e.naskah.adegan, frasa: frasaDari(kata, bl), e, hook: e.naskah.hook_layar || e.hook || '', punch: e.naskah.adegan.findIndex(a => a.punchline), kejut: ki, musik: mu?.name || '' };
 }
+/* ✨ gerak hidup: analisis tiap gambar adegan (kedalaman + wajah, disimpan sekali) lalu buat penggeraknya */
+async function siapkanGerak(m, bmp) {
+  const hidup = {}, info = { n: 0, ai: 0, wajah: 0, mati: SET.gerak === 'mati' };
+  if (info.mati) return { hidup, info };
+  const idx = Object.keys(bmp).filter(i => bmp[i] && m.img[i]);
+  for (const [n, i] of idx.entries()) {
+    try {
+      const pesan = t => msg(`${t} · adegan ${+i + 1} (${n + 1}/${idx.length})`); pesan('✨ Membaca kedalaman & wajah');
+      const fk = daftarFokus(m.fokus[i]), an = await GERAK.analisis(m.img[i], bmp[i], fk, pesan);
+      hidup[i] = GERAK.penggerak(bmp[i], an, { seed: +i + 1, fokus: fk });
+      info.n++; if (an.sumber === 'ai') info.ai++; if (an.wajah.length) info.wajah++;
+    } catch (err) { console.warn('gerak adegan', i, err); }
+  }
+  info.gagal = GERAK.modelGagal(); msg('');
+  return { hidup, info };
+}
+const teksGerak = gi => !gi ? '' : gi.mati ? 'Gerak hidup: mati (Pengaturan).' : `✨ Gerak hidup ${gi.n} adegan · kedalaman AI ${gi.ai}/${gi.n}${gi.ai < gi.n ? ' (sisanya perkiraan dari titik fokus)' : ''} · wajah ketemu di ${gi.wajah} adegan (kedip${SET.mulut === 'mati' ? '' : ' + mulut'})` + (gi.gagal?.dalam ? ' · ⚠ model kedalaman tidak bisa dimuat (cek internet)' : '') + (gi.gagal?.wajah ? ' · ⚠ pendeteksi wajah tidak bisa dimuat' : '');
 const kataBlokSemua = e => semuaBlok(e).flatMap(b => kataBlok(b).map(w => ({ w, oleh: b.oleh, ai: b.ai, bl: b.idx })));
 function frasaDari(kata, bl) {
   const out = []; let cur = null;
@@ -1190,7 +1233,14 @@ function gambarAdegan(i, t, alpha) {
   const S = s0c * z, vw = W / S, vh = H / S;
   let px = cx * b.width, py = cy * b.height;
   px = vw >= b.width ? b.width / 2 : clamp(px, vw / 2, b.width - vw / 2); py = vh >= b.height ? b.height / 2 : clamp(py, vh / 2, b.height - vh / 2);
-  g.drawImage(b, W / 2 - px * S + dx, H / 2 - py * S + dy, b.width * S, b.height * S);
+  let src = b, sw = b.width, sh2 = b.height; const hd = R.hidup?.[i];
+  if (hd) {
+    const kuat = KEKUATAN[SET.gerak] ?? 1, lokal = t - R.mulai[i], panjang = (R.mulai[i + 1] ?? R.dur) - R.mulai[i];
+    let buka = 0;
+    if (SET.mulut !== 'mati' && R.buka) { buka = R.buka[Math.floor(t * 100)] || 0; if (SET.mulut === 'tokoh') { const f = R.frasa.find(x => t >= x.s && t < x.e); if (!f || f.oleh === nar()) buka = 0; } }
+    const fr = hd.frame(lokal, lokal / Math.max(.5, panjang), buka, kuat, SET.kedip !== false); if (fr) { src = fr.c; sw = fr.w; sh2 = fr.h; }
+  }
+  g.drawImage(src, 0, 0, sw, sh2, W / 2 - px * S + dx, H / 2 - py * S + dy, b.width * S, b.height * S);
   g.restore();
 }
 function teksTepi(t, x, y, ukuran, isi, tepi = '#2E1F28', lebar) { g.font = `${ukuran}px "Lilita One"`; g.lineJoin = 'round'; g.lineWidth = lebar ?? ukuran * .2; g.strokeStyle = tepi; g.strokeText(t, x, y); g.fillStyle = isi; g.fillText(t, x, y); }
@@ -1382,7 +1432,7 @@ function paketNovelUI(e, m, lalu, w) {
 
 /* ======================= Pengaturan ======================= */
 function aturUI() {
-  $('setAkun').value = SET.akun; $('setLynk').value = SET.lynk; $('setWm2').checked = SET.wm2; $('setProduk').value = SET.produk; $('setVol').value = SET.volMusik; $('setVolSfx').value = SET.volSfx;
+  $('setAkun').value = SET.akun; $('setLynk').value = SET.lynk; $('setWm2').checked = SET.wm2; $('setProduk').value = SET.produk; $('setVol').value = SET.volMusik; $('setVolSfx').value = SET.volSfx; $('setGerak').value = SET.gerak; $('setMulut').value = SET.mulut; $('setKedip').checked = SET.kedip !== false;
   $('logoPrev').src = A.logo ? URL.createObjectURL(A.logo) : (potretPakRT?.src || '');
   const m = $('musikDaftar'); m.textContent = ''; const e = ep();
   el('p', { className: 'ket', innerHTML: `Unggah banyak lagu sekaligus. ▶ untuk mendengar, ■ untuk berhenti. <b>Pilih</b> = dipakai untuk episode yang sedang dibuka${e ? ` (${kode(e)})` : ''} dan langsung terlihat di tab 🎞️ Rakit. <b>Jadikan bawaan</b> = dipakai episode yang belum memilih musik.` }, m);
@@ -1419,7 +1469,7 @@ function musikEpUI() {
   tombolMusik();
 }
 const setDari = (id, k, f = v => v) => $(id).onchange = async e => { SET[k] = f(e.target.type === 'checkbox' ? e.target.checked : e.target.value); await simpan.set(); R = null; };
-setDari('setAkun', 'akun', v => v.trim() || '@littlefindsbylia'); setDari('setLynk', 'lynk', v => v.trim()); setDari('setWm2', 'wm2'); setDari('setProduk', 'produk'); setDari('setVol', 'volMusik', v => clamp(+v, 0, 1)); setDari('setVolSfx', 'volSfx', v => clamp(+v, 0, 1.5));
+setDari('setAkun', 'akun', v => v.trim() || '@littlefindsbylia'); setDari('setLynk', 'lynk', v => v.trim()); setDari('setWm2', 'wm2'); setDari('setProduk', 'produk'); setDari('setVol', 'volMusik', v => clamp(+v, 0, 1)); setDari('setVolSfx', 'volSfx', v => clamp(+v, 0, 1.5)); setDari('setGerak', 'gerak'); setDari('setMulut', 'mulut'); setDari('setKedip', 'kedip');
 $('music').onchange = async e => {
   const fs = [...e.target.files]; if (!fs.length) return;
   fs.forEach(f => A.music.push({ id: crypto.randomUUID(), name: f.name, blob: f })); if (!musikById(SET.musikId)) SET.musikId = A.music[0].id;
