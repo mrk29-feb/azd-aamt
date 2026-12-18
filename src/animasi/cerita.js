@@ -3,7 +3,7 @@
    → Rakit (selaras teks–suara, subtitle per kata, gerak kamera, efek, musik, watermark) → MP4 → Paket unggah. */
 import { sfx, SFX } from './suara.js?v=2';
 import { pasangPanjang } from './panjang.js?v=3';
-import { pasangGerak, kurvaMulut, KEKUATAN, GERAK_VERSI, cocokPemeran } from './gerak.js?v=2';
+import { pasangGerak, kurvaMulut, KEKUATAN, GERAK_VERSI, cocokPemeran } from './gerak.js?v=3';
 
 const $ = i => document.getElementById(i);
 const el = (tag, props, par) => { const e = Object.assign(document.createElement(tag), props); par?.append(e); return e; };

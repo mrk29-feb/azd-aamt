@@ -246,7 +246,7 @@
       for (let i = 0; i < baru.length; i++) {
         const k = baru[i], jalur = 'kado/k/' + k.id + '.bin';
         if (ada.has(jalur)) throw new Error(`Kode ${k.kode} bentrok dengan kado yang sudah ada. Hapus draf ini lalu buat ulang.`);
-        const data = await idb(k.id); if (!data) throw new Error(`Berkas draf ${k.kode} tidak ditemukan di browser ini. Hapus draf lalu buat ulang.`);
+        const data = await idb(k.id); if (!(data instanceof Uint8Array)) throw new Error(`Berkas draf ${k.kode} tidak ditemukan atau rusak di browser ini. Hapus draf lalu buat ulang.`);
         info.textContent = `Mengunggah kado ${i + 1}/${baru.length}: ${k.kode}…`;
         const bl = await api('/git/blobs', 'POST', { content: b64(data), encoding: 'base64' });
         isi.push({ path: jalur, mode: '100644', type: 'blob', sha: bl.sha });

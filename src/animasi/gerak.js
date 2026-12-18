@@ -209,6 +209,8 @@ export function cocokPemeran(fitur, acuan, kandidat) {
 }
 
 /* ---------- analisis per gambar (disimpan) ---------- */
+/* ciri tersimpan masih berupa larik angka (cadangan format lama mengubahnya jadi objek biasa) */
+const fiturUtuh = f => Array.isArray(f) && f.every(x => x && (x.v == null || ArrayBuffer.isView(x.v)) && (x.h == null || ArrayBuffer.isView(x.h)));
 export function pasangGerak(idb) {
   const sesi = new Map(); // hasil di sesi ini (termasuk perkiraan) per sidik+fokus
   async function analisis(blob, bmp, fokus = [], info = () => { }) {
@@ -216,6 +218,7 @@ export function pasangGerak(idb) {
     if (sesi.has(kunci + fk)) return sesi.get(kunci + fk);
     let a = await idb(kunci); if (a?.v !== GERAK_VERSI) a = { v: GERAK_VERSI };
     let ubah = false;
+    if (a.dalam && !ArrayBuffer.isView(a.dalam.d)) delete a.dalam; /* rusak oleh cadangan format lama: hitung ulang */
     if (!a.dalam) { try { const d = await hitungDalam(blob, info); if (d) { a.dalam = d; ubah = true; } } catch (e) { console.warn('analisis kedalaman gagal', e); } }
     if (!a.wajah || a.fokusWajah !== fk) { try { const w = await cariWajah(bmp, fokus, info); if (w) { a.wajah = w; a.fokusWajah = fk; ubah = true; } } catch (e) { console.warn('analisis wajah gagal', e); } }
     if (ubah) await idb(kunci, a);
@@ -228,7 +231,7 @@ export function pasangGerak(idb) {
     const kunci = `pemeran_${await sidik(blob)}`, kw = JSON.stringify(wajah.map(f => f.kotak.map(x => +x.toFixed(4))));
     if (sesi.has(kunci + kw)) return sesi.get(kunci + kw);
     let a = await idb(kunci);
-    if (!(a?.v === PEMERAN_VERSI && a.kw === kw && (a.klip || klipGagal))) {
+    if (!(a?.v === PEMERAN_VERSI && a.kw === kw && (a.klip || klipGagal) && fiturUtuh(a.f))) {
       const f = [];
       for (const w of wajah) { const c = potongTokoh(bmp, w.kotak); f.push({ v: await vektor(c, info), h: histo(c) }); }
       a = { v: PEMERAN_VERSI, kw, klip: f.some(x => x.v), f }; await idb(kunci, a);
@@ -240,7 +243,7 @@ export function pasangGerak(idb) {
     const kunci = `pemeranAcuan_${await sidik(blob)}`;
     if (sesi.has(kunci)) return sesi.get(kunci);
     let a = await idb(kunci);
-    if (!(a?.v === PEMERAN_VERSI && (a.klip || klipGagal))) {
+    if (!(a?.v === PEMERAN_VERSI && (a.klip || klipGagal) && fiturUtuh(a.f))) {
       const bmp = await createImageBitmap(blob), out = [], u = utuhPersegi(bmp);
       out.push({ v: await vektor(u, info), h: null });
       let w = null; try { w = await cariWajah(bmp, [], info); } catch (e) { console.warn('wajah line up', e); }
