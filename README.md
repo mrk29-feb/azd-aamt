@@ -114,3 +114,18 @@ Tab **🧑 Tokoh** membaca Pustaka ilustrasi Pabrik Lembar di browser yang sama,
 
 ### Kuis
 KUIS1 berisi 4 kuis anak (tokoh Kos Tanggal Tua gratis dicoba, hewan Indonesia, cita-cita, kekuatan super) dan 3 kuis orang tua (Lima Sifat IPIP, gaya mengatur uang, gaya menemani bermain). Isinya di `data/cerita_lain.js` (`kuisAnak`, `kuisLain`, `kuisDewasa`).
+
+## Studio Episode (`episode.html`)
+
+Komik episodik ala Detective Conan untuk **carousel foto** (IG, FB, TikTok mode foto). Struktur: **Seri** (dunia + tokoh tetap) → **Volume** (satu genre) → **Episode** (tuntas, 12 slide 1080×1350). Tanpa AI di dalam dasbor: prompt disalin ke Gemini atau ChatGPT, jawaban JSON ditempel kembali dan diperiksa. Data di IndexedDB `kos-episode` (ikut 💾 Cadangan semua).
+
+- **Mode seri.** *Kos Tanggal Tua* (Kitab bawaan Dodo, Tata, Bu Tagih, Pak Irit, Pak RT sebagai tokoh yang hanya punya balon pikiran, plus tamu) atau *Bebas* (6 slot tokoh kosong untuk seri sendiri). Latar episode bebas: kota lain, luar negeri, landmark.
+- **Struktur 12 slide.** 1 sampul (judul, nomor episode, hook pertanyaan ditempel dasbor) · 2 kilas depan · 3 pembuka · 4–9 cerita · 10 ajak berkomentar ("Tebak pelakunya" untuk misteri) · 11 pengungkapan/punchline · 12 ajakan (dibuat dasbor, bisa dimatikan per seri). Halaman 2–11 berisi 1–4 panel dengan 9 kode tata panel (`src/episode/data.js` → `TATA`).
+- **Genre berpola** (misteri, komedi, romansa, horor ringan, slice of life, petualangan, aksi): tiap genre punya pola per halaman dan aturan wajib (misteri: ≥3 petunjuk adil, ≥2 di halaman 4–6, ≥1 pengalih, pelaku tampil sebelum halaman 10).
+- **Prompt terkunci** (`src/episode/prompt.js`): Kitab seri, volume/genre, latar, isu viral (diolah jadi parodi aman), arsip ringkasan episode sebelumnya (anti-pengulangan), aturan daya pikat, dan skema JSON tetap. Tahap 1: 3 ide → pilih. Tahap 2: naskah JSON.
+- **Pemeriksa** (`src/episode/validasi.js`): jumlah halaman dan panel, kode tata, tokoh tak dikenal, dialog >10 kata, >2 balon per panel, tokoh diam yang bicara, hook akhir halaman, ajakan halaman 10, urutan petunjuk, kata terlarang, kemiripan dengan episode lama, kepadatan kata. Merah memblokir simpan dan dirangkum jadi **prompt perbaikan**. Ditambah *Uji daya pikat* (hook, splash, variasi shot dan tata).
+- **Gambar.** Prompt pembuka (kunci gaya + tokoh + aturan tanpa teks) lalu 11 prompt halaman. Satu gambar Gemini = satu halaman penuh tanpa teks/balon. Unggah per baris atau seret banyak (angka di nama berkas = nomor halaman).
+- **Rakit** (`src/episode/render.js`): balon bicara/teriak/bisik/pikir, keterangan, SFX, judul sampul, banner ajakan, nomor slide dan akun. Tata otomatis dari posisi tokoh di naskah; di editor bisa digeser, ekor dipindah, lebar/ukuran diubah (peringatan bila huruf < 32 px).
+- **Ekspor.** ZIP `epNN-judul/01.jpg…12.jpg` + `caption.txt` + `naskah.json`, atau *Bagikan* langsung di HP.
+- **Volume.** PDF 4:5 (sampul volume, daftar isi, halaman episode tercentang) untuk diproses di LARAYA, plus sampul volume JPG 1600×2000.
+- **Contoh.** Tombol *Muat contoh naskah* di tab Naskah (`src/episode/contoh.js`, "Kasus Rendang yang Menghilang").

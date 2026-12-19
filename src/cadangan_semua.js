@@ -1,4 +1,4 @@
-/* Cadangan semua dasbor: Studio Komik, Pabrik Lembar, Pabrik Main, dan Studio Animasi dalam satu ZIP.
+/* Cadangan semua dasbor: Studio Komik, Pabrik Lembar, Pabrik Main, Studio Animasi, dan Studio Episode dalam satu ZIP.
    Menyimpan seluruh penyimpanan peramban situs ini (localStorage + IndexedDB) lalu memulihkannya di perangkat lain.
    Versi 2: gambar, audio, dan data angka (hasil analisis wajah/kedalaman, berkas kado) disimpan sebagai berkas
    terpisah di dalam ZIP, apa adanya. Versi 1 mengubah data angka menjadi objek biasa sehingga rusak saat dipulihkan. */
@@ -49,7 +49,7 @@
   });
   async function daftarDb() {
     if (indexedDB.databases) { try { return (await indexedDB.databases()).filter(d => d.name); } catch (e) {} }
-    return ['kos-tanggal-tua', 'kos-tanggal-tua-lembar', 'kos-animasi', 'pabrik_cerita', 'kotak-kado'].map(name => ({ name }));
+    return ['kos-tanggal-tua', 'kos-tanggal-tua-lembar', 'kos-animasi', 'kos-episode', 'pabrik_cerita', 'kotak-kado'].map(name => ({ name }));
   }
   async function kumpulkan() {
     const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^rahasia_/.test(k)) continue; ls[k] = localStorage.getItem(k); }
@@ -106,9 +106,9 @@
 
   // tombol di kepala setiap dasbor
   function pasangTombol() {
-    const h = document.querySelector('header'); if (!h || document.getElementById('btnCadanganSemua')) return;
+    const h = document.querySelector('header') || document.querySelector('nav'); if (!h || document.getElementById('btnCadanganSemua')) return;
     const gaya = 'background:rgba(255,255,255,.18);color:inherit;border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer;margin-left:6px';
-    const b1 = document.createElement('button'); b1.id = 'btnCadanganSemua'; b1.textContent = '💾 Cadangan semua'; b1.title = 'Unduh cadangan Studio Komik, Pabrik Lembar, Pabrik Main, dan Studio Animasi dalam satu ZIP'; b1.style.cssText = gaya;
+    const b1 = document.createElement('button'); b1.id = 'btnCadanganSemua'; b1.textContent = '💾 Cadangan semua'; b1.title = 'Unduh cadangan Studio Komik, Pabrik Lembar, Pabrik Main, Studio Animasi, dan Studio Episode dalam satu ZIP'; b1.style.cssText = gaya;
     b1.onclick = async () => {
       b1.disabled = true; b1.textContent = '⏳ Menyiapkan…';
       try { const ukuran = await unduh(); b1.textContent = '✅ ' + mb(ukuran); setTimeout(() => { b1.textContent = '💾 Cadangan semua'; }, 4000); }

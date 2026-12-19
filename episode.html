@@ -1,0 +1,79 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Studio Episode · Komik episodik</title><link rel="icon" href="data:,">
+<style>
+@font-face { font-family: "Patrick Hand"; src: url("fonts/PatrickHand.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Nunito"; src: url("fonts/Nunito-var.woff2") format("woff2"); font-weight: 200 1000; font-display: block; }
+body{margin:0;font:14px system-ui;background:#FBF6EF;color:#2E1F28}
+nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:#2A1D24;color:#F3E6DA;position:sticky;top:0;z-index:5}
+nav b.judul{font-family:"Lilita One",sans-serif;font-size:20px;font-weight:400;margin-right:8px}
+nav button{background:#3E2D36;color:#F3E6DA;border:1px solid #5a4652}nav button.on{background:#FFE066;color:#2E1F28;border-color:#FFE066}
+nav a{color:#F3E6DA;font-size:13px;text-decoration:none;margin-left:6px}
+#epBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:#F3E6DA;border-bottom:1px solid #E6D9CC}
+#epBar select{max-width:340px}#msg{margin-left:auto;font-size:13px;color:#7a3d00;font-weight:600}
+.panel{margin:12px auto;max-width:1100px;background:#fff;border:1px solid #E6D9CC;border-radius:12px;padding:14px 16px}
+.panel h2{margin:0 0 6px}.panel h3{margin:14px 0 6px;font-size:15px}
+button,input,select,textarea{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid #CDBFB2;background:#fff;color:inherit}button{cursor:pointer}
+button.utama{background:#489496;border-color:#489496;color:#fff;font-weight:600}button.bahaya{color:#9C1C1C}
+button.kecil{padding:2px 8px;font-size:12.5px}button:disabled{opacity:.45;cursor:not-allowed}
+textarea{width:100%;box-sizing:border-box}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+label.blok{display:block;margin:6px 0;font-size:13px;color:#5b4b53}label.blok input,label.blok textarea,label.blok select{width:100%;box-sizing:border-box;margin-top:2px;font-size:14px;color:#2E1F28}
+.kartu{border:1px solid #E6D9CC;border-radius:10px;padding:10px 12px;margin:8px 0;background:#fff}.kartu h4{margin:0 0 6px}
+.ket{color:#7A6A72;font-size:12.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:800px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+.ide{border:2px solid #E6D9CC;border-radius:12px;padding:10px 12px;background:#FFFDF8}.ide.pilih{border-color:#489496;background:#EEF7F6}
+.ide h4{margin:0 0 4px}.ide p{margin:4px 0;font-size:13px}.ide .hook{font-weight:700;color:#7a3d00}
+ul.masalah{list-style:none;padding:0;margin:6px 0;max-height:40vh;overflow:auto}ul.masalah li{padding:5px 8px;border-radius:8px;margin-bottom:4px;font-size:13px}
+li.error{background:#FBE5E1}li.peringatan{background:#FCF1DC}li.info{background:#EEF4F4}
+ul.uji{list-style:none;padding:0;margin:6px 0;columns:2;font-size:13px}@media(max-width:800px){ul.uji{columns:1}}
+ul.uji li{margin:2px 0}
+.halRingkas{border-left:4px solid #E9A137;padding:4px 10px;margin:6px 0;background:#FFFDF8;font-size:13px}
+.halRingkas b{color:#7a3d00}
+.barisGbr{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;border-bottom:1px solid #F0E6DA;padding:8px 0}
+.barisGbr img,.barisGbr .kosong{width:90px;height:112px;object-fit:cover;border-radius:6px;border:1px solid #E6D9CC;background:#F4EBDD;display:flex;align-items:center;justify-content:center;color:#A8967F;font-size:12px}
+.zona{border:2px dashed #CDBFB2;border-radius:12px;padding:14px;text-align:center;color:#7A6A72;cursor:pointer}.zona.aktif{border-color:#489496;background:#EEF6F6}
+.gridSlide{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.slide{background:#fff;border:1.5px solid #E6D9CC;border-radius:12px;overflow:hidden}.slide canvas{width:100%;aspect-ratio:4/5;display:block;cursor:pointer;background:#eee}
+.slide .k{padding:5px 8px;font-size:12px;display:flex;justify-content:space-between}
+.tokoh{border:1px solid #E6D9CC;border-radius:10px;padding:8px 10px;margin:8px 0;background:#FFFDF8}
+.tokoh .kepala{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.acuan{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #E6D9CC;background:#F4EBDD}
+.chip{display:inline-block;background:#EFE6F7;border-radius:99px;padding:2px 8px;margin:2px;font-size:12px}
+.chip.ok{background:#E3F2DA}.chip.kurang{background:#FCF1DC}
+dialog#editor{width:min(1280px,98vw);max-height:98vh;border:none;border-radius:14px;padding:0}dialog#editor::backdrop{background:#1b1116aa}
+.ed{display:grid;grid-template-columns:1fr 330px}@media(max-width:900px){.ed{grid-template-columns:1fr}}
+.edKanvas{background:#2b2228;display:flex;align-items:center;justify-content:center;padding:10px}
+#kanvasEd{height:min(88vh,1350px);max-width:100%;aspect-ratio:4/5;touch-action:none;border-radius:4px;background:#fff}
+.edAlat{padding:12px 14px;overflow:auto;max-height:96vh;display:flex;flex-direction:column;gap:8px}
+.edAlat h3{margin:0}.daftarItem{max-height:22vh;overflow:auto;border:1px solid #E6D9CC;border-radius:8px}
+.daftarItem div{padding:4px 8px;font-size:12.5px;cursor:pointer;border-bottom:1px solid #F3EADF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.daftarItem div.on{background:#E3F0FF}
+.progres{height:8px;background:#eee;border-radius:99px;overflow:hidden;width:260px}.progres i{display:block;height:100%;background:#489496;width:0}
+code{background:#F3EADF;border-radius:4px;padding:0 4px}
+</style></head><body>
+<nav><b class="judul">📚 Studio Episode</b>
+  <button data-tab="seri">📖 Seri</button><button data-tab="ide">💡 Ide</button><button data-tab="naskah">📝 Naskah</button><button data-tab="gambar">🖼️ Gambar</button><button data-tab="rakit">💬 Rakit</button><button data-tab="ekspor">⬆️ Ekspor</button><button data-tab="volume">📕 Volume</button>
+  <a href="index.html">Studio Komik →</a> <a href="animasi.html">Studio Animasi →</a> <a href="cerita.html">Pabrik Cerita →</a></nav>
+<div id="epBar"><b>Seri</b><select id="seriPilih"></select><b>Episode</b><select id="epPilih"></select><button id="btnEpBaru" class="kecil">＋ Episode baru</button><button id="btnEpHapus" class="kecil bahaya" title="Hapus episode ini">🗑</button><span id="epStatus" class="ket"></span><b id="msg"></b></div>
+
+<section id="seri" class="panel"><h2>📖 Seri, volume, dan Kitab</h2>
+  <p class="ket">Satu seri = satu dunia dengan tokoh tetap. Satu volume = satu genre. Kitab seri ikut otomatis di setiap prompt, jadi tokoh dan gaya tidak berubah antarepisode.</p>
+  <div id="seriIsi"></div></section>
+
+<section id="ide" class="panel"><h2>💡 Tahap 1 · Tiga ide episode</h2><div id="ideIsi"></div></section>
+<section id="naskah" class="panel"><h2>📝 Tahap 2 · Naskah terkunci</h2><div id="naskahIsi"></div></section>
+<section id="gambar" class="panel"><h2>🖼️ Gambar halaman dari Gemini</h2><div id="gambarIsi"></div></section>
+<section id="rakit" class="panel"><h2>💬 Rakit balon dan teks</h2><div id="rakitIsi"></div></section>
+<section id="ekspor" class="panel"><h2>⬆️ Ekspor carousel</h2><div id="eksporIsi"></div></section>
+<section id="volume" class="panel"><h2>📕 Kompilasi volume (PDF untuk LARAYA)</h2><div id="volumeIsi"></div></section>
+
+<dialog id="editor"><div class="ed">
+  <div class="edKanvas"><canvas id="kanvasEd" width="1080" height="1350"></canvas></div>
+  <div class="edAlat" id="edAlat"></div></div></dialog>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="src/cadangan_semua.js?v=4"></script>
+<script type="module" src="src/episode/app.js?v=1"></script>
+</body></html>
