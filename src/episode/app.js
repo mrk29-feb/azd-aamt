@@ -8,6 +8,7 @@ import { promptRisetViral, periksaRiset, viralSegar, undiKombinasi, momenMendata
 import { bacaJson, periksaIde, periksaNaskah, hitungKata } from './validasi.js?v=2';
 import { bangunItem, gambarHalaman, kenaItem, ukur, itemBaru, totalSlide, lebarPas, minUk, tataHalaman, pasGambar, bacaPeta } from './render.js?v=3';
 import { CONTOH_NASKAH } from './contoh.js?v=2';
+import { tabFlipbook } from './flipbook.js?v=1';
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -94,6 +95,7 @@ $('btnEpBaru').onclick = () => episodeBaru();
 $('btnEpHapus').onclick = async () => {
   if (!EP || !confirm(`Hapus Episode ${EP.no}${EP.naskah ? ' "' + EP.naskah.judul + '"' : ''} beserta gambarnya? Tidak bisa dibatalkan.`)) return;
   for (let no = 1; no <= HAL_AI; no++) { await idbHapus(kImg(EP, no)); CACHE.delete(kImg(EP, no)); }
+  for (const h of EP.flipbook?.halaman || []) if (h.kunci) await idbHapus(h.kunci);
   EPS = EPS.filter(e => e !== EP); EP = EPS[EPS.length - 1] || null; hasilPeriksa = null; await simpanEps(); await simpanAktif(); segar();
 };
 async function episodeBaru(volId) {
@@ -174,7 +176,7 @@ function tSeri() {
   $('sHapus').onclick = async () => {
     if (SERI.length < 2) return alert('Minimal harus ada satu seri.');
     if (!confirm(`Hapus seri "${SR.nama}" beserta ${EPS.length} episode dan gambarnya? Tidak bisa dibatalkan.`)) return;
-    for (const e of EPS) for (let no = 1; no <= HAL_AI; no++) await idbHapus(kImg(e, no));
+    for (const e of EPS) { for (let no = 1; no <= HAL_AI; no++) await idbHapus(kImg(e, no)); for (const h of e.flipbook?.halaman || []) if (h.kunci) await idbHapus(h.kunci); }
     await idbHapus('eps__' + SR.id); SERI = SERI.filter(s => s.id !== SR.id); await simpanSeri(); SR = SERI[0]; EPS = (await idb('eps__' + SR.id)) || []; EP = EPS[EPS.length - 1] || null; await simpanAktif(); segar();
   };
   w.querySelectorAll('[data-vol]').forEach(r => {
@@ -575,12 +577,15 @@ function tEkspor() {
     <label class="blok">Caption<textarea data-b="caption" rows="8"></textarea></label><div class="bar"><button class="kecil" id="capSalin">Salin caption</button><button class="kecil" id="capUlang">Buat ulang dari naskah</button></div>
     <label class="blok">Komentar yang disematkan<input data-b="komentar"></label>
     <div class="bar"><button class="utama" id="btnZip">Unduh ZIP (JPG + caption)</button><button id="btnShare">Bagikan ke aplikasi (HP)</button><div class="progres"><i id="barE"></i></div><span id="infoE" class="ket"></span></div>
-    <div class="kartu"><label><input type="checkbox" id="sudahTerbit"> Sudah diunggah</label> <input type="date" id="tglTerbit"> <span class="ket">Episode bertanda terbit tetap dipakai sebagai arsip supaya cerita berikutnya tidak mengulang.</span></div>`;
+    <div class="kartu"><label><input type="checkbox" id="sudahTerbit"> Sudah diunggah</label> <input type="date" id="tglTerbit"> <span class="ket">Episode bertanda terbit tetap dipakai sebagai arsip supaya cerita berikutnya tidak mengulang.</span></div>
+    <div id="flipbookIsi"></div>`;
   ikat(w, EP, () => simpanNanti(simpanEps));
   $('capSalin').onclick = () => salin(EP.caption);
   $('capUlang').onclick = () => { EP.caption = captionAwal(); simpanEps(); tEkspor(); };
   $('sudahTerbit').checked = !!EP.terbit; $('tglTerbit').value = EP.terbit || tgl();
   $('sudahTerbit').onchange = $('tglTerbit').onchange = () => { EP.terbit = $('sudahTerbit').checked ? $('tglTerbit').value || tgl() : ''; simpanEps(); isiBar(); };
+  tabFlipbook($('flipbookIsi'), { sr: () => SR, ep: () => EP, eps: () => EPS, totalEp, slideBlob, idb, idbHapus, simpanGambar, urlGambar, simpanEps,
+    genreNama: g => GENRE[g]?.nama || '', tgl, msg });
   const semua = async () => { const out = []; for (let no = 1; no <= totalEp(); no++) { $('barE').style.width = (no / totalEp() * 100) + '%'; out.push(await slideBlob(no)); } return out; };
   $('btnZip').onclick = async () => {
     $('btnZip').disabled = true; $('infoE').textContent = 'Menyiapkan…';
