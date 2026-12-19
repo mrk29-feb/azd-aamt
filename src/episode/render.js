@@ -3,12 +3,14 @@
 import { W, H, TATA, TATA_AWAL, HAL_AI } from './data.js?v=2';
 
 export const FONT = {
-  patrick: { keluarga: '"Patrick Hand", "Comic Sans MS", cursive', tebal: '400', uk: 44, garis: 1.12 },
-  nunito: { keluarga: '"Nunito", system-ui, sans-serif', tebal: '800', uk: 38, garis: 1.16 }
+  patrick: { keluarga: '"Patrick Hand", "Comic Sans MS", cursive', tebal: '400', uk: 46, min: 38, garis: 1.12 },
+  nunito: { keluarga: '"Nunito", system-ui, sans-serif', tebal: '800', uk: 40, min: 34, garis: 1.16 }
 };
 const JUDUL = '"Lilita One", "Arial Black", sans-serif';
-const TINTA = '#1E1418', MIN_UK = 32;
-export const MIN_UK_DIALOG = MIN_UK;
+const TINTA = '#1E1418';
+/* huruf balon terkecil yang masih terbaca di layar HP (lebar 1080 dilihat ±390 px) */
+export const minUk = seri => (FONT[seri?.font] || FONT.patrick).min;
+export const MIN_UK_DIALOG = 38;
 let nomor = 0; const uid = () => 'i' + Date.now().toString(36) + (nomor++).toString(36);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -265,17 +267,27 @@ export function bangunItem(ctx, { seri, ep, no, peta }) {
       const maksW = Math.min(k.w - 30, clamp(k.w * ((p.dialog || []).length > 1 ? 0.6 : 0.74), 240, 600));
       // balon teriak berbentuk letusan yang melebar keluar kotak teks: cari tempat untuk kotak luarnya
       const luar = (jenis, w, bh) => jenis === 'teriak' ? [Math.round(w * 0.13 + 16), Math.round(bh * 0.21 + 16)] : [0, 0];
-      let pilihan = null;
-      for (let uk = baseUk; uk >= MIN_UK; uk -= 3) {
-        const it = { id: uid(), jenis: d.jenis || 'bicara', teks: d.teks, x: 0, y: 0, w: 300, uk, oleh: d.oleh };
-        it.w = lebarPas(ctx, it, seri, maksW); const bh = ukur(ctx, it, seri).h, [ox, oy] = luar(it.jenis, it.w, bh);
-        const t = cariTempat(k, it.w + 2 * ox, bh + 2 * oy, { peta, halang, prefX, sebelum });
-        if (!t) continue;
-        // huruf besar lebih diutamakan: tiap turun 3 px dihitung sedikit lebih mahal
-        const skor = t.skor + 0.12 * (baseUk - uk) / 3 + ((t.y + t.h - k.y) > k.h * 0.62 ? 0.3 : 0);
-        if (!pilihan || skor < pilihan.skor) pilihan = { it, t: { x: t.x + ox, y: t.y + oy, w: it.w, h: bh, luar: t }, skor };
+      let pilihan = null; const MIN = minUk(seri);
+      // coba dari huruf terbesar sampai batas terbaca; bila tetap tidak muat, balon dibuat lebih lebar (lebih banyak baris), bukan hurufnya dikecilkan
+      for (const lebar of [maksW, k.w - 24]) {
+        for (let uk = baseUk; uk >= MIN; uk -= 2) {
+          const it = { id: uid(), jenis: d.jenis || 'bicara', teks: d.teks, x: 0, y: 0, w: 300, uk, oleh: d.oleh };
+          it.w = Math.min(lebarPas(ctx, it, seri, lebar), k.w - 24); const bh = ukur(ctx, it, seri).h, [ox, oy] = luar(it.jenis, it.w, bh);
+          const t = cariTempat(k, it.w + 2 * ox, bh + 2 * oy, { peta, halang, prefX, sebelum });
+          if (!t) continue;
+          // huruf besar lebih diutamakan: tiap turun 2 px dihitung sedikit lebih mahal
+          const skor = t.skor + 0.08 * (baseUk - uk) / 2 + ((t.y + t.h - k.y) > k.h * 0.62 ? 0.3 : 0);
+          if (!pilihan || skor < pilihan.skor) pilihan = { it, t: { x: t.x + ox, y: t.y + oy, w: it.w, h: bh, luar: t }, skor };
+        }
+        if (pilihan) break;
       }
       let { it, t } = pilihan || {};
+      if (!it) { // panel terlalu sempit atau penuh: huruf batas terbaca, selebar panel, ditaruh di bawah balon sebelumnya walau menabrak
+        it = { id: uid(), jenis: d.jenis === 'teriak' ? 'bicara' : (d.jenis || 'bicara'), teks: d.teks, x: 0, y: 0, w: 300, uk: MIN, oleh: d.oleh };
+        it.w = Math.min(lebarPas(ctx, it, seri, k.w - 24), k.w - 24);
+        const bh = ukur(ctx, it, seri).h;
+        t = { x: clamp(prefX - it.w / 2, k.x + 12, Math.max(k.x + 12, k.x + k.w - 12 - it.w)), y: Math.min(sebelum ? sebelum.y + sebelum.h + 10 : k.y + 12, Math.max(k.y + 12, k.y + k.h - 12 - bh)), w: it.w, h: bh };
+      }
       it.x = t.x; it.y = t.y;
       const b = { x: t.x, y: t.y, w: it.w, h: ukur(ctx, it, seri).h };
       it.ekor = tk ? arahEkor(t.luar || b, prefX, k.y + k.h * 0.6, k) : null;

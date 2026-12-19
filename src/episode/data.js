@@ -1,7 +1,7 @@
 /* Studio Episode · data tetap: genre, tata panel, shot, Kitab bawaan Kos Tanggal Tua, templat seri Bebas.
    Semua prompt dibangun dari data ini, jadi ubah aturan di sini, bukan di kode prompt. */
 
-export const VERSI = '1.1.0';
+export const VERSI = '1.1.1';
 export const W = 1080, H = 1350;           // carousel IG 4:5
 export const HAL_AI = 11;                  // halaman 1–11 digambar Gemini, halaman 12 (ajakan) dibuat dasbor
 export const MAKS_KATA_DIALOG = 10, MAKS_BALON_PANEL = 2, MAKS_KATA_KET = 8, MAKS_KATA_HOOK = 12;
