@@ -172,15 +172,21 @@ export function bacaPeta(img) {
     let k = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = gx + dx, y = gy + dy; if (x >= 0 && y >= 0 && x < GW && y < GH) k = Math.max(k, kulit[y * GW + x]); }
     const c = gy * GW + gx; biaya[c] = Math.min(1, tepi[c] * 2.2) + (k > 0.25 ? 2.5 : k * 6);
   }
-  const integral = new Float64Array((GW + 1) * (GH + 1));
-  for (let y = 0; y < GH; y++) { let baris = 0; for (let x = 0; x < GW; x++) { baris += biaya[y * GW + x]; integral[(y + 1) * (GW + 1) + x + 1] = integral[y * (GW + 1) + x + 1] + baris; } }
-  return { integral, gelap };
+  // v1.3: area kepala = kulit diperlebar ke samping dan ke atas (rambut, kerudung, topi di atas wajah)
+  const kepala = new Float32Array(GW * GH);
+  for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
+    let ada = 0; for (let dy = -2; dy <= 9 && !ada; dy++) for (let dx = -3; dx <= 3; dx++) { const x = gx + dx, y = gy + dy; if (x >= 0 && y >= 0 && x < GW && y < GH && kulit[y * GW + x] > 0.3) { ada = 1; break; } }
+    kepala[gy * GW + gx] = ada;
+  }
+  const integralDari = arr => { const I = new Float64Array((GW + 1) * (GH + 1)); for (let y = 0; y < GH; y++) { let baris = 0; for (let x = 0; x < GW; x++) { baris += arr[y * GW + x]; I[(y + 1) * (GW + 1) + x + 1] = I[y * (GW + 1) + x + 1] + baris; } } return I; };
+  return { integral: integralDari(biaya), integralKepala: integralDari(kepala), gelap };
 }
-export function biayaKotak(peta, x, y, w, h) {
+export function biayaKotak(peta, x, y, w, h, I) {
   if (!peta) return 0;
+  I ||= peta.integral; if (!I) return 0;
   const x0 = Math.max(0, Math.floor(x / SEL)), y0 = Math.max(0, Math.floor(y / SEL)), x1 = Math.min(GW, Math.ceil((x + w) / SEL)), y1 = Math.min(GH, Math.ceil((y + h) / SEL));
   if (x1 <= x0 || y1 <= y0) return 9;
-  const I = peta.integral, L = GW + 1, sum = I[y1 * L + x1] - I[y0 * L + x1] - I[y1 * L + x0] + I[y0 * L + x0];
+  const L = GW + 1, sum = I[y1 * L + x1] - I[y0 * L + x1] - I[y1 * L + x0] + I[y0 * L + x0];
   return sum / ((x1 - x0) * (y1 - y0));
 }
 /* cari garis panel hitam dari gambar; dipakai bila jumlahnya cocok dengan naskah */
@@ -202,14 +208,17 @@ const FX = { kiri: 0.26, tengah: 0.5, kanan: 0.74 };
 const tabrak = (a, b, m = 12) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
 const kotakItem = (ctx, it, seri) => ({ x: it.x, y: it.y, w: it.w, h: ukur(ctx, it, seri).h });
 /* cari posisi terbaik untuk kotak w×h di dalam panel: area kosong, dekat sisi pembicara, atas dulu, tidak menabrak */
-function cariTempat(k, w, h, { peta, halang, prefX, prefAtas = true, sebelum, bobotKosong = 2.4 }) {
+function cariTempat(k, w, h, { peta, halang, prefX, prefAtas = true, sebelum, bobotKosong = 2.4, semua }) {
   let best = null; const langkah = 10, pad = 12;
   for (let y = k.y + pad; y + h <= k.y + k.h - pad; y += langkah) for (let x = k.x + pad; x + w <= k.x + k.w - pad; x += langkah) {
     const b = { x, y, w, h }; if (halang.some(o => tabrak(b, o))) continue;
     let skor = bobotKosong * biayaKotak(peta, x, y, w, h);
+    const kp = peta?.integralKepala ? biayaKotak(peta, x, y, w, h, peta.integralKepala) : 0;
+    if (kp > 0.03) skor += 3 + 8 * kp; // jangan menutup wajah dan kepala
     skor += 1.0 * (prefAtas ? (y - k.y) / k.h : (k.y + k.h - y - h) / k.h);
     if (prefX != null) skor += 0.45 * Math.abs(x + w / 2 - prefX) / k.w;
     if (sebelum) { if (y + 10 < sebelum.y && x < sebelum.x + sebelum.w - 10) skor += 3; else if (y + 10 < sebelum.y) skor += 0.15; }
+    if (semua) semua.push({ ...b, skor });
     if (!best || skor < best.skor) best = { ...b, skor, kosong: biayaKotak(peta, x, y, w, h) };
   }
   return best;
@@ -223,12 +232,12 @@ function arahEkor(b, tx, ty, k) {
 }
 
 /* ---------- tata letak otomatis dari naskah ---------- */
-export function bangunItem(ctx, { seri, ep, no, peta }) {
+export function bangunItem(ctx, { seri, ep, no, peta, lindung = [] }) {
   const n = ep.naskah, items = [];
   if (+no === 12) return itemAjakan(ctx, { seri, ep });
   const h = n?.halaman?.find(x => +x.no === +no);
   if (!h) return items;
-  const halang = seri.tampilNomor !== false ? [{ x: 0, y: H - 56, w: 330, h: 56 }, { x: W - 140, y: H - 56, w: 140, h: 56 }] : [];
+  const halang = [...(seri.tampilNomor !== false ? [{ x: 0, y: H - 56, w: 330, h: 56 }, { x: W - 140, y: H - 56, w: 140, h: 56 }] : []), ...lindung.map(r => ({ ...r }))];
   if (+no === 1) {
     const vol = seri.volume.find(v => v.id === ep.volId) || { no: 1 };
     const lab = { id: uid(), jenis: 'label', teks: `${seri.nama} · Vol. ${vol.no}`, x: 40, y: 38, w: 400, uk: 26 }; lab.w = lebarPas(ctx, lab, seri, 700); items.push(lab);
@@ -246,7 +255,7 @@ export function bangunItem(ctx, { seri, ep, no, peta }) {
   const P = h.panel || [];
   const kotak = deteksiPanel(peta, P.length) || kotakPanel(tataHalaman(h));
   if (+no === 10 && h.ajak_komentar) {
-    const it = { id: uid(), jenis: 'banner', teks: h.ajak_komentar + ' 👉', x: 60, y: 0, w: W - 120, uk: 38 }; it.w = lebarPas(ctx, it, seri, W - 120); it.x = (W - it.w) / 2;
+    const it = { id: uid(), jenis: 'banner', teks: h.ajak_komentar + ' 👉', x: 60, y: 0, w: W - 120, uk: 38, sosmed: true }; it.w = lebarPas(ctx, it, seri, W - 120); it.x = (W - it.w) / 2;
     it.y = H - 74 - ukur(ctx, it, seri).h; items.push(it); halang.push(kotakItem(ctx, it, seri));
   }
   const baseUk = (FONT[seri?.font] || FONT.patrick).uk;
@@ -318,7 +327,9 @@ export function itemAjakan(ctx, { seri, ep }) {
 }
 
 /* ---------- halaman utuh ---------- */
-export function gambarHalaman(ctx, { seri, ep, no, gambar, items, pilih, total, untukEkspor }) {
+/* item khusus media sosial (ajakan komentar, ajakan geser) tidak ikut di versi bersih (flipbook, PDF, unggahan lain) */
+export const khususSosmed = it => it.sosmed ?? it.jenis === 'banner';
+export function gambarHalaman(ctx, { seri, ep, no, gambar, items, pilih, total, untukEkspor, bersih, lindung }) {
   ctx.save(); ctx.clearRect(0, 0, W, H);
   const h = ep.naskah?.halaman?.find(x => +x.no === +no);
   if (+no === 12) {
@@ -337,9 +348,10 @@ export function gambarHalaman(ctx, { seri, ep, no, gambar, items, pilih, total, 
     ctx.setLineDash([]);
     ctx.fillStyle = '#8A7862'; ctx.font = `800 28px "Nunito", system-ui, sans-serif`; ctx.fillText(`Halaman ${no} · unggah gambar dari Gemini`, W / 2, H - 22);
   }
-  (items || []).forEach(it => gambarItem(ctx, it, seri));
+  (items || []).filter(it => !(bersih && khususSosmed(it))).forEach(it => gambarItem(ctx, it, seri));
+  if (!untukEkspor && lindung?.length) { ctx.save(); ctx.fillStyle = 'rgba(224,64,90,.22)'; ctx.strokeStyle = '#E0405A'; ctx.lineWidth = 4; ctx.setLineDash([14, 8]); lindung.forEach(r => { ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeRect(r.x, r.y, r.w, r.h); }); ctx.restore(); }
   // nomor halaman & akun
-  if (seri.tampilNomor !== false && total) {
+  if (seri.tampilNomor !== false && total && !bersih) {
     ctx.font = `800 24px "Nunito", system-ui, sans-serif`; ctx.textBaseline = 'middle';
     const t = `${no}/${total}`, lw = ctx.measureText(t).width + 26;
     ctx.fillStyle = 'rgba(30,20,24,.82)'; rrect(ctx, W - 22 - lw, H - 50, lw, 34, 17); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(t, W - 22 - lw / 2, H - 33);
@@ -363,12 +375,12 @@ export function pasGambar(ctx, img, fit) {
 }
 
 /* ---------- uji klik ---------- */
-export function kenaItem(ctx, items, seri, x, y, pilih) {
+export function kenaItem(ctx, items, seri, x, y, pilih, r = 34) {
   const sel = items.find(i => i.id === pilih);
   if (sel) {
-    if (sel.ekor && Math.hypot(sel.ekor.x - x, sel.ekor.y - y) < 34) return { item: sel, bagian: 'ekor' };
+    if (sel.ekor && Math.hypot(sel.ekor.x - x, sel.ekor.y - y) < r) return { item: sel, bagian: 'ekor' };
     const m = ukur(ctx, sel, seri);
-    if (x >= sel.x + sel.w - 18 && x <= sel.x + sel.w + 26 && Math.abs(y - (sel.y + m.h / 2)) < 36) return { item: sel, bagian: 'lebar' };
+    if (x >= sel.x + sel.w - r * 0.6 && x <= sel.x + sel.w + r * 0.8 && Math.abs(y - (sel.y + m.h / 2)) < r) return { item: sel, bagian: 'lebar' };
   }
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i], m = ukur(ctx, it, seri);
@@ -378,3 +390,23 @@ export function kenaItem(ctx, items, seri, x, y, pilih) {
 }
 export const itemBaru = (jenis, seri, x = 200, y = 200) => ({ id: uid(), jenis, teks: { sfx: 'BRAK!', keterangan: 'Keesokan harinya', banner: 'Tulis jawabanmu di komentar 👉', label: 'Label', teks: 'Teks', judul: 'Judul' }[jenis] || 'Teks balon', x, y, w: jenis === 'sfx' ? 300 : 360, uk: ukAwal(jenis, seri), ekor: ['bicara', 'teriak', 'bisik', 'pikir'].includes(jenis) ? { x: x + 180, y: y + 220 } : null, rot: jenis === 'sfx' ? -8 : undefined });
 export const totalSlide = seri => HAL_AI + (seri.cta?.aktif ? 1 : 0);
+
+/* v1.3: "Cari tempat lain" untuk satu balon: kandidat ke-n terbaik di panelnya, menghindari balon lain dan area penting */
+export function cariTempatLain(ctx, { seri, ep, no, items, it, peta, lindung = [], ke = 1 }) {
+  const h = ep.naskah?.halaman?.find(x => +x.no === +no);
+  const kotak = (+no >= 2 && +no <= 11 && h ? (deteksiPanel(peta, (h.panel || []).length) || kotakPanel(tataHalaman(h))) : [{ x: 0, y: 0, w: W, h: H }]);
+  const m = ukur(ctx, it, seri), cx = it.x + it.w / 2, cy = it.y + m.h / 2;
+  const acuan = it.ekor || { x: cx, y: cy };
+  const k = kotak.find(r => acuan.x >= r.x && acuan.x <= r.x + r.w && acuan.y >= r.y && acuan.y <= r.y + r.h) || kotak.find(r => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h) || { x: 0, y: 0, w: W, h: H };
+  const halang = [...items.filter(x => x !== it).map(x => kotakItem(ctx, x, seri)), ...lindung];
+  const semua = [];
+  cariTempat(k, Math.min(it.w, k.w - 24), m.h, { peta, halang, prefX: acuan.x, semua });
+  semua.sort((a, b) => a.skor - b.skor);
+  const pilih = [];
+  for (const c of semua) { if (pilih.every(p => Math.hypot(p.x - c.x, p.y - c.y) > 90)) pilih.push(c); if (pilih.length > ke) break; }
+  if (!pilih.length) return false;
+  const c = pilih[Math.min(ke, pilih.length - 1)] || pilih[0];
+  it.x = c.x; it.y = c.y; if (it.w > k.w - 24) it.w = k.w - 24;
+  if (it.ekor) it.ekor = arahEkor({ x: c.x, y: c.y, w: it.w, h: m.h }, acuan.x, acuan.y, k);
+  return true;
+}

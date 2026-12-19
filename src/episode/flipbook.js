@@ -82,7 +82,7 @@ export function tabFlipbook(wadah, D) {
   // samakan daftar halaman dengan jumlah slide sekarang (slide ajakan bisa dinyalakan/dimatikan)
   F.halaman = (F.halaman || []).filter(h => h.jenis !== 'slide' || h.no <= total);
   for (let no = 1; no <= total; no++) if (!F.halaman.some(h => h.jenis === 'slide' && h.no === no)) {
-    const sesudah = F.halaman.findIndex(h => h.jenis === 'slide' && h.no > no); const baru = { jenis: 'slide', no, ikut: true, bonus: false };
+    const sesudah = F.halaman.findIndex(h => h.jenis === 'slide' && h.no > no); const baru = { jenis: 'slide', no, ikut: no <= 11, bonus: false }; // slide 12 ajakan media sosial: bawaan tidak ikut ke flipbook
     sesudah < 0 ? (() => { const akhirSlide = F.halaman.map(h => h.jenis).lastIndexOf('slide'); F.halaman.splice(akhirSlide + 1, 0, baru); })() : F.halaman.splice(sesudah, 0, baru);
   }
   const labelSlide = no => no > 11 ? 'ajakan' : String(EP.naskah?.halaman?.find(h => +h.no === no)?.peran || (no === 1 ? 'sampul' : '')).replace(/_/g, ' ');
@@ -172,7 +172,7 @@ export function tabFlipbook(wadah, D) {
       const berkas = [], halaman = [];
       for (let i = 0; i < ikut.length; i++) {
         const h = ikut[i]; info('Menggambar halaman ' + (i + 1) + '/' + ikut.length + '…');
-        const blob = h.jenis === 'slide' ? await D.slideBlob(h.no) : await D.idb(h.kunci);
+        const blob = h.jenis === 'slide' ? await D.slideBlob(h.no, { bersih: true }) : await D.idb(h.kunci); // versi bersih: tanpa ajakan media sosial dan nomor slide
         if (!blob) throw new Error('Gambar halaman tambahan "' + (h.nama || '') + '" hilang dari browser ini. Hapus lalu tambahkan lagi.');
         const u8 = await jpgWeb(blob), nama = nn(i + 1) + '.jpg';
         berkas.push({ path: folder + nama, u8 }); halaman.push(h.bonus ? { src: folder.replace('komik/', '') + nama, bonus: true } : { src: folder.replace('komik/', '') + nama });

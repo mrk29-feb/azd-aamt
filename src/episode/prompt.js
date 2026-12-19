@@ -240,7 +240,7 @@ ${daftar(ids.map(id => deskTokoh(seri, n, id)))}
 LATAR UTAMA: ${adaLatar(ep.latar) ? teksLatar(ep.latar).replace(/\n/g, '; ') : s(seri.kitab.latar_tetap)}
 
 FORMAT HALAMAN: gambar vertikal rasio 4:5 (1080×1350). Satu gambar = satu halaman komik penuh berisi beberapa panel sesuai perintah tiap halaman. Garis tepi panel hitam tegas, jarak antarpanel (gutter) hitam rata kira-kira 2% lebar halaman, margin luar hitam tipis. Isi setiap panel penuh sampai garisnya.
-RUANG BALON: di setiap panel yang berdialog, sisakan area polos dan tenang (dinding, langit, atau latar sederhana) setinggi kira-kira 30% panel di bagian ATAS panel. Kepala tokoh berada di bawah area itu, tanpa wajah, tangan, atau benda penting di sana, karena balon dialog ditempel belakangan.
+RUANG BALON: di setiap panel yang berdialog, sisakan area polos dan tenang (dinding, langit, plafon, atau latar sederhana tanpa pola) setinggi kira-kira 30% panel di bagian ATAS panel. Bingkai kamera sedikit lebih jauh supaya kepala tokoh berada di bawah area itu: wajah, tangan, dan benda penting hanya di 70% bagian bawah panel. Area kosong itu untuk balon dialog yang ditempel belakangan.
 KOMPOSISI: tokoh ditempatkan sesuai posisi kiri, tengah, atau kanan yang saya sebutkan. Ekspresi besar dan jelas terbaca dari layar HP.
 ${LARANGAN_TEKS}
 
