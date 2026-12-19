@@ -35,13 +35,15 @@ ol.persiapan li{margin:4px 0}
 canvas#cv{display:block;max-width:100%;max-height:70vh;margin:auto;background:#000;border-radius:8px}
 .durasi{font-weight:600;padding:3px 10px;border-radius:99px}.hijau{background:#E3F2DA}.kuning{background:#FFF3CD}.merah{background:#FDE3E1;color:#9C1C1C}
 .err{color:#9C1C1C}.ok{color:#2c6e2f}
+table.hasil{border-collapse:collapse;font-size:12.5px;width:100%}table.hasil th,table.hasil td{padding:4px 6px;border-bottom:1px solid #eee;text-align:center}table.hasil td.kiri,table.hasil th.kiri{text-align:left}table.hasil tr.pilih{background:#FFF7D6}table.hasil tr{cursor:pointer}
+.skor{display:inline-block;min-width:22px;padding:1px 5px;border-radius:6px;font-weight:600}.skor.b{background:#E3F2DA}.skor.s{background:#FFF3CD}.skor.r{background:#FDE3E1;color:#9C1C1C}
 table.waktu{border-collapse:collapse;font-size:13px}table.waktu td{padding:3px 8px;border-bottom:1px solid #eee}
 .progres{height:8px;background:#eee;border-radius:99px;overflow:hidden;width:260px}.progres i{display:block;height:100%;background:#489496;width:0}
 body:not(.gerakNyala) .hanyaGerak{display:none}
 </style></head><body>
 <nav><b class="judul">🎬 Cerita Pak RT</b>
-  <button data-tab="ide">💡 Ide</button><button data-tab="naskah">📝 Naskah</button><button data-tab="studio">🎙️ AI Studio</button><button data-tab="gambar">🖼️ Gambar</button><button data-tab="rakit">🎞️ Rakit</button><button data-tab="paket">⬆️ Paket unggah</button><button data-tab="panjang">📺 Video panjang</button><button data-tab="kitab">📖 Kitab seri</button><button data-tab="atur">⚙️ Pengaturan</button>
-  <a href="index.html">Studio Komik →</a> <a href="episode.html">Studio Episode →</a> <a href="cerita.html">Pabrik Cerita →</a> <a href="reseller.html">Pabrik Reseller →</a></nav>
+  <button data-tab="ide">💡 Ide</button><button data-tab="naskah">📝 Naskah</button><button data-tab="studio">🎙️ AI Studio</button><button data-tab="gambar">🖼️ Gambar</button><button data-tab="rakit">🎞️ Rakit</button><button data-tab="paket">⬆️ Paket unggah</button><button data-tab="hasil">📈 Hasil nyata</button><button data-tab="panjang">📺 Video panjang</button><button data-tab="kitab">📖 Kitab seri</button><button data-tab="atur">⚙️ Pengaturan</button>
+  <span id="versiAnimasi" class="ket" style="color:#bfa9b5"></span> <a href="index.html">Studio Komik →</a> <a href="episode.html">Studio Episode →</a> <a href="cerita.html">Pabrik Cerita →</a> <a href="reseller.html">Pabrik Reseller →</a></nav>
 <div id="epBar"><b>Seri</b><select id="seriPilih" style="min-width:180px"></select><b>Episode</b><select id="epPilih"></select><span id="epStatus" class="ket"></span><b id="msg"></b></div>
 
 <section id="ide" class="panel"><h2>💡 Cari ide</h2>
@@ -52,6 +54,14 @@ body:not(.gerakNyala) .hanyaGerak{display:none}
   <div class="bar">
     <input id="ideMomen" placeholder="momen atau kaitan (mis. malam Jumat, tanggal tua) · selalu ikut terkirim bila diisi" style="flex:1;min-width:220px"></div>
   <input id="ideCatatan" placeholder="catatan tambahan untuk AI (opsional), mis. 'minggu ini banyak horor'" style="width:100%;box-sizing:border-box">
+  <div class="kartu"><h4>📅 Momen 2 minggu ke depan <span class="ket">(klik untuk mengisi kolom momen)</span></h4><div id="momenIsi" class="bar"></div></div>
+  <div class="kartu"><h4>🔥 Riset viral <span class="ket">(Gemini atau ChatGPT mencari di internet; topik tanpa sumber atau lebih dari 14 hari ditolak)</span></h4>
+    <div class="bar"><button id="btnRiset">Salin prompt riset viral</button><span id="risetInfo" class="ket">Tempel di Gemini atau ChatGPT yang bisa mencari web, lalu tempel jawabannya di bawah.</span></div>
+    <textarea id="risetJson" rows="3" placeholder="Tempel jawaban riset viral (blok kode JSON)"></textarea>
+    <div class="bar"><button id="btnMasukRiset">Masukkan topik</button><span id="risetHasil" class="ket"></span></div>
+    <div id="daftarViral"></div></div>
+  <div class="kartu"><h4>🎲 Kombinasi wajib untuk ide 1–3 <span class="ket">(topik viral × latar × jenis kejutan × tokoh fokus, tidak sama dengan 5 episode terakhir)</span></h4>
+    <div id="komboIsi"></div><div class="bar"><button id="btnUndi">🎲 Undi ulang kombinasi</button></div></div>
   <div class="bar"><button id="btnIde" class="utama">1. Salin perintah cari ide (5 ide)</button><span id="ideInfo" class="ket"></span></div>
   <textarea id="ideJson" rows="5" placeholder="2. Tempel jawaban AI di sini"></textarea>
   <div class="bar"><button id="btnTempelIde">Masukkan ke bank ide</button><span id="softInfo" class="ket"></span></div></div>
@@ -60,8 +70,9 @@ body:not(.gerakNyala) .hanyaGerak{display:none}
 <section id="naskah" class="panel"><h2>📝 Naskah episode</h2>
   <div id="naskahIde" class="kartu"></div>
   <div class="bar"><button id="btnNaskah" class="utama">1. Salin perintah naskah</button><span id="naskahInfo" class="ket"></span></div>
-  <textarea id="naskahJson" rows="8" placeholder="2. Tempel jawaban AI (naskah) di sini"></textarea>
-  <div class="bar"><button id="btnTerimaNaskah" class="utama">3. Periksa & simpan naskah</button></div>
+  <div class="bar"><button id="btnEditor" class="utama">2. Salin prompt editor kejam</button><span id="editorInfo" class="ket">Tempel di percakapan AI yang sama setelah naskah selesai. AI menilai naskah per detik dengan 8 kriteria dan menulis ulang adegan yang nilainya di bawah 8.</span></div>
+  <textarea id="naskahJson" rows="8" placeholder="3. Tempel jawaban FINAL dari editor kejam (naskah + penilaian) di sini"></textarea>
+  <div class="bar"><button id="btnTerimaNaskah" class="utama">4. Periksa & simpan naskah</button></div>
   <div id="naskahHasil"></div></section>
 
 <section id="studio" class="panel"><h2>🎙️ Kartu AI Studio</h2>
@@ -92,6 +103,10 @@ body:not(.gerakNyala) .hanyaGerak{display:none}
 
 <section id="paket" class="panel"><h2>⬆️ Paket unggah</h2><div id="paketIsi"></div></section>
 
+<section id="hasil" class="panel"><h2>📈 Hasil nyata</h2>
+  <p class="ket">Isi angka YouTube Studio 48 jam setelah tayang. Dashboard membandingkannya dengan nilai editor kejam, supaya terlihat kriteria mana yang benar-benar menentukan penonton bertahan.</p>
+  <div id="hasilIsi"></div></section>
+
 <section id="panjang" class="panel"><h2>📺 Video panjang (YouTube 16:9)</h2><div id="panjangIsi"></div></section>
 
 <section id="kitab" class="panel"><h2>📖 Kitab seri</h2>
@@ -107,11 +122,12 @@ body:not(.gerakNyala) .hanyaGerak{display:none}
       <label>Mulut bergerak <select id="setMulut"><option value="pembicara">Hanya tokoh yang sedang bicara (dikenali dari line up pemeran)</option><option value="suara">Ikuti suara (wajah utama)</option><option value="tokoh">Hanya saat tokoh bicara (bukan narator)</option><option value="mati">Mati</option></select></label>
       <label><input type="checkbox" id="setKedip"> Mata berkedip</label></div>
     <p class="ket">Pertama kali, model kedalaman (±25–50 MB) dan pendeteksi wajah (±4 MB) diunduh otomatis lalu disimpan di browser. Hasil baca tiap gambar juga disimpan, jadi gambar yang sama tidak dibaca ulang. Coba per adegan lewat tombol ✨ Lihat gerak di tab 🖼️ Gambar.</p></div></div>
+  <div class="kartu"><label><input type="checkbox" id="setCtaSub"> <b>🔔 Tulisan SUBSCRIBE di 3 detik terakhir</b></label> <span class="ket">(muncul sebelum kartu "Bersambung", khusus Cerita Pak RT; seri novel memakai ajakan baca)</span></div>
   <label class="blok">Produk untuk soft sell (satu per baris, nama dan singkat isinya)<textarea id="setProduk" rows="3"></textarea></label>
   <div class="kartu"><b>Musik latar</b> <span class="ket">(unduh dari YouTube Audio Library, filter "Attribution not required")</span>
     <div class="bar"><label>Unggah musik (boleh banyak) <input id="music" type="file" accept="audio/*" multiple></label><label>Volume musik <input id="setVol" type="number" min="0" max="1" step="0.02" style="width:70px"></label><label>Volume efek <input id="setVolSfx" type="number" min="0" max="1.5" step="0.05" style="width:70px"></label></div>
     <div id="musikDaftar"></div></div></section>
 
 <script src="vendor/mp4-muxer.js"></script>
-<script type="module" src="src/animasi/cerita.js?v=9"></script>
+<script type="module" src="src/animasi/cerita.js?v=10"></script>
 </body></html>
