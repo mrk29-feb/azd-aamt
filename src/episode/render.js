@@ -1,6 +1,6 @@
 /* Studio Episode · penggambar halaman 1080×1350: gambar Gemini + balon, keterangan, SFX, judul sampul,
    banner ajakan, nomor halaman, dan slide ajakan (12). Tata letak balon otomatis dari naskah, lalu bisa digeser. */
-import { W, H, TATA, TATA_AWAL, HAL_AI } from './data.js?v=1';
+import { W, H, TATA, TATA_AWAL, HAL_AI } from './data.js?v=2';
 
 export const FONT = {
   patrick: { keluarga: '"Patrick Hand", "Comic Sans MS", cursive', tebal: '400', uk: 44, garis: 1.12 },
@@ -150,13 +150,83 @@ export function gambarItem(ctx, item, seri) {
   return m;
 }
 
-/* ---------- tata letak otomatis dari naskah ---------- */
+/* ---------- v1.1: baca gambar untuk tata balon otomatis ----------
+   Peta biaya per sel 6 px: kerapatan garis (tepi) + warna kulit (wajah/tangan) + peta gelap untuk mencari garis panel.
+   Biaya rendah = area polos (dinding, langit) yang aman ditutup balon. */
+const SEL = 6, GW = W / SEL, GH = H / SEL;
+export function bacaPeta(img) {
+  const d = img.data, lw = img.width, lum = new Float32Array(lw * img.height);
+  for (let i = 0, p = 0; i < lum.length; i++, p += 4) lum[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+  const tepi = new Float32Array(GW * GH), kulit = new Float32Array(GW * GH), gelap = new Float32Array(GW * GH), n = new Float32Array(GW * GH);
+  for (let y = 1; y < img.height - 1; y += 2) for (let x = 1; x < lw - 1; x += 2) {
+    const i = y * lw + x, g = Math.abs(lum[i + 1] - lum[i - 1]) + Math.abs(lum[i + lw] - lum[i - lw]);
+    const c = Math.min(GW - 1, (x / SEL) | 0) + Math.min(GH - 1, (y / SEL) | 0) * GW, p = i * 4, r = d[p], gg = d[p + 1], b = d[p + 2];
+    const cb = 128 - 0.168736 * r - 0.331264 * gg + 0.5 * b, cr = 128 + 0.5 * r - 0.418688 * gg - 0.081312 * b;
+    tepi[c] += Math.min(1, g / 90); if (lum[i] > 70 && cr > 136 && cr < 178 && cb > 82 && cb < 128 && r > gg && r > b) kulit[c]++; if (lum[i] < 42) gelap[c]++; n[c]++;
+  }
+  const biaya = new Float32Array(GW * GH);
+  for (let c = 0; c < biaya.length; c++) { const m = n[c] || 1; tepi[c] /= m; kulit[c] /= m; gelap[c] /= m; }
+  for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
+    let k = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = gx + dx, y = gy + dy; if (x >= 0 && y >= 0 && x < GW && y < GH) k = Math.max(k, kulit[y * GW + x]); }
+    const c = gy * GW + gx; biaya[c] = Math.min(1, tepi[c] * 2.2) + (k > 0.25 ? 2.5 : k * 6);
+  }
+  const integral = new Float64Array((GW + 1) * (GH + 1));
+  for (let y = 0; y < GH; y++) { let baris = 0; for (let x = 0; x < GW; x++) { baris += biaya[y * GW + x]; integral[(y + 1) * (GW + 1) + x + 1] = integral[y * (GW + 1) + x + 1] + baris; } }
+  return { integral, gelap };
+}
+export function biayaKotak(peta, x, y, w, h) {
+  if (!peta) return 0;
+  const x0 = Math.max(0, Math.floor(x / SEL)), y0 = Math.max(0, Math.floor(y / SEL)), x1 = Math.min(GW, Math.ceil((x + w) / SEL)), y1 = Math.min(GH, Math.ceil((y + h) / SEL));
+  if (x1 <= x0 || y1 <= y0) return 9;
+  const I = peta.integral, L = GW + 1, sum = I[y1 * L + x1] - I[y0 * L + x1] - I[y1 * L + x0] + I[y0 * L + x0];
+  return sum / ((x1 - x0) * (y1 - y0));
+}
+/* cari garis panel hitam dari gambar; dipakai bila jumlahnya cocok dengan naskah */
+export function deteksiPanel(peta, n) {
+  if (!peta) return null;
+  const g = peta.gelap, AMB = 0.82;
+  const ruas = (arr, minLen) => { const out = []; let a = -1; arr.forEach((v, i) => { if (!v && a < 0) a = i; if ((v || i === arr.length - 1) && a >= 0) { const b = v ? i : i + 1; if (b - a >= minLen) out.push([a, b]); a = -1; } }); return out; };
+  const gutterBaris = Array.from({ length: GH }, (_, y) => { let s = 0; for (let x = 0; x < GW; x++) s += g[y * GW + x]; return s / GW > AMB; });
+  const pita = ruas(gutterBaris, 10);
+  const out = [];
+  for (const [y0, y1] of pita) {
+    const gutterKol = Array.from({ length: GW }, (_, x) => { let s = 0; for (let y = y0; y < y1; y++) s += g[y * GW + x]; return s / (y1 - y0) > AMB; });
+    ruas(gutterKol, 10).forEach(([x0, x1]) => out.push({ x: x0 * SEL, y: y0 * SEL, w: (x1 - x0) * SEL, h: (y1 - y0) * SEL }));
+  }
+  return out.length === n && out.every(k => k.w > 150 && k.h > 150) ? out : null;
+}
+
 const FX = { kiri: 0.26, tengah: 0.5, kanan: 0.74 };
-export function bangunItem(ctx, { seri, ep, no }) {
+const tabrak = (a, b, m = 12) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
+const kotakItem = (ctx, it, seri) => ({ x: it.x, y: it.y, w: it.w, h: ukur(ctx, it, seri).h });
+/* cari posisi terbaik untuk kotak w×h di dalam panel: area kosong, dekat sisi pembicara, atas dulu, tidak menabrak */
+function cariTempat(k, w, h, { peta, halang, prefX, prefAtas = true, sebelum, bobotKosong = 2.4 }) {
+  let best = null; const langkah = 10, pad = 12;
+  for (let y = k.y + pad; y + h <= k.y + k.h - pad; y += langkah) for (let x = k.x + pad; x + w <= k.x + k.w - pad; x += langkah) {
+    const b = { x, y, w, h }; if (halang.some(o => tabrak(b, o))) continue;
+    let skor = bobotKosong * biayaKotak(peta, x, y, w, h);
+    skor += 1.0 * (prefAtas ? (y - k.y) / k.h : (k.y + k.h - y - h) / k.h);
+    if (prefX != null) skor += 0.45 * Math.abs(x + w / 2 - prefX) / k.w;
+    if (sebelum) { if (y + 10 < sebelum.y && x < sebelum.x + sebelum.w - 10) skor += 3; else if (y + 10 < sebelum.y) skor += 0.15; }
+    if (!best || skor < best.skor) best = { ...b, skor, kosong: biayaKotak(peta, x, y, w, h) };
+  }
+  return best;
+}
+function arahEkor(b, tx, ty, k) {
+  if (tx > b.x - 20 && tx < b.x + b.w + 20 && ty > b.y - 20 && ty < b.y + b.h + 20) ty = b.y + b.h + 60;
+  ty = Math.min(ty, k.y + k.h - 14); if (ty < b.y + b.h + 30 && ty > b.y - 30) ty = b.y + b.h + 40;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, dx = tx - cx, dy = ty - cy, L = Math.hypot(dx, dy) || 1;
+  const tepi = Math.min(Math.abs((b.w / 2) / (dx || 1e-6)), Math.abs((b.h / 2) / (dy || 1e-6))) * L, panjang = clamp(L - tepi, 45, 190);
+  return { x: clamp(cx + dx / L * (tepi + panjang), k.x + 8, k.x + k.w - 8), y: clamp(cy + dy / L * (tepi + panjang), k.y + 8, k.y + k.h - 8) };
+}
+
+/* ---------- tata letak otomatis dari naskah ---------- */
+export function bangunItem(ctx, { seri, ep, no, peta }) {
   const n = ep.naskah, items = [];
   if (+no === 12) return itemAjakan(ctx, { seri, ep });
   const h = n?.halaman?.find(x => +x.no === +no);
   if (!h) return items;
+  const halang = seri.tampilNomor !== false ? [{ x: 0, y: H - 56, w: 330, h: 56 }, { x: W - 140, y: H - 56, w: 140, h: 56 }] : [];
   if (+no === 1) {
     const vol = seri.volume.find(v => v.id === ep.volId) || { no: 1 };
     const lab = { id: uid(), jenis: 'label', teks: `${seri.nama} · Vol. ${vol.no}`, x: 40, y: 38, w: 400, uk: 26 }; lab.w = lebarPas(ctx, lab, seri, 700); items.push(lab);
@@ -164,54 +234,61 @@ export function bangunItem(ctx, { seri, ep, no }) {
     const hook = { id: uid(), jenis: 'hook', teks: n.hook_sampul || '', x: 90, y: 0, w: 900, uk: 42 }; hook.w = lebarPas(ctx, hook, seri, 900); hook.x = (W - hook.w) / 2;
     const jd = { id: uid(), jenis: 'judul', teks: n.judul || '', x: 50, y: 0, w: W - 100, uk: 96 };
     let mj = ukur(ctx, jd, seri); while (mj.baris.length > 3 && jd.uk > 64) { jd.uk -= 6; mj = ukur(ctx, jd, seri); }
-    const mh = ukur(ctx, hook, seri);
-    hook.y = H - 70 - mh.h; jd.y = hook.y - 24 - mj.h;
+    const mh = ukur(ctx, hook, seri), tinggi = mj.h + 24 + mh.h;
+    const yBawah = H - 70 - tinggi, yAtas = 120;
+    const atas = peta && biayaKotak(peta, 50, yAtas, W - 100, tinggi) + 0.15 < biayaKotak(peta, 50, yBawah, W - 100, tinggi);
+    jd.y = atas ? yAtas : yBawah; hook.y = jd.y + mj.h + 24;
     items.push(jd, hook);
     return items;
   }
-  const kotak = kotakPanel(tataHalaman(h));
-  (h.panel || []).forEach((p, i) => {
+  const P = h.panel || [];
+  const kotak = deteksiPanel(peta, P.length) || kotakPanel(tataHalaman(h));
+  if (+no === 10 && h.ajak_komentar) {
+    const it = { id: uid(), jenis: 'banner', teks: h.ajak_komentar + ' 👉', x: 60, y: 0, w: W - 120, uk: 38 }; it.w = lebarPas(ctx, it, seri, W - 120); it.x = (W - it.w) / 2;
+    it.y = H - 74 - ukur(ctx, it, seri).h; items.push(it); halang.push(kotakItem(ctx, it, seri));
+  }
+  const baseUk = (FONT[seri?.font] || FONT.patrick).uk;
+  P.forEach((p, i) => {
     const k = kotak[i]; if (!k) return;
-    let atas = k.y + 16;
     if (p.keterangan) {
-      const it = { id: uid(), jenis: 'keterangan', teks: p.keterangan, x: k.x + 14, y: k.y + 14, w: 300, uk: ukAwal('keterangan', seri) };
-      it.w = lebarPas(ctx, it, seri, Math.min(k.w * 0.75, 560)); items.push(it); atas = it.y + ukur(ctx, it, seri).h + 14;
+      const it = { id: uid(), jenis: 'keterangan', teks: p.keterangan, x: 0, y: 0, w: 300, uk: ukAwal('keterangan', seri) };
+      it.w = lebarPas(ctx, it, seri, Math.min(k.w * 0.75, 560)); const th = ukur(ctx, it, seri).h;
+      const sudut = [[k.x + 12, k.y + 12], [k.x + k.w - 12 - it.w, k.y + 12], [k.x + 12, k.y + k.h - 12 - th], [k.x + k.w - 12 - it.w, k.y + k.h - 12 - th]];
+      let pilih = sudut[0], terbaik = Infinity;
+      sudut.forEach(([x, y], r) => { const b = { x, y, w: it.w, h: th }; if (halang.some(o => tabrak(b, o, 6))) return; const sk = biayaKotak(peta, x, y, it.w, th) + r * 0.12; if (sk < terbaik) { terbaik = sk; pilih = [x, y]; } });
+      [it.x, it.y] = pilih; items.push(it); halang.push({ x: it.x, y: it.y, w: it.w, h: th });
     }
-    const dlg = p.dialog || [], maksW = clamp(k.w * (dlg.length > 1 ? 0.56 : 0.72), 250, 560);
-    let uk = (FONT[seri?.font] || FONT.patrick).uk, susun;
-    for (let coba = 0; coba < 6; coba++) {
-      susun = []; let y0 = atas, kananSebelum = null;
-      dlg.forEach((d, j) => {
-        const tk = (p.tokoh || []).find(t => t.id === String(d.oleh));
+    let sebelum = null;
+    (p.dialog || []).forEach((d, j) => {
+      const tk = (p.tokoh || []).find(t => t.id === String(d.oleh));
+      const fx = tk ? FX[tk.posisi] ?? 0.5 : (j === 0 ? 0.3 : 0.7), prefX = k.x + fx * k.w;
+      const maksW = Math.min(k.w - 30, clamp(k.w * ((p.dialog || []).length > 1 ? 0.6 : 0.74), 240, 600));
+      // balon teriak berbentuk letusan yang melebar keluar kotak teks: cari tempat untuk kotak luarnya
+      const luar = (jenis, w, bh) => jenis === 'teriak' ? [Math.round(w * 0.13 + 16), Math.round(bh * 0.21 + 16)] : [0, 0];
+      let pilihan = null;
+      for (let uk = baseUk; uk >= MIN_UK; uk -= 3) {
         const it = { id: uid(), jenis: d.jenis || 'bicara', teks: d.teks, x: 0, y: 0, w: 300, uk, oleh: d.oleh };
-        it.w = lebarPas(ctx, it, seri, maksW);
-        const fx = tk ? FX[tk.posisi] ?? 0.5 : (j === 0 ? 0.3 : 0.7), tengahX = k.x + fx * k.w;
-        it.x = clamp(tengahX - it.w / 2, k.x + 14, k.x + k.w - 14 - it.w);
-        const tinggi = ukur(ctx, it, seri).h;
-        if (j > 0 && kananSebelum && it.x >= kananSebelum.x2 + 10) it.y = kananSebelum.y + Math.min(40, tinggi * 0.3);
-        else if (j > 0 && kananSebelum) { it.y = kananSebelum.y2 + 14; }
-        else it.y = y0;
-        if (j > 0 && kananSebelum && it.x < kananSebelum.x2 + 10 && it.x + it.w > kananSebelum.x && it.y < kananSebelum.y2 + 14) it.y = kananSebelum.y2 + 14;
-        it.ekor = tk ? { x: clamp(tengahX, k.x + 30, k.x + k.w - 30), y: Math.min(k.y + k.h - 24, Math.max(it.y + tinggi + 46, k.y + k.h * 0.46)) } : null;
-        if (it.ekor && Math.abs(it.ekor.x - (it.x + it.w / 2)) > it.w * 0.45) it.ekor.x = clamp(it.ekor.x, it.x + 24, it.x + it.w - 24);
-        kananSebelum = { x: it.x, x2: it.x + it.w, y: it.y, y2: it.y + tinggi };
-        susun.push(it);
-      });
-      const bawah = Math.max(0, ...susun.map(it => it.y + ukur(ctx, it, seri).h));
-      if (bawah - k.y <= k.h * 0.58 || uk <= MIN_UK) break;
-      uk = Math.max(MIN_UK, uk - 3);
-    }
-    items.push(...susun);
+        it.w = lebarPas(ctx, it, seri, maksW); const bh = ukur(ctx, it, seri).h, [ox, oy] = luar(it.jenis, it.w, bh);
+        const t = cariTempat(k, it.w + 2 * ox, bh + 2 * oy, { peta, halang, prefX, sebelum });
+        if (!t) continue;
+        // huruf besar lebih diutamakan: tiap turun 3 px dihitung sedikit lebih mahal
+        const skor = t.skor + 0.12 * (baseUk - uk) / 3 + ((t.y + t.h - k.y) > k.h * 0.62 ? 0.3 : 0);
+        if (!pilihan || skor < pilihan.skor) pilihan = { it, t: { x: t.x + ox, y: t.y + oy, w: it.w, h: bh, luar: t }, skor };
+      }
+      let { it, t } = pilihan || {};
+      it.x = t.x; it.y = t.y;
+      const b = { x: t.x, y: t.y, w: it.w, h: ukur(ctx, it, seri).h };
+      it.ekor = tk ? arahEkor(t.luar || b, prefX, k.y + k.h * 0.6, k) : null;
+      items.push(it); halang.push(t.luar || b); sebelum = t.luar || b;
+    });
     if (p.sfx) {
       const uk2 = Math.round(clamp(Math.min(k.w, k.h) * 0.2, 56, 96));
       const it = { id: uid(), jenis: 'sfx', teks: p.sfx, x: 0, y: 0, w: 300, uk: uk2, rot: -8 }; it.w = lebarPas(ctx, it, seri, k.w * 0.8);
-      it.x = clamp(k.x + k.w * 0.64 - it.w / 2, k.x + 10, k.x + k.w - 10 - it.w); it.y = k.y + k.h * 0.66 - uk2 / 2; items.push(it);
+      const sh = ukur(ctx, it, seri).h, t = cariTempat(k, it.w, sh, { peta, halang, prefX: k.x + k.w * 0.68, prefAtas: false, bobotKosong: 0.9 });
+      if (t) { it.x = t.x; it.y = t.y; } else { it.x = clamp(k.x + k.w * 0.64 - it.w / 2, k.x + 10, k.x + k.w - 10 - it.w); it.y = k.y + k.h * 0.66 - uk2 / 2; }
+      items.push(it); halang.push({ x: it.x, y: it.y, w: it.w, h: sh });
     }
   });
-  if (+no === 10 && h.ajak_komentar) {
-    const it = { id: uid(), jenis: 'banner', teks: h.ajak_komentar + ' 👉', x: 60, y: 0, w: W - 120, uk: 38 }; it.w = lebarPas(ctx, it, seri, W - 120); it.x = (W - it.w) / 2;
-    it.y = H - 74 - ukur(ctx, it, seri).h; items.push(it);
-  }
   return items;
 }
 

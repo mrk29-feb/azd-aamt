@@ -2,11 +2,12 @@
    Seri → Volume (satu genre) → Episode (12 slide, tuntas). Alur: ide (3 pilihan) → naskah JSON terkunci & diperiksa
    → prompt gambar per halaman tanpa teks → unggah → balon ditempel dasbor → ekspor JPG + caption → kompilasi volume PDF.
    Tanpa AI di dalam dasbor: semua prompt disalin ke Gemini / ChatGPT. Data di IndexedDB "kos-episode" (ikut Cadangan semua). */
-import { VERSI, W, H, HAL_AI, PERAN, TATA, GENRE, kitabKtt, kitabBebas, CTA_KTT, CTA_BEBAS, TEMA } from './data.js?v=1';
-import { promptIde, promptNaskah, promptPerbaikan, promptPembukaGambar, promptHalaman, acuanTokoh, tokohEpisode, genreDari } from './prompt.js?v=1';
-import { bacaJson, periksaIde, periksaNaskah, hitungKata } from './validasi.js?v=1';
-import { bangunItem, gambarHalaman, kenaItem, ukur, itemBaru, totalSlide, lebarPas, MIN_UK_DIALOG, tataHalaman, pasGambar } from './render.js?v=1';
-import { CONTOH_NASKAH } from './contoh.js?v=1';
+import { VERSI, W, H, HAL_AI, PERAN, TATA, GENRE, kitabKtt, kitabBebas, CTA_KTT, CTA_BEBAS, TEMA } from './data.js?v=2';
+import { promptIde, promptNaskah, promptPerbaikan, promptPembukaGambar, promptHalaman, promptEditor, acuanTokoh, tokohEpisode, genreDari } from './prompt.js?v=2';
+import { promptRisetViral, periksaRiset, viralSegar, undiKombinasi, momenMendatang, selisihHari } from './riset.js?v=2';
+import { bacaJson, periksaIde, periksaNaskah, hitungKata } from './validasi.js?v=2';
+import { bangunItem, gambarHalaman, kenaItem, ukur, itemBaru, totalSlide, lebarPas, MIN_UK_DIALOG, tataHalaman, pasGambar, bacaPeta } from './render.js?v=2';
+import { CONTOH_NASKAH } from './contoh.js?v=2';
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -98,7 +99,7 @@ $('btnEpHapus').onclick = async () => {
 async function episodeBaru(volId) {
   const vol = SR.volume.find(v => v.id === volId) || SR.volume.find(v => v.id === EP?.volId) || SR.volume[SR.volume.length - 1];
   const no = Math.max(0, ...EPS.map(e => e.no)) + 1;
-  EP = { id: uid('e'), no, volId: vol.id, dibuat: tgl(), latar: {}, isu: '', catatan: '', ide: [], ideDipilih: null, naskah: null, items: {}, fit: {}, adaGambar: {} };
+  EP = { id: uid('e'), no, volId: vol.id, dibuat: tgl(), latar: {}, isu: '', catatan: '', ide: [], ideDipilih: null, naskah: null, items: {}, fit: {}, adaGambar: {}, manual: {}, versiTata: 2, kombo: [], momen: '' };
   EPS.push(EP); hasilPeriksa = null; await simpanEps(); await simpanAktif(); bukaTab('ide'); segar(); msg(`Episode ${no} dibuat.`);
 }
 
@@ -235,13 +236,45 @@ function tIde() {
   <div class="kartu"><h4>Isu viral <span class="ket">(opsional; diolah jadi parodi aman, tanpa menyerang orang sungguhan atau memakai tragedi)</span></h4>
     <input data-b="isu" style="width:100%;box-sizing:border-box" placeholder="tempel topik yang lagi ramai, mis. tren 'beli satu dapat jodoh' di toko oranye">
     <label class="blok">Catatan untuk AI (opsional)<input data-b="catatan" placeholder="mis. tonjolkan Bu Tagih, jangan di dapur lagi"></label></div>
+  <div class="kartu"><h4>📅 Momen 2 minggu ke depan</h4><div id="momenIsi" class="bar"></div>
+    <label class="blok">Momen untuk episode ini (opsional)<input data-b="momen" placeholder="mis. Gajian tanggal 25 (2026-12-25)"></label></div>
+  <div class="kartu"><h4>🔥 Riset viral <span class="ket">(Gemini atau ChatGPT mencari di internet; topik tanpa sumber atau lebih dari 14 hari ditolak)</span></h4>
+    <div class="bar"><button id="btnPRiset">Salin prompt riset viral</button><span id="infoRiset" class="ket">Tempel di Gemini atau ChatGPT yang bisa mencari web.</span></div>
+    <textarea id="jsonRiset" rows="3" placeholder="Tempel jawaban riset (blok kode JSON) di sini"></textarea>
+    <div class="bar"><button id="btnMasukRiset">Simpan topik</button><span id="infoRiset2" class="ket"></span></div>
+    <div id="daftarViral"></div></div>
+  <div class="kartu"><h4>🎲 Kombinasi wajib untuk 3 ide <span class="ket">(topik viral × latar × jenis kejutan × tokoh fokus, tidak sama dengan 5 episode terakhir)</span></h4>
+    <div id="komboIsi"></div><button id="btnUndi">🎲 Undi ulang kombinasi</button></div>
   <div class="bar"><button class="utama" id="btnPIde">1. Salin prompt 3 ide</button><span id="infoIde" class="ket"></span></div>
-  <textarea id="jsonIde" rows="5" placeholder="2. Tempel jawaban AI (JSON 3 ide) di sini"></textarea>
+  <textarea id="jsonIde" rows="5" placeholder="2. Tempel jawaban AI di sini (blok kode JSON, dengan atau tanpa tanda \`\`\`)"></textarea>
   <div class="bar"><button id="btnMasukIde">Masukkan ide</button><span id="infoIde2" class="ket"></span></div>
   <div id="kartuIde" class="grid3"></div>`;
   ikat(w, EP, j => { if (j === 'no') { EP.no = +EP.no || 1; isiBar(); } simpanNanti(); });
   $('ideVol').onchange = () => { EP.volId = $('ideVol').value; simpanEps(); segar(); };
-  $('btnPIde').onclick = () => { if (EPS.some(e => e !== EP && e.no === EP.no)) return alert(`Nomor episode ${EP.no} sudah dipakai. Ganti nomornya dulu.`); salin(promptIde({ seri: SR, ep: EP, arsip: arsip(EP) }), $('infoIde')); };
+  $('btnPIde').onclick = () => {
+    if (EPS.some(e => e !== EP && e.no === EP.no)) return alert(`Nomor episode ${EP.no} sudah dipakai. Ganti nomornya dulu.`);
+    if (!(EP.kombo || []).length) undi();
+    salin(promptIde({ seri: SR, ep: EP, arsip: arsip(EP) }), $('infoIde'));
+  };
+  // momen
+  const mm = momenMendatang(tgl());
+  $('momenIsi').innerHTML = mm.length ? mm.map((m, i) => `<button class="kecil" data-momen="${i}">${esc(m.nama)} · ${m.tanggal}${m.lagi ? ` (${m.lagi} hari lagi)` : ' (hari ini)'}</button>`).join('') : '<span class="ket">Tidak ada momen besar dalam 2 minggu.</span>';
+  $('momenIsi').querySelectorAll('[data-momen]').forEach(b => b.onclick = () => { const m = mm[+b.dataset.momen]; EP.momen = `${m.nama} (${m.tanggal})`; w.querySelector('[data-b="momen"]').value = EP.momen; simpanEps(); });
+  // riset viral
+  $('btnPRiset').onclick = () => salin(promptRisetViral({ seri: SR, tanggal: tgl() }), $('infoRiset'));
+  $('btnMasukRiset').onclick = async () => {
+    try {
+      const r = periksaRiset(bacaJson($('jsonRiset').value), tgl());
+      SR.viral ||= []; const ada = new Set(SR.viral.map(v => v.judul.toLowerCase()));
+      r.terima.forEach(v => { if (!ada.has(v.judul.toLowerCase())) SR.viral.unshift(v); });
+      SR.viral = SR.viral.filter(v => selisihHari(v.tanggal, tgl()) <= 60).slice(0, 80);
+      await simpanSeri(); $('jsonRiset').value = '';
+      $('infoRiset2').innerHTML = `${r.terima.length} topik disimpan.${r.tolak.length ? ` <span style="color:#9C1C1C">Ditolak ${r.tolak.length}: ${esc(r.tolak.join(' · '))}</span>` : ''}`;
+      undi(); gambarViral();
+    } catch (e) { $('infoRiset2').innerHTML = `<span style="color:#9C1C1C">${esc(e.message)}</span>`; }
+  };
+  $('btnUndi').onclick = () => undi();
+  gambarViral(); gambarKombo();
   $('btnMasukIde').onclick = () => {
     try {
       const r = periksaIde(bacaJson($('jsonIde').value), SR);
@@ -251,6 +284,17 @@ function tIde() {
     } catch (e) { $('infoIde2').innerHTML = `<span style="color:#9C1C1C">${esc(e.message)}</span>`; }
   };
   gambarIde();
+}
+function undi() { EP.kombo = undiKombinasi({ seri: SR, eps: EPS, ep: EP, viral: SR.viral || [], tanggal: tgl() }); simpanEps(); gambarKombo(); }
+function gambarViral() {
+  const w = $('daftarViral'); if (!w) return;
+  const semua = SR.viral || [], segar = new Set(viralSegar(semua, tgl()));
+  w.innerHTML = semua.length ? semua.map((v, i) => `<div class="halRingkas" style="${segar.has(v) ? '' : 'opacity:.5'}"><b>${esc(v.judul)}</b> <span class="ket">${esc(v.platform)} · ${v.tanggal} · ${segar.has(v) ? selisihHari(v.tanggal, tgl()) + ' hari lalu' : 'basi, tidak diundi'}</span> <button class="kecil bahaya" data-hv="${i}">✕</button><br>${esc(v.ringkas)}${v.sudut_cerita ? `<br><span class="ket">Sudut cerita: ${esc(v.sudut_cerita)}</span>` : ''}<br><a class="ket" href="${esc(v.sumber)}" target="_blank" rel="noopener noreferrer">sumber</a></div>`).join('') : '<p class="ket">Belum ada topik. Tanpa riset, kombinasi memakai keseharian yang relatable.</p>';
+  w.querySelectorAll('[data-hv]').forEach(b => b.onclick = async () => { SR.viral.splice(+b.dataset.hv, 1); await simpanSeri(); gambarViral(); });
+}
+function gambarKombo() {
+  const w = $('komboIsi'); if (!w) return;
+  w.innerHTML = (EP.kombo || []).length ? `<div class="grid3">${EP.kombo.map(k => `<div class="ide${EP.komboDipilih?.huruf === k.huruf && EP.ideDipilih ? ' pilih' : ''}"><h4>Kombinasi ${k.huruf}</h4><p><b>Viral:</b> ${k.viral ? esc(k.viral) : '<span class="ket">keseharian</span>'}</p><p><b>Latar:</b> ${esc(k.latar)}</p><p><b>Kejutan:</b> ${esc(k.kejutan)}</p><p><b>Tokoh fokus:</b> ${esc(SR.kitab.tokoh[k.tokoh]?.nama || k.tokoh)}</p></div>`).join('')}</div>` : '<p class="ket">Belum diundi. Kombinasi diundi otomatis saat menyalin prompt ide.</p>';
 }
 function gambarIde() {
   const w = $('kartuIde'); if (!w) return;
@@ -269,7 +313,7 @@ function gambarIde() {
     const x = EP.ide[+b.dataset.pilih];
     if (EP.naskah && !confirm('Episode ini sudah punya naskah. Ganti ide akan menghapus naskah dan tata balon (gambar tetap). Lanjut?')) return;
     if (EP.naskah) { EP.naskah = null; EP.items = {}; }
-    EP.ideDipilih = x; await simpanEps(); isiBar(); gambarIde(); msg('Ide dipilih. Lanjut ke 📝 Naskah.');
+    EP.ideDipilih = x; EP.komboDipilih = (EP.kombo || []).find(k => k.huruf === String(x.kombinasi || '').trim().toUpperCase()) || (EP.kombo || [])[+b.dataset.pilih] || null; await simpanEps(); isiBar(); gambarIde(); msg('Ide dipilih. Lanjut ke 📝 Naskah.');
   });
 }
 
@@ -280,10 +324,12 @@ function tNaskah() {
   w.innerHTML = `
   <div class="kartu">${ide ? `<b>Ide terpilih:</b> ${esc(ide.judul)} <span class="ket">· ${g.ikon} ${g.nama}</span><br><span class="ket">❓ ${esc(ide.hook_sampul)}</span>` : '<b>Belum ada ide terpilih.</b> <span class="ket">Pilih ide di 💡 Ide, atau muat contoh naskah untuk mencoba alur rakit.</span>'}</div>
   <div class="bar"><button class="utama" id="btnPNaskah"${ide ? '' : ' disabled'}>1. Salin prompt naskah</button><span id="infoN" class="ket">Tempel di percakapan AI yang sama dengan tahap ide.</span></div>
-  <textarea id="jsonNaskah" rows="7" placeholder="2. Tempel jawaban AI (JSON naskah) di sini"></textarea>
-  <div class="bar"><button class="utama" id="btnPeriksa">3. Periksa naskah</button>${!EP.naskah ? '<button id="btnContoh">Muat contoh naskah (misteri KTT)</button>' : '<button id="btnEditJson">Ubah naskah tersimpan (JSON)</button>'}</div>
+  <div class="bar"><button class="utama" id="btnPEditor"${ide || EP.naskah ? '' : ' disabled'}>2. Salin prompt editor kejam</button><span id="infoEd" class="ket">Kirim setelah AI selesai menulis naskah. AI menilai naskahnya dengan 8 kriteria dan menulis ulang halaman yang nilainya di bawah 8.</span></div>
+  <textarea id="jsonNaskah" rows="7" placeholder="3. Tempel jawaban AI setelah editor kejam (blok kode JSON, dengan atau tanpa tanda \`\`\`)"></textarea>
+  <div class="bar"><button class="utama" id="btnPeriksa">4. Periksa naskah</button>${!EP.naskah ? '<button id="btnContoh">Muat contoh naskah (misteri KTT)</button>' : '<button id="btnEditJson">Ubah naskah tersimpan (JSON)</button>'}</div>
   <div id="hasilN"></div><div id="naskahSimpan"></div>`;
   $('btnPNaskah').onclick = () => salin(promptNaskah({ seri: SR, ep: EP, arsip: arsip(EP) }), $('infoN'));
+  $('btnPEditor').onclick = () => salin(promptEditor({ ep: EP }), $('infoEd'));
   $('btnPeriksa').onclick = () => periksa($('jsonNaskah').value);
   if ($('btnContoh')) $('btnContoh').onclick = () => {
     if (SR.mode !== 'ktt') return alert('Contoh naskah memakai tokoh Kos Tanggal Tua. Pilih seri Kos Tanggal Tua dulu.');
@@ -310,7 +356,7 @@ function gambarHasil() {
   if ($('btnPerbaiki')) $('btnPerbaiki').onclick = () => salin(promptPerbaikan(m.filter(x => x.tingkat === 'error' || ($('ikutSaran').checked && x.tingkat === 'peringatan')), EP));
   if ($('btnSimpanN')) $('btnSimpanN').onclick = async () => {
     if (EP.naskah && Object.keys(EP.items || {}).length && !confirm('Naskah baru akan membangun ulang semua balon. Gambar yang sudah diunggah tetap. Lanjut?')) return;
-    EP.naskah = draf; EP.items = {}; EP.teaser = undefined; EP.caption = undefined; EP.komentar = undefined;
+    EP.naskah = draf; EP.items = {}; EP.manual = {}; EP.versiTata = 2; EP.teaser = undefined; EP.caption = undefined; EP.komentar = undefined;
     if (!EP.ideDipilih) EP.ideDipilih = { judul: draf.judul, hook_sampul: draf.hook_sampul };
     await simpanEps(); hasilPeriksa = null; $('jsonNaskah').value = ''; isiBar(); tNaskah(); msg('Naskah tersimpan. Lanjut ke 🖼️ Gambar.');
   };
@@ -322,6 +368,8 @@ function gambarNaskahSimpan() {
     ${n.halaman.map(h => `<div class="halRingkas"><b>Hal ${h.no} · ${PERAN[h.no].nama}</b>${h.no > 1 ? ` <span class="ket">${TATA[tataHalaman(h)].nama}</span>` : ''}<br>
       ${h.no === 1 ? esc(h.gambar) : (h.panel || []).map((p, i) => `<span class="ket">P${i + 1} ${esc(p.shot)}:</span> ${esc(p.aksi)}${(p.dialog || []).map(d => `<br>&nbsp;&nbsp;<b>${esc(nama(d.oleh))}</b>${d.jenis !== 'bicara' ? ` (${d.jenis})` : ''}: ${esc(d.teks)}`).join('')}`).join('<br>')}
       ${h.hook_akhir ? `<br><span class="ket">↪ ${esc(h.hook_akhir)}</span>` : ''}</div>`).join('')}
+    ${n.alur ? `<p class="ket"><b>Tujuan:</b> ${esc(n.alur.tujuan)} · <b>Tenggat:</b> ${esc(n.alur.tenggat)} · <b>Pembalikan:</b> ${esc(n.alur.pembalikan?.isi)} · <b>Solusi palsu:</b> ${esc(n.alur.solusi_palsu?.isi)}</p>` : ''}
+    ${n.penilaian?.kriteria ? `<p class="ket"><b>Nilai editor kejam:</b> ${Object.entries(n.penilaian.kriteria).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(' · ')}</p>` : ''}
     ${n.solusi?.jawaban ? `<details><summary class="ket">Jawaban / twist</summary><p>${esc(n.solusi.jawaban)}</p></details>` : ''}</div>`;
 }
 
@@ -359,12 +407,12 @@ async function tGambar() {
       <label class="ket">Pas <select data-fit><option value="penuh">penuh (potong tepi)</option><option value="utuh">utuh (tanpa potong)</option></select></label>${u ? '<button class="kecil bahaya" data-h>Hapus</button>' : ''}</div></div>`;
     d.querySelector('[data-p]').onclick = () => salin(promptHalaman({ seri: SR, ep: EP, no }));
     d.querySelector('[data-f]').onchange = async e => { const f = e.target.files[0]; if (f) { await pasangGambar(no, f); tGambar(); } };
-    const fit = d.querySelector('[data-fit]'); fit.value = EP.fit?.[no] || 'penuh'; fit.onchange = () => { (EP.fit ||= {})[no] = fit.value; simpanEps(); };
-    if (u) d.querySelector('[data-h]').onclick = async () => { await idbHapus(kImg(EP, no)); CACHE.delete(kImg(EP, no)); EP.adaGambar[no] = false; await simpanEps(); isiBar(); tGambar(); };
+    const fit = d.querySelector('[data-fit]'); fit.value = EP.fit?.[no] || 'penuh'; fit.onchange = () => { (EP.fit ||= {})[no] = fit.value; if (!EP.manual?.[no] && EP.items) delete EP.items[no]; simpanEps(); };
+    if (u) d.querySelector('[data-h]').onclick = async () => { await idbHapus(kImg(EP, no)); CACHE.delete(kImg(EP, no)); lupakanPeta(no); EP.adaGambar[no] = false; await simpanEps(); isiBar(); tGambar(); };
     rb.appendChild(d);
   }
 }
-async function pasangGambar(no, f) { await simpanGambar(kImg(EP, no), f); (EP.adaGambar ||= {})[no] = true; await simpanEps(); isiBar(); }
+async function pasangGambar(no, f) { await simpanGambar(kImg(EP, no), f); lupakanPeta(no); (EP.adaGambar ||= {})[no] = true; if (!EP.manual?.[no] && EP.items) { delete EP.items[no]; if (no === 1) delete EP.items[12]; } await simpanEps(); isiBar(); }
 async function terimaBanyak(files) {
   if (!files.length) return;
   files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
@@ -376,9 +424,24 @@ async function terimaBanyak(files) {
 
 /* ======================= 💬 Rakit ======================= */
 const totalEp = () => totalSlide(SR);
-function pastikanItem(no) { EP.items ||= {}; if (!EP.items[no]) { EP.items[no] = bangunItem(KANVAS_UKUR, { seri: SR, ep: EP, no }); simpanNanti(); } return EP.items[no]; }
+/* v1.1: tata balon membaca gambar halaman (area kosong, wajah, garis panel) */
+const PETA = new Map();
+async function petaUntuk(no) {
+  if (no > HAL_AI || !EP.adaGambar?.[no]) return null;
+  const k = kImg(EP, no) + '|' + (EP.fit?.[no] || 'penuh'); if (PETA.has(k)) return PETA.get(k);
+  const img = await ambilGambar(kImg(EP, no)); if (!img) return null;
+  const c = new OffscreenCanvas(W, H), ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); pasGambar(ctx, img, EP.fit?.[no] || 'penuh');
+  const p = bacaPeta(ctx.getImageData(0, 0, W, H)); PETA.set(k, p); return p;
+}
+const lupakanPeta = no => { for (const k of [...PETA.keys()]) if (k.startsWith(kImg(EP, no) + '|')) PETA.delete(k); };
+async function pastikanItem(no) {
+  EP.items ||= {};
+  if (!EP.items[no]) { EP.items[no] = bangunItem(KANVAS_UKUR, { seri: SR, ep: EP, no, peta: await petaUntuk(no) }); simpanNanti(); }
+  return EP.items[no];
+}
 const gambarUntuk = async no => (no === 12 ? (EP.adaGambar?.[1] ? ambilGambar(kImg(EP, 1)) : null) : (EP.adaGambar?.[no] ? ambilGambar(kImg(EP, no)) : null));
-async function renderKe(ctx, no, opsi = {}) { gambarHalaman(ctx, { seri: SR, ep: EP, no, gambar: await gambarUntuk(no), items: pastikanItem(no), total: totalEp(), ...opsi }); }
+async function renderKe(ctx, no, opsi = {}) { const items = await pastikanItem(no); gambarHalaman(ctx, { seri: SR, ep: EP, no, gambar: await gambarUntuk(no), items, total: totalEp(), ...opsi }); }
 function cekRakit() {
   const out = [];
   for (let no = 1; no <= HAL_AI; no++) if (!EP.adaGambar?.[no]) out.push(`Halaman ${no} belum ada gambar.`);
@@ -391,8 +454,9 @@ async function tRakit() {
   const cek = cekRakit();
   w.innerHTML = `<p class="ket">Balon, keterangan, SFX, judul sampul, dan ajakan ditempel otomatis dari naskah. Klik slide untuk menggeser balon, memindah ujung ekor ke mulut tokoh, atau mengubah teks.</p>
     ${cek.length ? `<div class="kartu" style="background:#FCF1DC">${cek.map(esc).join('<br>')}</div>` : ''}
-    <div class="bar"><button id="btnBangunUlang">Bangun ulang semua balon dari naskah</button></div><div class="gridSlide" id="gridS"></div>`;
-  $('btnBangunUlang').onclick = () => { if (!confirm('Semua geseran dan ubahan balon di episode ini akan hilang. Lanjut?')) return; EP.items = {}; simpanEps(); tRakit(); };
+    ${EP.versiTata !== 2 && Object.keys(EP.items || {}).length ? '<div class="kartu" style="background:#EEF4F4">Balon episode ini masih memakai tata versi lama. Tekan <b>Atur ulang otomatis semua</b> supaya balon membaca gambar: mencari area kosong, menghindari wajah, dan tidak bertumpuk.</div>' : ''}
+    <div class="bar"><button id="btnBangunUlang" class="utama">Atur ulang otomatis semua (baca gambar)</button><span class="ket">Slide yang sudah digeser manual ikut diatur ulang.</span></div><div class="gridSlide" id="gridS"></div>`;
+  $('btnBangunUlang').onclick = () => { if (Object.keys(EP.manual || {}).length && !confirm('Geseran manual di episode ini akan diganti tata otomatis. Lanjut?')) return; EP.items = {}; EP.manual = {}; EP.versiTata = 2; simpanEps(); tRakit(); };
   const g = $('gridS');
   for (let no = 1; no <= totalEp(); no++) {
     const d = document.createElement('div'); d.className = 'slide';
@@ -406,7 +470,7 @@ async function tRakit() {
 const ED = { no: 1, pilih: null, seret: null };
 async function bukaEditor(no) { ED.no = no; ED.pilih = null; $('editor').showModal(); await gambarEd(); alatEd(); }
 let rafEd = 0;
-async function gambarEd() { const c = $('kanvasEd'); ED.gbr = await gambarUntuk(ED.no); gambarHalaman(c.getContext('2d'), { seri: SR, ep: EP, no: ED.no, gambar: ED.gbr, items: pastikanItem(ED.no), total: totalEp(), pilih: ED.pilih }); }
+async function gambarEd() { const c = $('kanvasEd'); ED.gbr = await gambarUntuk(ED.no); const items = await pastikanItem(ED.no); gambarHalaman(c.getContext('2d'), { seri: SR, ep: EP, no: ED.no, gambar: ED.gbr, items, total: totalEp(), pilih: ED.pilih }); }
 const gambarEdCepat = () => { cancelAnimationFrame(rafEd); rafEd = requestAnimationFrame(() => gambarHalaman($('kanvasEd').getContext('2d'), { seri: SR, ep: EP, no: ED.no, gambar: ED.gbr, items: EP.items[ED.no], total: totalEp(), pilih: ED.pilih })); };
 const titikKanvas = e => { const r = $('kanvasEd').getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
 const kv = $('kanvasEd');
@@ -424,7 +488,9 @@ kv.onpointermove = e => {
   else { const h = ukur(KANVAS_UKUR, it, SR).h; it.x = Math.max(-it.w * 0.3, Math.min(W - it.w * 0.7, p.x - s.dx)); it.y = Math.max(-h * 0.3, Math.min(H - h * 0.7, p.y - s.dy)); }
   gambarEdCepat();
 };
-kv.onpointerup = kv.onpointercancel = () => { if (ED.seret) { ED.seret = null; simpanNanti(simpanEps); if (ED.pilih) alatEd(); } };
+kv.onpointerup = kv.onpointercancel = () => { if (ED.seret) { ED.seret = null; tandaiManual(); simpanNanti(simpanEps); if (ED.pilih) alatEd(); } };
+function tandaiManual() { (EP.manual ||= {})[ED.no] = true; }
+function ubahEd() { tandaiManual(); simpanNanti(simpanEps); gambarEdCepat(); }
 document.addEventListener('keydown', e => {
   if (!$('editor').open || !ED.pilih || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
   const it = (EP.items[ED.no] || []).find(x => x.id === ED.pilih); if (!it) return;
@@ -432,7 +498,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Delete' || e.key === 'Backspace') { EP.items[ED.no] = EP.items[ED.no].filter(x => x !== it); ED.pilih = null; }
   else if (e.key.startsWith('Arrow')) { it.x += e.key === 'ArrowLeft' ? -langkah : e.key === 'ArrowRight' ? langkah : 0; it.y += e.key === 'ArrowUp' ? -langkah : e.key === 'ArrowDown' ? langkah : 0; }
   else return;
-  e.preventDefault(); simpanNanti(simpanEps); gambarEdCepat(); alatEd();
+  e.preventDefault(); ubahEd(); alatEd();
 });
 const NAMA_JENIS = { bicara: 'Balon bicara', teriak: 'Balon teriak', bisik: 'Balon bisik', pikir: 'Balon pikiran', keterangan: 'Keterangan', sfx: 'SFX', judul: 'Judul', hook: 'Kotak hook', label: 'Label', banner: 'Banner', teks: 'Teks' };
 function alatEd() {
@@ -455,21 +521,21 @@ function alatEd() {
   $('edPrev').onclick = async () => { ED.no--; ED.pilih = null; await gambarEd(); alatEd(); };
   $('edNext').onclick = async () => { ED.no++; ED.pilih = null; await gambarEd(); alatEd(); };
   a.querySelectorAll('[data-i]').forEach(d => d.onclick = () => { ED.pilih = d.dataset.i; gambarEdCepat(); alatEd(); });
-  a.querySelectorAll('[data-tambah]').forEach(b => b.onclick = () => { const x = itemBaru(b.dataset.tambah, SR, 340, 300); x.w = lebarPas(KANVAS_UKUR, x, SR, 520); EP.items[ED.no].push(x); ED.pilih = x.id; simpanNanti(simpanEps); gambarEdCepat(); alatEd(); });
-  if ($('edFit')) { $('edFit').value = EP.fit?.[ED.no] || 'penuh'; $('edFit').onchange = () => { (EP.fit ||= {})[ED.no] = $('edFit').value; simpanEps(); gambarEdCepat(); }; }
-  $('edReset').onclick = () => { if (!confirm('Ubahan di slide ini hilang dan diganti tata otomatis dari naskah. Lanjut?')) return; delete EP.items[ED.no]; pastikanItem(ED.no); ED.pilih = null; simpanEps(); gambarEdCepat(); alatEd(); };
+  a.querySelectorAll('[data-tambah]').forEach(b => b.onclick = () => { const x = itemBaru(b.dataset.tambah, SR, 340, 300); x.w = lebarPas(KANVAS_UKUR, x, SR, 520); EP.items[ED.no].push(x); ED.pilih = x.id; ubahEd(); alatEd(); });
+  if ($('edFit')) { $('edFit').value = EP.fit?.[ED.no] || 'penuh'; $('edFit').onchange = async () => { (EP.fit ||= {})[ED.no] = $('edFit').value; if (!EP.manual?.[ED.no]) { delete EP.items[ED.no]; await pastikanItem(ED.no); } simpanEps(); gambarEdCepat(); }; }
+  $('edReset').onclick = async () => { if (!confirm('Ubahan di slide ini hilang dan diganti tata otomatis yang membaca gambar. Lanjut?')) return; delete EP.items[ED.no]; if (EP.manual) delete EP.manual[ED.no]; await pastikanItem(ED.no); ED.pilih = null; simpanEps(); gambarEdCepat(); alatEd(); };
   if (!it) return;
   const kata = () => { const k = hitungKata(it.teks); $('edKata').textContent = ['bicara', 'teriak', 'bisik', 'pikir'].includes(it.jenis) ? `${k} kata${k > 10 ? ' · lebih dari 10 kata, sulit dibaca di HP' : ''}${(it.uk || 40) < MIN_UK_DIALOG ? ' · huruf terlalu kecil untuk HP' : ''}` : ''; };
   kata();
-  $('edTeks').oninput = () => { it.teks = $('edTeks').value; kata(); simpanNanti(simpanEps); gambarEdCepat(); a.querySelector(`[data-i="${it.id}"]`).textContent = `${NAMA_JENIS[it.jenis]}: ${it.teks}`; };
-  $('edJenis').onchange = () => { it.jenis = $('edJenis').value; if (['bicara', 'teriak', 'bisik', 'pikir'].includes(it.jenis) && !it.ekor) it.ekor = { x: it.x + it.w / 2, y: it.y + 220 }; if (!['bicara', 'teriak', 'bisik', 'pikir'].includes(it.jenis)) it.ekor = null; simpanNanti(simpanEps); gambarEdCepat(); alatEd(); };
-  $('edUk').oninput = () => { it.uk = +$('edUk').value; $('edUkV').textContent = it.uk; kata(); simpanNanti(simpanEps); gambarEdCepat(); };
-  $('edW').oninput = () => { it.w = +$('edW').value; simpanNanti(simpanEps); gambarEdCepat(); };
-  if ($('edRot')) $('edRot').oninput = () => { it.rot = +$('edRot').value; simpanNanti(simpanEps); gambarEdCepat(); };
-  $('edEkor').onclick = () => { it.ekor = it.ekor ? null : { x: it.x + it.w / 2, y: it.y + ukur(KANVAS_UKUR, it, SR).h + 120 }; simpanNanti(simpanEps); gambarEdCepat(); alatEd(); };
-  $('edLebarPas').onclick = () => { it.w = lebarPas(KANVAS_UKUR, it, SR, Math.min(700, W - it.x - 10)); simpanNanti(simpanEps); gambarEdCepat(); alatEd(); };
-  $('edDup').onclick = () => { const x = JSON.parse(JSON.stringify(it)); x.id = uid('i'); x.x += 30; x.y += 30; if (x.ekor) { x.ekor.x += 30; x.ekor.y += 30; } EP.items[ED.no].push(x); ED.pilih = x.id; simpanNanti(simpanEps); gambarEdCepat(); alatEd(); };
-  $('edHapus').onclick = () => { EP.items[ED.no] = EP.items[ED.no].filter(x => x !== it); ED.pilih = null; simpanNanti(simpanEps); gambarEdCepat(); alatEd(); };
+  $('edTeks').oninput = () => { it.teks = $('edTeks').value; kata(); ubahEd(); a.querySelector(`[data-i="${it.id}"]`).textContent = `${NAMA_JENIS[it.jenis]}: ${it.teks}`; };
+  $('edJenis').onchange = () => { it.jenis = $('edJenis').value; if (['bicara', 'teriak', 'bisik', 'pikir'].includes(it.jenis) && !it.ekor) it.ekor = { x: it.x + it.w / 2, y: it.y + 220 }; if (!['bicara', 'teriak', 'bisik', 'pikir'].includes(it.jenis)) it.ekor = null; ubahEd(); alatEd(); };
+  $('edUk').oninput = () => { it.uk = +$('edUk').value; $('edUkV').textContent = it.uk; kata(); ubahEd(); };
+  $('edW').oninput = () => { it.w = +$('edW').value; ubahEd(); };
+  if ($('edRot')) $('edRot').oninput = () => { it.rot = +$('edRot').value; ubahEd(); };
+  $('edEkor').onclick = () => { it.ekor = it.ekor ? null : { x: it.x + it.w / 2, y: it.y + ukur(KANVAS_UKUR, it, SR).h + 120 }; ubahEd(); alatEd(); };
+  $('edLebarPas').onclick = () => { it.w = lebarPas(KANVAS_UKUR, it, SR, Math.min(700, W - it.x - 10)); ubahEd(); alatEd(); };
+  $('edDup').onclick = () => { const x = JSON.parse(JSON.stringify(it)); x.id = uid('i'); x.x += 30; x.y += 30; if (x.ekor) { x.ekor.x += 30; x.ekor.y += 30; } EP.items[ED.no].push(x); ED.pilih = x.id; ubahEd(); alatEd(); };
+  $('edHapus').onclick = () => { EP.items[ED.no] = EP.items[ED.no].filter(x => x !== it); ED.pilih = null; ubahEd(); alatEd(); };
 }
 
 /* ======================= ⬆️ Ekspor ======================= */

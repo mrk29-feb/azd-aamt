@@ -1,7 +1,7 @@
 /* Studio Episode · data tetap: genre, tata panel, shot, Kitab bawaan Kos Tanggal Tua, templat seri Bebas.
    Semua prompt dibangun dari data ini, jadi ubah aturan di sini, bukan di kode prompt. */
 
-export const VERSI = '1.0.0';
+export const VERSI = '1.1.0';
 export const W = 1080, H = 1350;           // carousel IG 4:5
 export const HAL_AI = 11;                  // halaman 1–11 digambar Gemini, halaman 12 (ajakan) dibuat dasbor
 export const MAKS_KATA_DIALOG = 10, MAKS_BALON_PANEL = 2, MAKS_KATA_KET = 8, MAKS_KATA_HOOK = 12;
@@ -74,10 +74,10 @@ export const GENRE = {
       3: 'Pembuka: suasana normal sebentar, lalu kasus muncul di panel terakhir. Keterangan waktu di panel 1 (misalnya "6 jam sebelumnya").',
       4: 'Penyelidikan awal: kumpulkan fakta. PETUNJUK 1 tertanam di gambar atau dialog sepele, terlihat jelas tapi tidak ditekankan.',
       5: 'Para tersangka (2–3 orang) diperkenalkan, masing-masing punya alasan dan alibi. PETUNJUK 2 tertanam.',
-      6: 'Pengalih: bukti yang mengarah ke tersangka yang salah. PETUNJUK 3 tersembunyi di latar atau ucapan yang terdengar biasa.',
+      6: 'PEMBALIKAN: fakta baru membalik dugaan; pengalih membuat semua curiga ke orang yang salah. PETUNJUK 3 tersembunyi di latar atau ucapan yang terdengar biasa.',
       7: 'Komplikasi: kejadian kedua atau tuduhan, taruhan naik (waktu menipis, ancaman malu, hukuman).',
       8: 'Jalan buntu: semua bukti bertabrakan, tokoh utama hampir menyerah. Selipkan satu momen lucu.',
-      9: 'Momen "aha": tokoh pemecah kasus menyadari sesuatu (close-up mata atau wajah), TANPA mengucapkan jawabannya.',
+      9: 'SOLUSI PALSU: tokoh menuduh atau menyimpulkan jawaban yang tampak benar, lalu gugur oleh satu fakta. Panel terakhir: momen "aha" tokoh pemecah kasus (close-up mata atau wajah), TANPA menyebut jawabannya.',
       10: 'Tebak pelakunya: semua tersangka berjajar, rangkum petunjuk secara singkat lewat gambar, ajak pembaca menebak di komentar sebelum geser.',
       11: 'Pengungkapan: jelaskan memakai petunjuk 1–3 (sebutkan halamannya lewat gambar ulang singkat), pelaku bereaksi, motifnya ternyata lucu atau menyentuh, panel terakhir punchline atau reaksi penutup.'
     },
@@ -94,10 +94,10 @@ export const GENRE = {
       3: 'Situasi sehari-hari yang relatable dan rencana tokoh yang terdengar masuk akal.',
       4: 'Rencana dijalankan, kesalahan kecil pertama (pola tiga, kejadian 1).',
       5: 'Salah paham dimulai, kesalahan kedua (pola tiga, kejadian 2).',
-      6: 'Eskalasi absurd: tokoh lain ikut terseret dan menambah masalah.',
+      6: 'PEMBALIKAN: rencana berbalik arah secara absurd; tokoh lain ikut terseret dan menambah masalah.',
       7: 'Kejadian ketiga yang melenceng jauh, taruhan sosial naik (malu besar mengancam).',
       8: 'Titik paling kacau, sebaiknya halaman 1 panel (splash).',
-      9: 'Usaha terakhir menutupi semuanya, malah makin parah.',
+      9: 'SOLUSI PALSU: usaha terakhir menutupi semuanya tampak berhasil, lalu gagal total di panel terakhir.',
       10: 'Ajak pembaca memilih: apa yang harus dilakukan tokoh sekarang (pilihan A atau B), lalu geser.',
       11: 'Punchline tak terduga dan callback ke lelucon halaman 3 atau 4, reaksi penutup yang lucu.'
     },
@@ -114,10 +114,10 @@ export const GENRE = {
       3: 'Situasi yang mempertemukan dua tokoh, dengan kejadian kecil yang lucu.',
       4: 'Gesekan atau kecanggungan; salah satu menyembunyikan sesuatu.',
       5: 'Momen kecil kedekatan (benda kecil, kebiasaan, perhatian diam-diam).',
-      6: 'Salah paham atau penghalang muncul (saingan, pesan terbaca salah, jarak).',
+      6: 'PEMBALIKAN: salah paham atau penghalang membalik keadaan (saingan, pesan terbaca salah, jarak).',
       7: 'Taruhan emosional naik: akan pergi, akan terlambat, atau rahasia hampir terbongkar.',
       8: 'Jarak dan galau, sebaiknya dengan latar yang memperkuat suasana.',
-      9: 'Keputusan berani: lari, menulis, atau mencari.',
+      9: 'SOLUSI PALSU: keputusan berani (lari, menulis, mencari) tampak berhasil, lalu terlambat atau salah alamat di panel terakhir.',
       10: 'Ajak pembaca menebak atau memilih: berhasil atau tidak, bilang atau diam.',
       11: 'Momen manis yang dibayar lunas, lalu twist ringan yang lucu di panel terakhir.'
     },
@@ -134,10 +134,10 @@ export const GENRE = {
       3: 'Suasana normal di malam hari, lalu kabar seram atau aturan aneh.',
       4: 'Tanda pertama: bunyi, bau, benda berpindah, bayangan.',
       5: 'Tokoh ragu lalu mencoba menyelidiki; tanda yang tampak biasa ternyata penting (petunjuk penjelasan logis).',
-      6: 'Tanda kedua yang lebih dekat dan lebih jelas.',
+      6: 'PEMBALIKAN: tanda kedua yang lebih dekat membuktikan dugaan awal salah; teror makin nyata.',
       7: 'Jumpscare, sebaiknya halaman 1 panel (splash) dengan sudut kamera dramatis.',
       8: 'Panik dan kabur dengan cara yang lucu; muncul petunjuk bahwa ada penjelasan masuk akal.',
-      9: 'Konfrontasi dengan sumber teror.',
+      9: 'SOLUSI PALSU: tokoh yakin sudah tahu sumbernya, ternyata keliru; panel terakhir menuju konfrontasi sebenarnya.',
       10: 'Ajak pembaca menebak sumbernya sebelum geser.',
       11: 'Kebenaran terungkap (logis dan lucu), lalu panel terakhir memberi sedikit rasa seram lagi.'
     },
@@ -154,10 +154,10 @@ export const GENRE = {
       3: 'Rutinitas, lalu masalah kecil yang relatable muncul.',
       4: 'Upaya pertama mengatasinya.',
       5: 'Hambatan yang membuat upaya gagal.',
-      6: 'Sudut pandang baru dari tokoh lain.',
+      6: 'PEMBALIKAN: sudut pandang baru dari tokoh lain membalik cara melihat masalahnya.',
       7: 'Tantangan lebih besar atau tenggat waktu.',
       8: 'Momen jeda yang hangat atau reflektif (tetap bergambar kuat, minim kata).',
-      9: 'Usaha akhir yang kreatif.',
+      9: 'SOLUSI PALSU: usaha akhir yang kreatif tampak beres, lalu muncul hambatan terakhir di panel terakhir.',
       10: 'Ajak pembaca berbagi pengalaman serupa.',
       11: 'Penyelesaian yang hangat dan punchline kecil.'
     },
@@ -174,10 +174,10 @@ export const GENRE = {
       3: 'Ajakan atau tujuan muncul (peta, pesan, tantangan).',
       4: 'Berangkat, rintangan pertama.',
       5: 'Tiba di tempat khas latar; tunjukkan landmark dengan shot lebar.',
-      6: 'Teka-teki atau rintangan kedua; satu petunjuk penting tertanam.',
+      6: 'PEMBALIKAN: teka-teki atau rintangan kedua ternyata menyesatkan; satu petunjuk penting tertanam.',
       7: 'Kehilangan sesuatu atau terpisah dari kelompok.',
       8: 'Rintangan terbesar, sebaiknya splash.',
-      9: 'Akal cerdik memakai petunjuk halaman 6.',
+      9: 'SOLUSI PALSU: jalan pintas yang tampak benar ternyata jebakan; panel terakhir akal cerdik memakai petunjuk halaman 6 dimulai.',
       10: 'Ajak pembaca memilih jalan atau menebak jawaban teka-teki.',
       11: 'Sampai tujuan, hadiah atau temuan yang tak terduga dan lucu.'
     },
@@ -194,10 +194,10 @@ export const GENRE = {
       3: 'Ancaman atau tantangan muncul dengan batas waktu jelas.',
       4: 'Aksi pertama (kejar, lari, rebut).',
       5: 'Menyusun rencana nekat.',
-      6: 'Rencana gagal sebagian.',
+      6: 'PEMBALIKAN: rencana gagal sebagian, lawan ternyata selangkah di depan.',
       7: 'Lawan lebih kuat atau waktu menipis.',
       8: 'Puncak aksi, sebaiknya splash dengan sudut kamera dinamis.',
-      9: 'Titik terendah lalu bangkit dengan akal.',
+      9: 'SOLUSI PALSU: kemenangan semu, lalu lawan bangkit di panel terakhir; tokoh di titik terendah.',
       10: 'Ajak pembaca menebak hasil akhirnya.',
       11: 'Kemenangan dan twist lucu di panel terakhir.'
     },
@@ -241,3 +241,31 @@ export function kitabBebas() {
 export const CTA_KTT = { aktif: true, judul: 'EPISODE BERIKUTNYA', baris: ['🎮 Main game Kos Tanggal Tua gratis', 'kos.littlefindsbylia.my.id', '➕ Ikuti @littlefindsbylia biar nggak ketinggalan kasus berikutnya'] };
 export const CTA_BEBAS = { aktif: false, judul: 'EPISODE BERIKUTNYA', baris: ['Simpan dan bagikan ke temanmu', 'Ikuti akun ini untuk episode berikutnya'] };
 export const TEMA = { ktt: { warna: '#E9A137', gelap: '#2E1F28' }, bebas: { warna: '#489496', gelap: '#1F2A33' } };
+
+/* ================= v1.1: alur wajib, editor kejam, riset viral, undian, kalender ================= */
+export const ALUR_WAJIB = [
+  'TUJUAN: tokoh utama menginginkan satu hal yang jelas sejak halaman 3.',
+  'RINTANGAN: ada pihak atau keadaan yang menghalangi tujuan itu.',
+  'TENGGAT: ada batas waktu yang terus disebut atau terlihat (jam, tanggal, kedatangan seseorang), supaya tegang.',
+  'PEMBALIKAN di halaman 6: keadaan berbalik arah, dugaan awal ternyata salah.',
+  'SOLUSI PALSU di halaman 9: jalan keluar yang tampak benar ternyata gagal, sebelum jawaban sebenarnya.',
+  'BAYAR KILAS DEPAN: adegan halaman 2 benar-benar terjadi di halaman 7–9, dan halaman 11 menjawab pertanyaannya dengan cara yang tidak tertebak.'
+];
+export const KRITERIA_EDITOR = {
+  hook: 'Hook sampul: bikin penasaran dalam 2 detik',
+  kilas_depan: 'Kilas depan halaman 2: mengejutkan dan memaksa menggeser',
+  taruhan: 'Tujuan, rintangan, dan tenggat terasa jelas dan penting',
+  eskalasi: 'Setiap halaman memperburuk keadaan atau membuka hal baru',
+  pembalikan: 'Pembalikan halaman 6 dan solusi palsu halaman 9 mengejutkan',
+  dialog: 'Dialog hidup, pendek, khas tiap tokoh, tidak menjelaskan',
+  payoff: 'Jawaban atau punchline halaman 11 adil, tak tertebak, membayar halaman 2',
+  relatable: 'Relatable dan kekinian untuk pembaca 18–34 tahun, layak dibagikan'
+};
+export const SKOR_MIN = 8;
+export const JENIS_KEJUTAN = ['pelaku tak terduga tetapi adil', 'salah paham besar yang makin parah', 'identitas atau peran tersembunyi', 'rencana jadi bumerang', 'ternyata niat baik di balik kekacauan', 'urutan waktu kejadian menipu', 'benda sepele ternyata kunci', 'korban ternyata dalang', 'dua masalah ternyata satu sumber', 'yang paling tahu justru anak kecil atau hewan', 'bukti palsu yang sengaja dibuat', 'tokoh paling polos ternyata paling licik'];
+export const BANK_LATAR = ['kos dan sekitarnya', 'warung kopi atau angkringan', 'minimarket 24 jam', 'stasiun atau gerbong kereta', 'kampus', 'kantor atau ruang kerja bersama', 'pasar malam', 'resepsi pernikahan', 'mal saat diskon besar', 'perjalanan mudik', 'bengkel motor', 'kafe estetik', 'pantai atau tempat wisata', 'konser atau festival', 'bandara', 'salon atau barbershop', 'perpustakaan', 'pos ronda dan gang kampung', 'kota luar negeri dengan landmark terkenal'];
+export const VIRAL_MAKS_HARI = 14;
+/* kalender momen: tanggal tetap tiap tahun, berulang tiap bulan, dan tanggal perkiraan per tahun */
+export const MOMEN_TAHUNAN = [[1, 1, 'Tahun baru'], [2, 14, 'Valentine'], [4, 21, 'Hari Kartini'], [5, 1, 'Hari Buruh'], [8, 17, 'HUT RI 17 Agustus'], [10, 28, 'Sumpah Pemuda'], [11, 11, 'Harbolnas 11.11'], [11, 25, 'Hari Guru'], [12, 12, 'Harbolnas 12.12'], [12, 22, 'Hari Ibu'], [12, 24, 'Libur Nataru mulai'], [12, 25, 'Natal'], [12, 31, 'Malam tahun baru']];
+export const MOMEN_BULANAN = [[1, 'Gajian awal bulan'], [20, 'Mulai tanggal tua'], [25, 'Gajian tanggal 25']];
+export const MOMEN_PERKIRAAN = [['2027-02-06', 'Imlek'], ['2027-02-08', 'Awal Ramadan (perkiraan)'], ['2027-03-03', 'Musim THR (perkiraan)'], ['2027-03-10', 'Lebaran (perkiraan)'], ['2027-05-16', 'Iduladha (perkiraan)'], ['2027-07-12', 'Tahun ajaran baru (perkiraan)'], ['2028-01-26', 'Imlek'], ['2028-01-28', 'Awal Ramadan (perkiraan)'], ['2028-02-20', 'Musim THR (perkiraan)'], ['2028-02-27', 'Lebaran (perkiraan)']];

@@ -7,6 +7,8 @@ export const CONTOH_NASKAH = {
   judul: 'Kasus Rendang yang Menghilang', genre: 'misteri',
   hook_sampul: 'Siapa yang mencuri rendang dari kulkas yang digembok?',
   ringkasan: 'Rendang kiriman Bu Sigap hilang dari kulkas kos yang digembok. Ternyata Pak Irit memindahkannya ke termos nasi supaya hemat listrik, dan Pak RT tahu sejak awal.',
+  alur: { tujuan: 'Dodo harus menemukan rendang sebelum subuh supaya tidak disuruh mengganti.', rintangan: 'Gembok utuh, semua punya alibi, dan remah kerupuk menjebak Dodo.', tenggat: 'Bu Tagih memberi waktu sampai subuh.', pembalikan: { hal: 6, isi: 'Jejak remah kerupuk mengarah ke kamar Dodo, semua berbalik mencurigainya.' }, solusi_palsu: { hal: 9, isi: 'Tata menuduh Bu Tagih karena hanya dia yang memegang kunci, tetapi kuncinya masih di sanggul.' }, kilas_depan_dari_hal: 7, bayar_kilas_depan: 'Halaman 2 memperlihatkan Dodo dituduh; halaman 11 membuktikan pelakunya Pak Irit lewat kunci cadangan dan termos.' },
+  penilaian: { kriteria: { hook: 9, kilas_depan: 8, taruhan: 8, eskalasi: 8, pembalikan: 8, dialog: 9, payoff: 9, relatable: 9 }, halaman: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(hal => ({ hal, skor: 8, catatan: '' })), ditulis_ulang: ['Contoh bawaan.'] },
   figuran: [],
   solusi: { jawaban: 'Pak Irit memindahkan rendang ke termos nasi karena mengira kulkas boros listrik.', pelaku: 'pak_irit', cara: 'Membuka gembok dengan kunci cadangan di bawah keset, lalu menyimpan rendang di termos nasi dapur.', motif: 'Ingin mencabut kulkas supaya hemat listrik.' },
   petunjuk: [
@@ -49,9 +51,10 @@ export const CONTOH_NASKAH = {
     { no: 8, peran: 'cerita', tata: '1-penuh', lokasi: 'teras kos menjelang subuh', hook_akhir: 'Lalu Tata melihat Pak RT turun dari termos.', panel: [
       P(1, 'wide', 'Dodo terduduk lesu di bangku teras, Tata berpikir keras, langit mulai biru, Pak RT tidur di atas termos nasi di meja.', [t('dodo', 'putus asa', 'kiri'), t('tata', 'berpikir keras', 'tengah'), t('pak_rt', 'tidur pulas', 'kanan')], [d('dodo', 'Tamat riwayatku, Ta.'), d('tata', 'Ada yang aneh sejak tadi...')])
     ] },
-    { no: 9, peran: 'cerita', tata: '2-tumpuk', lokasi: 'teras kos', hook_akhir: 'Tata sudah tahu jawabannya.', panel: [
-      P(1, 'medium', 'Pak RT turun dari termos sambil mengendus-endus tutupnya.', [t('pak_rt', 'mengendus, puas', 'kanan')], [d('pak_rt', 'Wangi rendang.', 'pikir')]),
-      P(2, 'extreme close-up', 'Mata Tata di balik kacamata berkilat, menyadari sesuatu.', [t('tata', 'menyadari, mata berkilat', 'tengah')], [d('tata', 'Tunggu. Termos itu...')])
+    { no: 9, peran: 'cerita', tata: '3-tumpuk', lokasi: 'teras kos', hook_akhir: 'Tata sudah tahu jawabannya.', panel: [
+      P(1, 'medium', 'Tata menunjuk Bu Tagih yang memegang buku tagihan.', [t('tata', 'yakin, menuduh', 'kiri'), t('bu_tagih', 'kaget', 'kanan')], [d('tata', 'Yang pegang kunci gembok cuma Ibu!'), d('bu_tagih', 'Kuncinya masih di sanggul saya!', 'teriak')]),
+      P(2, 'close-up', 'Bu Tagih menarik kunci gembok dari sanggulnya; Dodo melongo.', [t('bu_tagih', 'menang', 'kiri'), t('dodo', 'melongo', 'kanan')], [d('dodo', 'Jadi... bukan Ibu juga?')]),
+      P(3, 'close-up', 'Pak RT mengendus tutup termos nasi; di belakangnya mata Tata di balik kacamata berkilat.', [t('pak_rt', 'mengendus, puas', 'kanan'), t('tata', 'menyadari, mata berkilat', 'kiri')], [d('tata', 'Tunggu. Termos itu...'), d('pak_rt', 'Wangi rendang.', 'pikir')])
     ] },
     { no: 10, peran: 'ajak', tata: '4-atas-lebar', lokasi: 'dapur kos', hook_akhir: 'Geser untuk jawabannya!', ajak_komentar: 'Siapa pelakunya? Tulis tebakanmu di komentar sebelum geser!', panel: [
       P(1, 'wide', 'Tata berdiri di depan para tersangka yang berjajar di dapur: Bu Tagih, Dodo, Pak Irit.', [t('tata', 'yakin, menunjuk', 'kiri'), t('bu_tagih', 'tegas', 'tengah'), t('dodo', 'tegang', 'tengah'), t('pak_irit', 'bersiul', 'kanan')], [d('tata', 'Pelakunya ada di antara kalian.')]),

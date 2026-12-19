@@ -1,7 +1,8 @@
 /* Studio Episode · pembangun prompt terkunci untuk Gemini / ChatGPT (salin-tempel, tanpa API).
    Tahap 1: 3 ide episode. Tahap 2: naskah lengkap JSON. Perbaikan: daftar masalah dari pemeriksa.
    Gambar: satu prompt pembuka (kunci gaya + tokoh) lalu satu prompt per halaman tanpa teks. */
-import { GENRE, ATURAN_BETAH, PERAN, TATA, TATA_AWAL, SHOT, HAL_AI, MAKS_KATA_DIALOG, MAKS_BALON_PANEL, MAKS_KATA_KET, MAKS_KATA_HOOK, JENIS_BALON } from './data.js?v=1';
+import { GENRE, ATURAN_BETAH, PERAN, TATA, TATA_AWAL, SHOT, HAL_AI, MAKS_KATA_DIALOG, MAKS_BALON_PANEL, MAKS_KATA_KET, MAKS_KATA_HOOK, JENIS_BALON, ALUR_WAJIB, KRITERIA_EDITOR, SKOR_MIN } from './data.js?v=2';
+import { BLOK_JSON, teksKombinasi } from './riset.js?v=2';
 
 const s = v => String(v ?? '').trim();
 const daftar = (arr, awal = '- ') => arr.filter(Boolean).map(x => awal + x).join('\n');
@@ -87,7 +88,7 @@ ${teksIsu(ep.isu)}
 === JANGAN MENGULANG ===
 ${teksArsip(arsip)}
 Ide baru tidak boleh memakai kasus, twist, pelaku, atau lelucon utama yang sama dengan daftar di atas.
-${s(ep.catatan) ? `\n=== CATATAN DARI SAYA ===\n${s(ep.catatan)}\n` : ''}
+${s(ep.momen) ? `\n=== MOMEN YANG SEBENTAR LAGI DATANG ===\n${s(ep.momen)}. Kaitkan ceritanya dengan momen ini supaya terbit tepat waktu.\n` : ''}${(ep.kombo || []).length ? `\n=== KOMBINASI WAJIB (diundi dasbor supaya cerita selalu beda) ===\n${ep.kombo.map(k => teksKombinasi(k, seri)).join('\n')}\nIde 1 WAJIB memakai kombinasi A, ide 2 kombinasi B, ide 3 kombinasi C. Topik viral dijadikan pemicu atau bahan plesetan di dalam kasus, bukan tempelan. Tokoh fokus menjadi pusat masalah.\n` : ''}${s(ep.catatan) ? `\n=== CATATAN DARI SAYA ===\n${s(ep.catatan)}\n` : ''}
 === SYARAT IDE YANG MEMBUAT ORANG BETAH ===
 1. Hook sampul berupa pertanyaan maksimal ${MAKS_KATA_HOOK} kata yang bikin penasaran dalam 2 detik.
 2. Kilas depan: satu momen paling mengejutkan dari tengah atau akhir cerita, yang akan ditampilkan di halaman 2 tanpa konteks.
@@ -97,9 +98,9 @@ ${s(ep.catatan) ? `\n=== CATATAN DARI SAYA ===\n${s(ep.catatan)}\n` : ''}
 6. Tiap ide memberi peran berarti untuk minimal 2 tokoh tetap.
 
 === FORMAT JAWABAN ===
-Jawab HANYA dengan satu JSON valid, tanpa teks pembuka, tanpa penutup, tanpa tanda \`\`\`:
-{"format":"ide-episode","ide":[{"judul":"","logline":"satu kalimat","hook_sampul":"pertanyaan","kilas_depan":"momen untuk halaman 2","konflik":"","tokoh":["id tokoh"],"figuran":[{"id":"huruf_kecil","nama":"","tampilan":""}],"lokasi":"","kaitan_viral":"","twist":"jawaban atau twist akhir","petunjuk":["petunjuk adil 1","petunjuk 2","petunjuk 3"],"kenapa_betah":"alasan pembaca menggeser sampai habis"}]}
-Isi tepat 3 ide. "tokoh" hanya berisi id dari Kitab. "figuran" boleh kosong, maksimal 2.`;
+${BLOK_JSON}
+{"format":"ide-episode","ide":[{"kombinasi":"A","judul":"","logline":"satu kalimat","hook_sampul":"pertanyaan","kilas_depan":"momen untuk halaman 2","konflik":"","tokoh":["id tokoh"],"figuran":[{"id":"huruf_kecil","nama":"","tampilan":""}],"lokasi":"","kaitan_viral":"","twist":"jawaban atau twist akhir","petunjuk":["petunjuk adil 1","petunjuk 2","petunjuk 3"],"kenapa_betah":"alasan pembaca menggeser sampai habis"}]}
+Isi tepat 3 ide. "tokoh" hanya berisi id dari Kitab. "figuran" boleh kosong, maksimal 2.${(ep.kombo || []).length ? ' "kombinasi" diisi huruf kombinasi yang dipakai.' : ''}`;
 }
 
 /* ================= Tahap 2: naskah ================= */
@@ -107,6 +108,7 @@ export const CONTOH_SKEMA = `{
  "format":"naskah-episode","versi":1,"nomor":0,
  "judul":"","genre":"","hook_sampul":"",
  "ringkasan":"2 kalimat untuk arsip, sebutkan jawaban atau twist-nya",
+ "alur":{"tujuan":"","rintangan":"","tenggat":"","pembalikan":{"hal":6,"isi":""},"solusi_palsu":{"hal":9,"isi":""},"kilas_depan_dari_hal":8,"bayar_kilas_depan":"bagaimana halaman 11 menjawab adegan halaman 2"},
  "figuran":[{"id":"huruf_kecil","nama":"","tampilan":"ciri fisik dan pakaian","bicara":true}],
  "solusi":{"jawaban":"","pelaku":"id tokoh/figuran atau kosong","cara":"","motif":""},
  "petunjuk":[{"hal":4,"panel":2,"isi":"apa yang terlihat di gambar"}],
@@ -154,7 +156,7 @@ ${s(ide.kaitan_viral) ? 'Kaitan viral: ' + s(ide.kaitan_viral) : ''}
 
 === LATAR EPISODE ===
 ${adaLatar(ep.latar) ? teksLatar(ep.latar) : 'Ikuti lokasi di ide terpilih dan dunia seri.'}
-${teksIsu(ep.isu)}
+${teksIsu(ep.isu)}${s(ep.momen) ? `\n=== MOMEN ===\n${s(ep.momen)}\n` : ''}${ep.komboDipilih ? `\n=== KOMBINASI TERPILIH ===\n${teksKombinasi(ep.komboDipilih, seri)}\n` : ''}
 === JANGAN MENGULANG ===
 ${teksArsip(arsip)}
 
@@ -165,6 +167,9 @@ Peran halaman wajib sesuai nomor: ${peran}.
 - Halaman 3 dibuka dengan keterangan waktu di panel 1 (misalnya "Pagi itu, enam jam sebelumnya").
 - Halaman 10: wajib isi "ajak_komentar" (contoh untuk genre ini: "${g.ajak}").
 - Halaman 11: pengungkapan atau punchline, tanpa "hook_akhir".
+
+=== ALUR WAJIB (DIPERIKSA MESIN, isi juga kolom "alur") ===
+${daftar(ALUR_WAJIB)}
 
 === ATURAN DAYA PIKAT (WAJIB) ===
 ${daftar(ATURAN_BETAH)}
@@ -185,7 +190,8 @@ ${daftar(ATURAN_BETAH)}
 ${misteri ? '13. Misteri: isi "solusi" (jawaban, pelaku, cara, motif), minimal 3 "petunjuk" dengan hal dan panel tempat petunjuk itu terlihat (minimal 2 di halaman 4–6, semua sebelum halaman 9), dan minimal 1 "pengalih" dengan halaman tempat ia dibantah. Pelaku wajib tampil di gambar sebelum halaman 10.' : '13. Isi "solusi.jawaban" dengan twist atau penyelesaian akhir (untuk arsip). "petunjuk" dan "pengalih" boleh kosong.'}
 
 === FORMAT JAWABAN ===
-Jawab HANYA dengan satu JSON valid berstruktur seperti contoh ini (halaman 3–9 dan isi panel halaman 10–11 ditulis lengkap seperti halaman 2), tanpa teks pembuka, tanpa penutup, tanpa tanda \`\`\`:
+${BLOK_JSON}
+Strukturnya seperti contoh ini (halaman 3–9 dan isi panel halaman 10–11 ditulis lengkap seperti halaman 2):
 ${CONTOH_SKEMA}
 "nomor" = ${ep.no}. "genre" = "${(v.genre || 'komedi')}". Array "halaman" berisi tepat ${HAL_AI} objek, no 1 sampai ${HAL_AI}.`;
 }
@@ -200,7 +206,8 @@ Aturan perbaikan:
 - Ubah hanya bagian yang bermasalah. Bagian lain yang sudah benar jangan diubah.
 - Bila dialog terlalu panjang, pendekkan tanpa mengubah maksud, atau pecah menjadi dua balon (maksimal ${MAKS_BALON_PANEL} balon per panel, maksimal ${MAKS_KATA_DIALOG} kata per balon).
 - Aturan dan format tetap sama seperti perintah sebelumnya.
-- Kirim ulang JSON LENGKAP (semua ${HAL_AI} halaman), hanya JSON, tanpa teks lain dan tanpa tanda \`\`\`.`;
+- Kirim ulang JSON LENGKAP (semua ${HAL_AI} halaman, termasuk "alur" dan "penilaian" bila sudah ada).
+${BLOK_JSON}`;
 }
 
 /* ================= Gambar ================= */
@@ -233,7 +240,7 @@ ${daftar(ids.map(id => deskTokoh(seri, n, id)))}
 LATAR UTAMA: ${adaLatar(ep.latar) ? teksLatar(ep.latar).replace(/\n/g, '; ') : s(seri.kitab.latar_tetap)}
 
 FORMAT HALAMAN: gambar vertikal rasio 4:5 (1080×1350). Satu gambar = satu halaman komik penuh berisi beberapa panel sesuai perintah tiap halaman. Garis tepi panel hitam tegas, jarak antarpanel (gutter) hitam rata kira-kira 2% lebar halaman, margin luar hitam tipis. Isi setiap panel penuh sampai garisnya.
-RUANG BALON: di setiap panel sisakan area polos dan tenang (dinding, langit, atau latar sederhana) di sepertiga atas panel, tanpa wajah atau benda penting di sana, karena balon dialog ditempel belakangan.
+RUANG BALON: di setiap panel yang berdialog, sisakan area polos dan tenang (dinding, langit, atau latar sederhana) setinggi kira-kira 30% panel di bagian ATAS panel. Kepala tokoh berada di bawah area itu, tanpa wajah, tangan, atau benda penting di sana, karena balon dialog ditempel belakangan.
 KOMPOSISI: tokoh ditempatkan sesuai posisi kiri, tengah, atau kanan yang saya sebutkan. Ekspresi besar dan jelas terbaca dari layar HP.
 ${LARANGAN_TEKS}
 
@@ -264,7 +271,7 @@ ${LARANGAN_TEKS}`;
   const kodeT = TATA[h.tata] ? h.tata : TATA_AWAL[(h.panel || []).length] || '1-penuh', t = TATA[kodeT];
   const panel = (h.panel || []).map((p, i) => {
     const bicara = (p.dialog || []).length;
-    return `Panel ${i + 1} · shot ${s(p.shot) || 'medium'} (${SHOT[p.shot] || ''}): ${s(p.aksi)}${(p.tokoh || []).length ? '\n  Tokoh: ' + teksTokohPanel(seri, n, p.tokoh) : ''}${bicara ? `\n  Sisakan ruang kosong di bagian atas panel untuk ${bicara} balon dialog.` : ''}${s(p.sfx) ? `\n  Tunjukkan bunyi "${s(p.sfx)}" lewat gerak, garis aksi, atau benda (tanpa tulisan).` : ''}`;
+    return `Panel ${i + 1} · shot ${s(p.shot) || 'medium'} (${SHOT[p.shot] || ''}): ${s(p.aksi)}${(p.tokoh || []).length ? '\n  Tokoh: ' + teksTokohPanel(seri, n, p.tokoh) : ''}${bicara ? `\n  Sisakan ruang kosong polos sekitar 30% tinggi panel di bagian atas untuk ${bicara} balon dialog; kepala tokoh di bawahnya.` : ''}${s(p.sfx) ? `\n  Tunjukkan bunyi "${s(p.sfx)}" lewat gerak, garis aksi, atau benda (tanpa tulisan).` : ''}`;
   }).join('\n');
   return `HALAMAN ${no} dari ${HAL_AI} · "${s(n.judul)}"
 Tata panel: ${t.gemini}.
@@ -273,4 +280,21 @@ ${panel}
 ${petunjuk.length ? `Petunjuk tersembunyi yang HARUS terlihat jelas bila diperhatikan, tetapi tidak ditonjolkan: ${petunjuk.map(p => `panel ${p.panel || '?'}: ${s(p.isi).replace(/[.\s]+$/, '')}`).join('; ')}.\n` : ''}Tokoh tampil persis seperti acuan: ${pengingat.join('; ') || '-'}.
 Pencahayaan, pakaian, dan latar konsisten dengan halaman sebelumnya kecuali disebut berubah.
 ${LARANGAN_TEKS}`;
+}
+
+/* ================= v1.1: editor kejam ================= */
+export function promptEditor({ ep }) {
+  const kr = Object.entries(KRITERIA_EDITOR).map(([k, v], i) => `${i + 1}. "${k}": ${v}`).join('\n');
+  return `Sekarang berperanlah sebagai EDITOR KEJAM komik Instagram yang dibayar untuk menolak naskah membosankan. Nilai naskah Episode ${ep.no} yang baru kamu tulis dengan jujur, seolah naskah orang lain.
+
+1. Beri nilai 1–10 untuk 8 kriteria ini:
+${kr}
+2. Beri nilai 1–10 untuk daya tarik setiap halaman 1–${HAL_AI}: apakah halaman itu membuat pembaca ingin menggeser.
+3. Setiap kriteria atau halaman yang nilainya di bawah ${SKOR_MIN} WAJIB kamu tulis ulang sampai benar-benar layak ${SKOR_MIN}+ (pertajam konflik, ganti lelucon basi, potong dialog yang menjelaskan, perkuat pembalikan, solusi palsu, dan hook akhir). Jangan menaikkan nilai tanpa menulis ulang.
+4. Semua aturan dan format naskah sebelumnya tetap berlaku (11 halaman, panel 1–4, dialog maks ${MAKS_KATA_DIALOG} kata, maks ${MAKS_BALON_PANEL} balon per panel, kolom "alur" lengkap).
+
+Kembalikan NASKAH FINAL LENGKAP dalam format yang sama, ditambah kolom:
+"penilaian":{"kriteria":{${Object.keys(KRITERIA_EDITOR).map(k => `"${k}":0`).join(',')}},"halaman":[{"hal":1,"skor":0,"catatan":""}],"ditulis_ulang":["apa yang kamu ubah dan kenapa"]}
+Nilai di kolom "penilaian" adalah nilai SETELAH ditulis ulang.
+${BLOK_JSON}`;
 }

@@ -1,6 +1,6 @@
 /* Studio Episode · pemeriksa jawaban AI. Merah (error) wajib diperbaiki lewat prompt perbaikan,
    kuning (peringatan) disarankan, biru (info) hanya catatan. Juga menghitung "Uji daya pikat". */
-import { GENRE, PERAN, TATA, TATA_AWAL, SHOT, HAL_AI, MAKS_KATA_DIALOG, MAKS_BALON_PANEL, MAKS_KATA_KET, MAKS_KATA_HOOK, JENIS_BALON, POSISI } from './data.js?v=1';
+import { GENRE, PERAN, TATA, TATA_AWAL, SHOT, HAL_AI, MAKS_KATA_DIALOG, MAKS_BALON_PANEL, MAKS_KATA_KET, MAKS_KATA_HOOK, JENIS_BALON, POSISI, KRITERIA_EDITOR, SKOR_MIN } from './data.js?v=2';
 
 const s = v => String(v ?? '').trim();
 export const hitungKata = t => s(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
@@ -55,7 +55,7 @@ export function periksaIde(d, seri) {
 /* ================= naskah ================= */
 const ALIAS_PERAN = { flashforward: 'flash_forward', 'flash-forward': 'flash_forward', kilas_depan: 'flash_forward', cover: 'sampul', opening: 'pembuka', story: 'cerita', ajakan: 'ajak', tebak: 'ajak', pengungkapan: 'penutup', reveal: 'penutup', punchline: 'penutup' };
 
-export function periksaNaskah(n, { seri, ep, arsip = [], genre }) {
+export function periksaNaskah(n, { seri, ep, arsip = [], genre, wajibEditor = true }) {
   const out = [], tambah = (tingkat, lokasi, pesan) => out.push({ tingkat, lokasi, pesan });
   const g = GENRE[genre] || GENRE.komedi, misteri = genre === 'misteri';
   if (!n || typeof n !== 'object') return { masalah: [{ tingkat: 'error', pesan: 'Bukan objek JSON.' }], uji: [] };
@@ -173,6 +173,26 @@ export function periksaNaskah(n, { seri, ep, arsip = [], genre }) {
     n.pengalih.forEach((p, i) => { if (p.dibantah_hal && +p.dibantah_hal <= +p.hal) tambah('peringatan', `Pengalih ${i + 1}`, 'dibantah sebelum atau di halaman yang sama dengan kemunculannya.'); });
   } else if (!s(sol.jawaban)) tambah('peringatan', 'Solusi', '"solusi.jawaban" kosong (dipakai supaya twist tidak terulang).');
 
+  // alur wajib (v1.1)
+  const al = n.alur && typeof n.alur === 'object' ? n.alur : null;
+  if (!al) tambah('error', 'Alur', 'kolom "alur" tidak ada. Isi tujuan, rintangan, tenggat, pembalikan (hal 6), solusi_palsu (hal 9), kilas_depan_dari_hal, dan bayar_kilas_depan.');
+  else {
+    ['tujuan', 'rintangan', 'tenggat', 'bayar_kilas_depan'].forEach(k => { if (!s(al[k])) tambah('error', 'Alur', `"${k}" kosong.`); });
+    const pb = al.pembalikan || {}, sp = al.solusi_palsu || {};
+    if (!s(pb.isi)) tambah('error', 'Alur', '"pembalikan.isi" kosong.'); else if (+pb.hal !== 6) tambah('error', 'Alur', `pembalikan harus di halaman 6, bukan ${pb.hal ?? '?'}.`);
+    if (!s(sp.isi)) tambah('error', 'Alur', '"solusi_palsu.isi" kosong.'); else if (+sp.hal !== 9) tambah('error', 'Alur', `solusi palsu harus di halaman 9, bukan ${sp.hal ?? '?'}.`);
+    if (!(+al.kilas_depan_dari_hal >= 7 && +al.kilas_depan_dari_hal <= 9)) tambah('error', 'Alur', `adegan kilas depan halaman 2 harus diambil dari halaman 7–9 (sekarang ${al.kilas_depan_dari_hal ?? 'kosong'}).`);
+  }
+  // editor kejam (v1.1)
+  const pn = n.penilaian && typeof n.penilaian === 'object' ? n.penilaian : null;
+  if (!pn) { if (wajibEditor) tambah('error', 'Editor kejam', 'naskah belum dinilai. Salin "Prompt editor kejam", tempel di percakapan AI yang sama, lalu periksa jawaban barunya.'); }
+  else {
+    const kr = pn.kriteria || {};
+    Object.entries(KRITERIA_EDITOR).forEach(([k, nama]) => { const v = +kr[k]; if (!(v >= 1)) tambah('error', 'Editor kejam', `nilai kriteria "${k}" tidak ada.`); else if (v < SKOR_MIN) tambah('error', 'Editor kejam', `kriteria "${nama}" bernilai ${v}; tulis ulang sampai ${SKOR_MIN}+.`); });
+    const ph = [pn.halaman].flat().filter(Boolean);
+    for (let no = 1; no <= HAL_AI; no++) { const x = ph.find(y => +y.hal === no); if (!x) tambah('error', 'Editor kejam', `nilai halaman ${no} tidak ada.`); else if (+x.skor < SKOR_MIN) tambah('error', 'Editor kejam', `halaman ${no} bernilai ${x.skor}${s(x.catatan) ? ' (' + potong(x.catatan, 60) + ')' : ''}; tulis ulang sampai ${SKOR_MIN}+.`); }
+  }
+
   // anti-pengulangan
   const kataInti = t => new Set(s(t).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3));
   const rk = kataInti(n.ringkasan + ' ' + (sol.jawaban || ''));
@@ -197,7 +217,9 @@ export function periksaNaskah(n, { seri, ep, arsip = [], genre }) {
     { ok: shotDipakai.size >= 5, teks: `Variasi shot (${shotDipakai.size} jenis, target 5+)` },
     { ok: n.halaman.every(h => (h.panel || []).reduce((b, p) => b + (p.dialog || []).reduce((c, d) => c + hitungKata(d.teks), 0), 0) <= 45), teks: 'Tiap halaman ringan dibaca (maks 45 kata)' },
     { ok: new Set(n.halaman.filter(h => +h.no > 1).map(h => h.tata)).size >= 4, teks: 'Tata panel bervariasi (4+ macam)' },
-    { ok: !!s(hal(10).ajak_komentar), teks: 'Halaman 10 mengajak berkomentar' }
+    { ok: !!s(hal(10).ajak_komentar), teks: 'Halaman 10 mengajak berkomentar' },
+    { ok: !!(al && +al.pembalikan?.hal === 6 && +al.solusi_palsu?.hal === 9 && s(al.tenggat)), teks: 'Alur: tenggat, pembalikan hal 6, solusi palsu hal 9' },
+    { ok: !!pn && Object.keys(KRITERIA_EDITOR).every(k => +pn.kriteria?.[k] >= SKOR_MIN), teks: `Lolos editor kejam (semua ${SKOR_MIN}+)` }
   ];
   if (misteri) uji.push({ ok: n.petunjuk.length >= 3 && n.petunjuk.filter(p => +p.hal >= 4 && +p.hal <= 6).length >= 2 && n.pengalih.length >= 1, teks: 'Petunjuk adil dan ada pengalih' });
   return { masalah: out, uji, statistik: { kata: totalKata, panel: n.halaman.reduce((a, h) => a + (h.panel || []).length, 0), shot: shotDipakai.size } };
