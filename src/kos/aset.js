@@ -1,7 +1,8 @@
 /* Studio Kos · Pustaka aset: daftar slot dari Kitab, prompt Gemini per gelombang (maks 10 gambar), pemrosesan
    (latar hijau dihapus, ukuran disamakan, posisi kepala dicek), rangka sendi otomatis, dan ZIP aset bernama rapi. */
-import { WAJAH, KIT_KUCING, WAKTU, GAYA_GAMBAR, GAYA_LATAR, LARANGAN_LATAR } from './data.js?v=8';
+import { WAJAH, KIT_KUCING, WAKTU, GAYA_GAMBAR, GAYA_LATAR, LARANGAN_LATAR } from './data.js?v=9';
 import { idb, bmp, lupakan } from './simpan.js';
+import { rangkaDariGambar } from './tokoh.js?v=9';
 
 export const MAKS_GELOMBANG = 10;
 export const kunciGambar = slot => 'img__' + slot;
@@ -155,6 +156,7 @@ export function cekPosisiKepala(cAcuan, cWajah) {
 /* ---------- rangka sendi otomatis dari pose A ---------- */
 export function rangkaOtomatis(c, jenis = 'manusia') {
   const x = c.getContext('2d', { willReadFrequently: true }), W = c.width, H = c.height, d = x.getImageData(0, 0, W, H).data;
+  if (jenis !== 'kucing') { const r = rangkaDariGambar(d, W, H); if (r) return r; } // v1.1.8: dibaca dari bentuk tokoh
   const a = (xx, yy) => d[(yy * W + xx) * 4 + 3] > 100;
   const b = kotakAlfa(c) || { x: 0, y: 0, w: W, h: H }, t = b.y, h = b.h, bawah = t + h;
   // pusat badan dari massa kolom di bagian kaki-pinggang

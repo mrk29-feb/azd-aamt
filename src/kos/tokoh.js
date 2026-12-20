@@ -37,15 +37,19 @@ export async function siapkanTokoh(id, t, ASET) {
   const aPose = ASET[`t:${id}:pose`]; if (!aPose) return null;
   const pose = await bmp(aPose.k); if (!pose) return null;
   const W = pose.width, H = pose.height, c = kanvas(W, H), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(pose, 0, 0);
-  const d = x.getImageData(0, 0, W, H).data, rg = t.rig; if (!rg || !rg.leher) return null;
+  const d = x.getImageData(0, 0, W, H).data; let rg = t.rig; if (!rg || !rg.leher) return null;
+  if (rigOtomatisLama(rg)) rg = rangkaDariGambar(d, W, H) || rg; // sendi otomatis lama → baca ulang dari gambar (geseran manual tidak disentuh)
+  const telapak = cariTelapak(d, W, H, rg);
   const h = rg.bawah - rg.atas, cx = rg.cx, rok = ['rok', 'daster', 'sarung'].includes(t.pakaian); // rok/daster/sarung: kaki diambil dari gambar asli
   const alfa = (xx, yy) => xx >= 0 && yy >= 0 && xx < W && yy < H && d[(yy * W + xx) * 4 + 3] > 90;
   // lebar lengan & kaki
   const tengah = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
   // lebar diukur di tengah ruas; bila tidak masuk akal (lengan menempel badan), pakai perbandingan baku
-  const lbr = (p, q, def) => { const m = tengah(p, q), w = lebarDi(d, W, m[0], m[1], h * 0.09); return w && w > h * 0.035 && w < h * 0.08 ? w : def; };
-  const lenganA = (lbr(rg.bahuL, rg.sikuL, h * 0.058) + lbr(rg.bahuR, rg.sikuR, h * 0.058)) / 2;
-  const lenganB = Math.min(lenganA, (lbr(rg.sikuL, rg.pglL, h * 0.052) + lbr(rg.sikuR, rg.pglR, h * 0.052)) / 2);
+  const G0 = Math.max(2, h * 0.0075);
+  // lebar gambar sudah termasuk garis tepinya; tabung vektor menambah garis sendiri, jadi isi tabung dikurangi tebal garis
+  const lbr = (p, q, def) => { const m = tengah(p, q), w = lebarDi(d, W, m[0], m[1], h * 0.09); return (w && w > h * 0.03 && w < h * 0.08 ? w : def) - G0 * 1.6; };
+  const lenganA = (lbr(rg.bahuL, rg.sikuL, h * 0.052) + lbr(rg.bahuR, rg.sikuR, h * 0.052)) / 2;
+  const lenganB = Math.min(lenganA, (lbr(rg.sikuL, rg.pglL, h * 0.046) + lbr(rg.sikuR, rg.pglR, h * 0.046)) / 2);
   const paha = (lbr(rg.pinggulL, rg.lututL, h * 0.072) + lbr(rg.pinggulR, rg.lututR, h * 0.072)) / 2;
   const betis = Math.min(paha, (lbr(rg.lututL, rg.mataL, h * 0.064) + lbr(rg.lututR, rg.mataR, h * 0.064)) / 2);
   const warna = {
@@ -54,6 +58,14 @@ export async function siapkanTokoh(id, t, ASET) {
     paha: sampelWarna(d, W, H, ...tengah(rg.pinggulL, rg.lututL)) || '#394C6A',
     betis: sampelWarna(d, W, H, ...tengah(rg.lututL, rg.mataL)) || '#394C6A'
   };
+  // lengan baju: warna dekat bahu berbeda dari kulit lengan bawah → bagian atas lengan digambar sebagai lengan baju sampai ujungnya
+  const beda = (a, b2) => { if (!a || !b2) return 0; const p = a.match(/\d+/g).map(Number), q = b2.match(/\d+/g).map(Number); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+  let ujungBaju = 0, warnaBaju = null;
+  { const kulit = warna.lenganB, contoh = f => { const v = []; for (const [bh, sk] of [[rg.bahuL, rg.sikuL], [rg.bahuR, rg.sikuR]]) { const c2 = sampelWarna(d, W, H, lerp(bh[0], sk[0], f), lerp(bh[1], sk[1], f), 3); if (c2) v.push(c2); } return v[0]; };
+    const awal = contoh(0.12);
+    if (awal && beda(awal, kulit) > 70) { warnaBaju = awal; ujungBaju = 1; for (let f = 0.15; f <= 1.0; f += 0.05) { const c2 = contoh(f); if (c2 && beda(c2, kulit) < 45) { ujungBaju = f; break; } } }
+    if (ujungBaju >= 0.98 && beda(warna.lenganA, kulit) > 70) ujungBaju = 1; // lengan panjang: seluruh lengan atas berwarna baju
+  }
   // garis batas badan per baris: celah dengan lengan, atau garis bantu dari bahu ke pergelangan
   const bahuY = (rg.bahuL[1] + rg.bahuR[1]) / 2, pglY = (rg.pglL[1] + rg.pglR[1]) / 2, pinggulY = (rg.pinggulL[1] + rg.pinggulR[1]) / 2, mataY = (rg.mataL[1] + rg.mataR[1]) / 2;
   const leherY = rg.leher[1], bawahBadan = rok ? mataY - h * 0.012 : pinggulY + h * 0.045;
@@ -122,7 +134,7 @@ export async function siapkanTokoh(id, t, ASET) {
   }
   if (!kepala.biasa) kepala.biasa = kepala.biasa_pose;
   return {
-    id, jenis: 'manusia', rok, tali: !!t.tali, W, H, h, cx, rg, warna, lebar: { lenganA, lenganB, paha, betis }, garis: Math.max(2, h * 0.0075),
+    id, jenis: 'manusia', rok, tali: !!t.tali, W, H, h, cx, rg, warna, telapak, ujungBaju, warnaBaju, lebar: { lenganA, lenganB, paha, betis }, garis: Math.max(2, h * 0.0075),
     badan, kepala, kx: kx0, ky: ky0, tanganL: tL, tanganR: tRk, sepatuL: sepatu(-1), sepatuR: sepatu(1),
     panjang: lenganWajar(h, (jarak(rg.bahuL, rg.sikuL) + jarak(rg.bahuR, rg.sikuR)) / 2, (jarak(rg.sikuL, rg.pglL) + jarak(rg.sikuR, rg.pglR)) / 2, { paha: (jarak(rg.pinggulL, rg.lututL) + jarak(rg.pinggulR, rg.lututR)) / 2, betis: (jarak(rg.lututL, rg.mataL) + jarak(rg.lututR, rg.mataR)) / 2 }),
     istirahat: { L: Math.atan2(rg.sikuL[0] - rg.bahuL[0], rg.sikuL[1] - rg.bahuL[1]), R: Math.atan2(rg.sikuR[0] - rg.bahuR[0], rg.sikuR[1] - rg.bahuR[1]), bL: Math.atan2(rg.pglL[0] - rg.sikuL[0], rg.pglL[1] - rg.sikuL[1]), bR: Math.atan2(rg.pglR[0] - rg.sikuR[0], rg.pglR[1] - rg.sikuR[1]) }
@@ -210,7 +222,7 @@ export function gambarTokoh(c, R, P, opsi) {
   if (!R) return;
   const { x, y, skala, cermin = false, wajah = 'biasa', goyangRambut = 0, tali = 0, lagKepala = 0 } = opsi;
   if (R.jenis === 'kucing') return gambarKucing(c, R, P, opsi);
-  c.save(); c.translate(x, y - (P.angkat || 0) * skala); c.scale(skala * (cermin ? -1 : 1), skala); c.translate(-R.cx, -R.rg.bawah);
+  c.save(); c.translate(x, y - (P.angkat || 0) * skala); c.scale(skala * (cermin ? -1 : 1), skala); c.translate(-R.cx, -(R.telapak ?? R.rg.bawah));
   const rg = R.rg, L = R.lebar, G = R.garis, bob = P.bob || 0;
   // titik badan setelah napas/langkah dan kemiringan (poros di pinggul)
   const pinggulY = (rg.pinggulL[1] + rg.pinggulR[1]) / 2, poros = [R.cx, pinggulY];
@@ -249,7 +261,12 @@ export function gambarTokoh(c, R, P, opsi) {
     const buka = (s < 0 ? P.bukaL : P.bukaR) || 0, ayun = (s < 0 ? P.ayunL : P.ayunR) || 0, sk = (s < 0 ? P.sikuL : P.sikuR) || 0;
     const sA = ist + s * buka + ayun + (P.miring || 0), siku = ujung(bahu, sA, R.panjang.atas), sB = sA + (istB - ist) + sk;
     const pgl = ujung(siku, sB, R.panjang.bawah);
-    anggota(c, [[bahu, siku, L.lenganA, L.lenganA * 0.97, R.warna.lenganA], [siku, pgl, L.lenganA * 0.97, L.lenganB, R.warna.lenganB]], G);
+    if (R.warnaBaju && R.ujungBaju > 0.05 && R.ujungBaju < 0.98) { // lengan baju: kulit dulu, lalu lengan baju sedikit lebih lebar di atasnya, dengan garis ujung lengan baju
+      const ub = R.ujungBaju, pS = ub < 1 ? [lerp(bahu[0], siku[0], ub), lerp(bahu[1], siku[1], ub)] : siku, wB = L.lenganA * 1.12;
+      const ruas = [[bahu, siku, L.lenganA * 0.92, L.lenganA * 0.88, R.warna.lenganB], [siku, pgl, L.lenganA * 0.88, L.lenganB, R.warna.lenganB], [bahu, pS, wB, wB * 0.98, R.warnaBaju]];
+      anggota(c, ruas, G);
+      { const sd = Math.atan2(siku[1] - bahu[1], siku[0] - bahu[0]), nx = -Math.sin(sd) * wB / 2, ny = Math.cos(sd) * wB / 2; c.strokeStyle = GARIS; c.lineWidth = G * 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(pS[0] + nx, pS[1] + ny); c.lineTo(pS[0] - nx, pS[1] - ny); c.stroke(); }
+    } else anggota(c, [[bahu, siku, L.lenganA, L.lenganA * 0.97, R.warna.lenganA], [siku, pgl, L.lenganA * 0.97, L.lenganB, R.warna.lenganB]], G);
     const tg = s < 0 ? R.tanganL : R.tanganR;
     c.save(); c.translate(pgl[0], pgl[1]); c.rotate(-(sB - istB)); c.drawImage(tg.c, tg.ox - tg.poros[0], tg.oy - tg.poros[1]); c.restore();
   }
@@ -271,3 +288,67 @@ function gambarKucing(c, R, P, opsi) {
 }
 /* tinggi tokoh dalam piksel rig (untuk skala) */
 export const tinggiRig = R => R ? (R.jenis === 'kucing' ? R.tinggi : R.h) : 1;
+
+/* ---------- sendi otomatis dari gambar pose A ----------
+   v1.1.8: titik sendi dibaca dari bentuk tokoh itu sendiri (bukan perbandingan baku dari Dodo), supaya tokoh anak atau
+   tokoh berkepala besar mendapat lengan yang panjangnya sesuai gambarnya. Lengan dikenali sebagai bagian terluar yang
+   terpisah dari badan di tiap baris; ujung bawahnya = ujung telapak. */
+export function rangkaDariGambar(d, W, H) {
+  const A = (x, y) => d[(y * W + x) * 4 + 3] > 100;
+  let t = H, b = -1, x0 = W, x1 = -1;
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (A(x, y)) { if (y < t) t = y; if (y > b) b = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
+  if (b < 0) return null;
+  const h = b - t, gapMin = Math.max(2, h * 0.004);
+  const runs = y => { const out = []; let s = -1, e = -1; for (let x = Math.max(0, x0 - 2); x <= Math.min(W - 1, x1 + 2); x++) if (A(x, y)) { if (s < 0) s = x; else if (x - e - 1 > gapMin) { out.push([s, e]); s = x; } e = x; } if (s >= 0) out.push([s, e]); return out.filter(r => r[1] - r[0] > 2); };
+  const Y = f => Math.round(t + f * h);
+  let sx = 0, n = 0; for (let y = Y(0.55); y < Y(0.75); y += 4) for (let x = x0; x <= x1; x += 2) if (A(x, y)) { sx += x; n++; }
+  const cx = n ? sx / n : (x0 + x1) / 2;
+  const lebar = y => { const r = runs(y); return r.length ? r[r.length - 1][1] - r[0][0] : 0; };
+  let leherY = Y(0.3375), min = Infinity, maksKepala = 0;
+  for (let y = Y(0.1); y < Y(0.25); y += 3) maksKepala = Math.max(maksKepala, lebar(y));
+  for (let y = Y(0.25); y < Y(0.45); y += 3) { const l = lebar(y); if (l < min) { min = l; if (l < maksKepala * 0.7) leherY = y; } }
+  // bahu: baris pertama di bawah leher yang jauh lebih lebar dari leher
+  let bahuY = leherY + h * 0.06; for (let y = leherY; y < leherY + h * 0.15; y += 2) if (lebar(y) > Math.max(min * 1.7, h * 0.16)) { bahuY = y; break; }
+  const sisi = s => {
+    // baris-baris di mana bagian terluar sisi ini terpisah dari badan (lengan menggantung sedikit menjauh)
+    const pisah = [];
+    for (let y = Math.round(bahuY + h * 0.06); y < Y(0.86); y += 2) { const r = runs(y); if (r.length < 2) continue; const luar = s < 0 ? r[0] : r[r.length - 1]; if ((s < 0 ? luar[1] < cx - h * 0.03 : luar[0] > cx + h * 0.03) && luar[1] - luar[0] < h * 0.13) pisah.push({ y, r: luar }); }
+    if (pisah.length < 8) return null;
+    // ambil blok terpanjang yang menyambung (abaikan rok/kaki yang terpisah di bawah)
+    let blok = [], cur = [pisah[0]]; for (let i = 1; i < pisah.length; i++) { if (pisah[i].y - pisah[i - 1].y <= 6) cur.push(pisah[i]); else { if (cur.length > blok.length) blok = cur; cur = [pisah[i]]; } } if (cur.length > blok.length) blok = cur;
+    if (blok.length < 8 || blok[0].y > bahuY + h * 0.25) return null;
+    const lebarLengan = blok.slice(0, Math.max(3, Math.floor(blok.length * 0.4))).map(p => p.r[1] - p.r[0]).sort((a, c) => a - c)[Math.floor(blok.length * 0.2)] || h * 0.05;
+    const bawahTangan = blok[blok.length - 1].y, pglY = bawahTangan - Math.max(lebarLengan * 1.25, h * 0.045);
+    const di = y => { const p = blok.reduce((m, q) => Math.abs(q.y - y) < Math.abs(m.y - y) ? q : m, blok[0]); return (p.r[0] + p.r[1]) / 2; };
+    const pgl = [di(pglY), pglY];
+    const rBahu = runs(Math.round(bahuY + lebarLengan * 0.6)), tepi = rBahu.length ? (s < 0 ? rBahu[0][0] : rBahu[rBahu.length - 1][1]) : pgl[0] + s * lebarLengan * 0.2;
+    const bahu = [tepi - s * lebarLengan * 0.6, bahuY + lebarLengan * 0.45];
+    const sikuY = (bahu[1] + pgl[1]) / 2, siku = [blok[0].y <= sikuY ? di(sikuY) : (bahu[0] + pgl[0]) / 2, sikuY];
+    return { bahu, siku, pgl, lebarLengan };
+  };
+  const L = sisi(-1), R = sisi(1);
+  if (!L || !R) return null;
+  // kaki: pusat tiap sepatu di dekat dasar; lutut dari dua kaki yang terpisah bila terlihat
+  const kakiDi = (y, def) => { const r = runs(y).filter(q => q[1] > cx - h * 0.2 && q[0] < cx + h * 0.2); if (r.length >= 2) return [(r[0][0] + r[0][1]) / 2, (r[r.length - 1][0] + r[r.length - 1][1]) / 2]; return def; };
+  const [mxL, mxR] = kakiDi(Y(0.9), [cx - h * 0.077, cx + h * 0.077]), [lxL, lxR] = kakiDi(Y(0.8), [(cx - h * 0.054 + mxL) / 2, (cx + h * 0.054 + mxR) / 2]);
+  return {
+    cx, atas: t, bawah: b, leher: [cx, leherY], otomatis: 2,
+    bahuL: L.bahu, bahuR: R.bahu, sikuL: L.siku, sikuR: R.siku, pglL: L.pgl, pglR: R.pgl,
+    pinggulL: [cx - h * 0.054, Y(0.687)], pinggulR: [cx + h * 0.054, Y(0.687)], lututL: [lxL, Y(0.8)], lututR: [lxR, Y(0.8)], mataL: [mxL, Y(0.917)], mataR: [mxR, Y(0.917)]
+  };
+}
+/* apakah rig ini hasil hitungan otomatis lama (perbandingan baku), bukan geseran tangan Bapak */
+export function rigOtomatisLama(rg) {
+  if (!rg || rg.otomatis || rg.manual || !rg.bahuL) return false; const h = rg.bawah - rg.atas;
+  const dekat = (p, fx, fy) => Math.abs(p[0] - (rg.cx + fx * h)) < 2 && Math.abs(p[1] - (rg.atas + fy * h)) < 2;
+  return dekat(rg.bahuL, -0.124, 0.412) && dekat(rg.pglR, 0.157, 0.646) && dekat(rg.lututL, -0.069, 0.8);
+}
+/* garis telapak: baris terbawah yang benar-benar sepatu (bukan bayangan tipis di bawah kaki) */
+export function cariTelapak(d, W, H, rg) {
+  const h = rg.bawah - rg.atas, a = Math.max(0, Math.round(rg.cx - h * 0.25)), z = Math.min(W - 1, Math.round(rg.cx + h * 0.25));
+  for (let y = Math.min(H - 1, Math.round(rg.bawah)); y > rg.bawah - h * 0.08; y--) {
+    let n = 0; for (let x = a; x <= z; x++) { const i = (y * W + x) * 4; if (d[i + 3] > 200 && !(d[i + 1] > d[i] + 25 && d[i + 1] > d[i + 2] + 25)) n++; }
+    if (n > h * 0.05) return y;
+  }
+  return rg.bawah;
+}

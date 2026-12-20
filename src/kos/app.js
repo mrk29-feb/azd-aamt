@@ -1,14 +1,14 @@
 /* Studio Kos v1.1 · satu naskah → Shorts 2D bergerak + teks semua platform + komik. Tanpa AI di dalam dasbor. */
-import { FORMAT, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=8';
+import { FORMAT, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=9';
 import { idb, hapus, hapusAwalan, bmp, lupakan, semuaKunci } from './simpan.js';
-import * as AS from './aset.js?v=8';
-import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson } from './prompt.js?v=8';
-import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju } from './validasi.js?v=8';
-import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=8';
+import * as AS from './aset.js?v=9';
+import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson } from './prompt.js?v=9';
+import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju } from './validasi.js?v=9';
+import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=9';
 import * as TTS from './tts.js?v=2';
-import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, pilihSisipanOtomatis, tinggiRelatif } from './produksi.js?v=8';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=8';
-import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=8';
+import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, pilihSisipanOtomatis, tinggiRelatif } from './produksi.js?v=9';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=9';
+import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=9';
 import { kirimKeStudioEpisode, ideKomik } from './komik.js';
 import { eksporStudio, imporStudio } from './cadangan.js';
 import { promptRisetViral, periksaRiset, viralSegar } from '../episode/riset.js?v=2';
@@ -242,7 +242,27 @@ async function kotakSlot(kisi, s, kelas = '') {
   if (a && a.w && s.jenis === 'lokasi' && a.w < a.h) el('div', { className: 'ket', textContent: 'versi lama tegak' }, d);
   const b = el('div', { className: 'bar', style: 'justify-content:center;margin:2px 0' }, d), li = el('label', { className: 'chip', textContent: a ? 'ganti' : 'unggah' }, b), fi = el('input', { type: 'file', accept: 'image/*', hidden: true }, li);
   fi.onchange = async () => { const f = fi.files[0]; if (!f) return; await AS.simpanSlot(ASET, KITAB, s, await AS.bacaBerkas(f)); await simpan.aset(); await simpan.kitab(); PROD = null; asetUI(); };
+  if (a && s.jenis === 'lokasi') btn('↕ lantai', () => editorLantai(s.slot), b, 'kecil');
   if (a) btn('✕', async () => { if (!confirm('Hapus gambar ini?')) return; await hapus(a.k); lupakan(a.k); delete ASET[s.slot]; await simpan.aset(); PROD = null; asetUI(); }, b, 'kecil');
+}
+/* garis lantai latar: tempat telapak semua tokoh berpijak */
+async function editorLantai(slot) {
+  const a = ASET[slot]; if (!a) return; const [, id, wk] = slot.split(':');
+  const w = $('aset'); w.textContent = ''; el('h2', { textContent: `↕ Garis lantai · ${KITAB.lokasi[id]?.nama || id} (${wk})` }, w);
+  el('p', { className: 'ket', textContent: 'Geser garis kuning ke tempat kaki tokoh seharusnya berpijak: di lantai atau jalan yang terbuka, bukan di atas meja, lis, atau etalase. Semua tokoh di lokasi ini berdiri di garis itu, dan latar digeser atau diperbesar sedikit supaya garisnya pas di bawah layar.' }, w);
+  const box = el('div', { style: 'position:relative;display:inline-block;max-width:100%' }, w), img = el('img', { src: await thumb(slot), style: 'max-height:70vh;max-width:100%;display:block;border-radius:8px' }, box);
+  const garis = el('div', { style: 'position:absolute;left:0;right:0;height:0;border-top:4px solid #FFD166;box-shadow:0 0 0 1px #2E1C24;pointer-events:none' }, box);
+  const kaki = el('div', { textContent: '👟 👟', style: 'position:absolute;left:50%;transform:translate(-50%,-100%);font-size:28px;pointer-events:none' }, box);
+  let f = +a.lantai || (a.h > a.w ? 0.78 : 0.84);
+  const tempat = () => { garis.style.top = (f * 100) + '%'; kaki.style.top = (f * 100) + '%'; nilai.textContent = Math.round(f * 100) + '% dari atas'; };
+  const b = el('div', { className: 'bar' }, w), r = el('input', { type: 'range', min: 0.4, max: 0.98, step: 0.005, value: f, style: 'flex:1' }, b), nilai = el('span', { className: 'ket' }, b);
+  r.oninput = () => { f = +r.value; tempat(); };
+  box.onpointerdown = e => { const g = img.getBoundingClientRect(); const ubah = ev => { f = Math.max(0.4, Math.min(0.98, (ev.clientY - g.top) / g.height)); r.value = f; tempat(); }; ubah(e); box.onpointermove = ev => ev.buttons && ubah(ev); };
+  tempat();
+  const b2 = el('div', { className: 'bar' }, w);
+  btn('💾 Simpan garis lantai', async () => { a.lantai = Math.round(f * 1000) / 1000; await simpan.aset(); PROD = null; msg('Garis lantai tersimpan.'); asetUI(); }, b2, 'utama');
+  btn('Pakai bawaan', async () => { delete a.lantai; await simpan.aset(); PROD = null; asetUI(); }, b2);
+  btn('Kembali', asetUI, b2);
 }
 async function muatAsetAwal() {
   const daftar = [
@@ -277,7 +297,7 @@ async function editorSendi(id) {
     titik.onpointerdown = e => { e.preventDefault(); titik.setPointerCapture(e.pointerId); titik.onpointermove = ev => { const r = img.getBoundingClientRect(); p[0] = Math.max(0, Math.min(a.w, (ev.clientX - r.left) / sk())); p[1] = Math.max(0, Math.min(a.h, (ev.clientY - r.top) / sk())); tempat(); }; titik.onpointerup = () => { titik.onpointermove = null; }; };
   }
   const b = el('div', { className: 'bar' }, w);
-  btn('💾 Simpan sendi', async () => { await simpan.kitab(); PROD = null; msg('Sendi tersimpan.'); asetUI(); }, b, 'utama');
+  btn('💾 Simpan sendi', async () => { t.rig.manual = true; delete t.rig.otomatis; await simpan.kitab(); PROD = null; msg('Sendi tersimpan.'); asetUI(); }, b, 'utama');
   btn('↺ Hitung ulang otomatis', async () => { const c = await AS.kanvasDari(a.k); t.rig = AS.rangkaOtomatis(c, t.jenis); await simpan.kitab(); editorSendi(id); }, b);
   btn('Kembali', asetUI, b);
 }
