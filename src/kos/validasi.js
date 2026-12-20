@@ -1,5 +1,5 @@
 /* Studio Kos · pemeriksa paket episode. Merah memblokir, kuning disarankan, biru info. Aset yang belum ada ditandai sebelum produksi. */
-import { AKSI, SUASANA, MUSIK, SFX, PALET, NILAI_MIN, KRITERIA_PAKET, KRITERIA_IDE, FORMAT, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG } from './data.js?v=6';
+import { AKSI, SUASANA, MUSIK, SFX, PALET, NILAI_MIN, KRITERIA_PAKET, KRITERIA_IDE, FORMAT, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG } from './data.js?v=7';
 const s = v => String(v ?? '').trim();
 const kata = t => s(t).split(/\s+/).filter(Boolean).length;
 export const KPS = 1.95; // cadangan: kata per detik suara Gemini dengan arahan gaya (termasuk jeda di dalam kalimat)
@@ -94,6 +94,7 @@ export function periksaPaket(p, kitab, aset, format = 'shorts') {
     });
     if (pAdegan.size > 2) kuning.push(`${n}: ${pAdegan.size} penutur dalam satu adegan; AI Studio perlu rekaman tambahan.`);
   });
+  { const ns = ad.filter(a => (a.sisipan || []).length).length; if (ns > 2) kuning.push(`Sisipan benda ada di ${ns} adegan; studio hanya menampilkan 2 (pilih di 🎬 Produksi). Untuk naskah baru, maksimal 2.`); }
   if (paletDipakai.size > 2) merah.push(`Palet yang dipakai ${[...paletDipakai].join(', ')} (maks 2 per episode).`);
   const lain = [...penutur].filter(x => x !== narator);
   const kataNar = ad.reduce((x, a) => x + (a.baris || []).filter(b => b.oleh === narator).reduce((y, b) => y + kata(b.teks), 0), 0), kataAll = ad.reduce((x, a) => x + (a.baris || []).reduce((y, b) => y + kata(b.teks), 0), 0);

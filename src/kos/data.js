@@ -1,6 +1,6 @@
 /* Studio Kos v1.1 · data bawaan: Kitab dunia Kos Tanggal Tua (konsep baru 20 Des 2026), suara terkunci,
    kitab warna, lokasi, benda sisipan, dan spesifikasi paket aset. Semua bisa diubah di tab Kitab. */
-export const VERSI = '1.1.5';
+export const VERSI = '1.1.6';
 
 /* 5 palet dari kitab-warna-v1: langit, latar utama, bayangan, aksen cahaya, warna tokoh yang menonjol */
 export const PALET = {
@@ -120,7 +120,7 @@ export const KRITERIA_PAKET = {
   relatable: 'situasi dan dialog terasa nyata untuk penonton Indonesia 18–34',
   provokatif_positif: 'memancing prasangka lalu membalikkannya dengan manusiawi',
   keterkaitan_tren: 'bila ada tren: jembatan perilaku jelas, cerita tetap jalan tanpa tren',
-  visual: 'tiap adegan punya aksi yang bisa digambar dari aset yang ada, variasi lokasi dan shot',
+  visual: 'tiap adegan punya aksi yang bisa digambar dari aset yang ada, variasi lokasi dan shot, sisipan benda maksimal 2 dan hanya di momen petunjuk atau kejutan',
   suara: 'arahan gaya tiap baris pas dengan suasana adegan',
   porsi_narator: 'narator menuturkan 80–90% kata, tokoh lain hanya menyela dengan kalimat pendek yang paling kuat, maksimal 1 suara selain narator',
   komentar: 'pertanyaan penutup memancing komentar panjang',
@@ -153,7 +153,7 @@ export const AKSI = {
   diam: 'berdiri, bernapas, berkedip', bicara: 'berdiri dan bicara dengan gerak tangan', jalan_masuk: 'berjalan masuk dari tepi layar', jalan_keluar: 'berjalan keluar layar',
   jalan_bersama: 'berjalan berdampingan (kamera ikut)', lompat: 'melompat kaget', tunjuk: 'menunjuk ke depan', angkat_tangan: 'dua tangan terangkat', mengintip: 'condong mengintip'
 };
-export const SUASANA = { '': 'tanpa', kabut: 'kabut tipis', partikel: 'debu/kunang-kunang melayang', kedip: 'lampu berkedip', hujan: 'hujan' };
+export const SUASANA = { '': 'tanpa', kabut: 'kabut tipis', partikel: 'debu/kunang-kunang melayang', kedip: 'lampu berkedip', hujan: 'hujan', gelap: 'gelap remang (hanya bila cerita memintanya: mati lampu, adegan seram, mengendap-endap)' };
 export const MUSIK = ['santai', 'lucu', 'tegang', 'misteri', 'haru'];
 export const SFX = ['whoosh', 'ding', 'pop', 'dum', 'jangkrik', 'langkah', 'pintu', 'notif'];
 export const SHOT = ['lebar', 'sedang', 'dekat'];

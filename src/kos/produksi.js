@@ -2,17 +2,25 @@
    bergerak dengan kecepatan berbeda), kamera otomatis (lebar/sedang/dekat dengan latar buram, sisipan benda), suasana
    (kabut, partikel, kedip, hujan), kitab warna, teks besar kata per kata, musik dan efek, lalu render MP4 per potongan
    adegan yang bisa dilanjutkan (potongan yang tidak berubah tidak dirender ulang). */
-import { PALET } from './data.js?v=6';
+import { PALET } from './data.js?v=7';
 import { idb, bmp } from './simpan.js';
 import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js';
-import { barisRata, waktuKata, SR } from './audio.js?v=6';
-import { ambilLaju } from './validasi.js?v=6';
+import { barisRata, waktuKata, SR } from './audio.js?v=7';
+import { ambilLaju } from './validasi.js?v=7';
 
 const lerp = (a, b, t) => a + (b - a) * t, jepit = (v, a, b) => Math.max(a, Math.min(b, v));
 const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 function acak(seed) { let x = 0; const s = String(seed); for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 8) & 0xffff) / 65536; }; }
 export const UKURAN = { '9:16': [1080, 1920], '16:9': [1920, 1080] };
-export const VERSI_RENDER = 4;
+export const VERSI_RENDER = 5;
+/* sisipan benda: paling banyak 2 per episode, di momen petunjuk atau kejutan (twist dulu, lalu eskalasi) */
+const PRIORITAS_SISIPAN = { twist1: 0, twist2: 1, eskalasi: 2, pertanyaan: 3, twist3: 4, penutup: 5 };
+export function pilihSisipanOtomatis(adegan, adaGambar = () => true, maks = 2) {
+  const calon = (adegan || []).map((a, i) => ({ a, i })).filter(x => (x.a.sisipan || []).length);
+  calon.sort((x, y) => (adaGambar(y.a.sisipan[0]) - adaGambar(x.a.sisipan[0])) || ((PRIORITAS_SISIPAN[x.a.beat] ?? 6) - (PRIORITAS_SISIPAN[y.a.beat] ?? 6)) || x.i - y.i);
+  return calon.slice(0, maks).map(x => x.i).sort((x, y) => x - y);
+}
+const muram = a => a && a.suasana === 'gelap'; // efek gelap hanya bila naskah memintanya
 
 /* ---------- rencana waktu ---------- */
 export function rencanaWaktu(paket, kitab, audio) {
@@ -36,7 +44,7 @@ export function rencanaWaktu(paket, kitab, audio) {
 }
 
 /* ---------- daftar shot otomatis per adegan ---------- */
-function shotAdegan(a, ai, waktu, baris, narator) {
+function shotAdegan(a, ai, waktu, baris, narator, bolehSisip = true) {
   const { a: s0, b: s1 } = waktu, out = [], rnd = acak('shot' + ai + (a.lokasi || ''));
   const bicara = baris.filter(b => b.a === ai);
   let t = s0, ke = 0;
@@ -53,12 +61,9 @@ function shotAdegan(a, ai, waktu, baris, narator) {
     out.push({ a: t, b: t + d, jenis, fokus: b && b.oleh !== narator ? b.oleh : null, dorong: rnd() < 0.5 ? 1 : -1 });
     t += d; ke++;
   }
-  // sisipan benda: satu per benda, di tengah adegan, 1,2 detik
-  (a.sisipan || []).forEach((bd, k) => {
-    const pusat = s0 + (s1 - s0) * (0.4 + 0.2 * k), sa = pusat - 0.6, sb = pusat + 0.6;
-    if (sb - sa < 0.8 || sa < s0 + 0.8) return;
-    out.push({ a: sa, b: sb, jenis: 'sisipan', benda: bd, sisip: true });
-  });
+  // sisipan benda: satu saja per adegan terpilih, di tengah adegan, 1,3 detik
+  const bd = bolehSisip && (a.sisipan || [])[0];
+  if (bd) { const pusat = s0 + (s1 - s0) * 0.5, sa = pusat - 0.65, sb = pusat + 0.65; if (sa >= s0 + 0.8) out.push({ a: sa, b: sb, jenis: 'sisipan', benda: bd, sisip: true }); }
   return out;
 }
 
@@ -66,25 +71,44 @@ function shotAdegan(a, ai, waktu, baris, narator) {
 /* latar diskalakan supaya menutup layar dan masih ada ruang geser kamera ±4%. Latar tegak di video 16:9 otomatis
    dipotong tengah lalu diperbesar (atas dan bawah terpotong); pusat potongan sedikit di bawah tengah, karena lantai
    tempat tokoh berdiri ada di bagian bawah gambar. Latar lebar langsung dipakai utuh. */
+let filterBisa = null;
+function bisaFilter() { // apakah kanvas browser ini mendukung filter blur (Chrome/Edge ya, sebagian Safari tidak)
+  if (filterBisa !== null) return filterBisa;
+  try { const a = kanvas(9, 1), b = kanvas(9, 1), ca = a.getContext('2d'), cb = b.getContext('2d'); ca.fillStyle = '#fff'; ca.fillRect(4, 0, 1, 1); if (!('filter' in cb)) return filterBisa = false; cb.filter = 'blur(2px)'; cb.drawImage(a, 0, 0); filterBisa = cb.getImageData(1, 0, 1, 1).data[3] > 0; } catch { filterBisa = false; }
+  return filterBisa;
+}
+/* buram halus: filter blur bila ada; kalau tidak, diperkecil bertahap lalu diperbesar bertahap (tidak pecah kotak-kotak) */
+function buramHalus(src, px) {
+  const w = src.width, h = src.height, o = kanvas(w, h), c = o.getContext('2d');
+  if (bisaFilter()) { c.filter = `blur(${px}px)`; c.drawImage(src, -px, -px, w + 2 * px, h + 2 * px); c.drawImage(src, 0, 0); c.filter = 'none'; return o; }
+  let cur = src, f = 1; const tingkat = [];
+  while (f * 2 <= px) { const k = kanvas(cur.width / 2, cur.height / 2), x = k.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cur, 0, 0, k.width, k.height); tingkat.push(k); cur = k; f *= 2; }
+  for (let i = tingkat.length - 2; i >= -1; i--) { const tgt = i >= 0 ? tingkat[i] : null, k = kanvas(tgt ? tgt.width : w, tgt ? tgt.height : h), x = k.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cur, 0, 0, k.width, k.height); cur = k; }
+  c.drawImage(cur, 0, 0, w, h); return o;
+}
+/* latar diskalakan supaya menutup layar dan masih ada ruang geser kamera ±4%. Latar tegak di video 16:9 otomatis
+   dipotong tengah lalu diperbesar (atas dan bawah terpotong); pusat potongan sedikit di bawah tengah, karena lantai
+   tempat tokoh berdiri ada di bagian bawah gambar. Latar lebar langsung dipakai utuh. */
 async function siapkanLatar(im, H, W) {
   const s = Math.max(H / im.height, W * 1.08 / im.width), w = Math.round(im.width * s), h = Math.round(im.height * s), tajam = kanvas(w, h);
   const cx = tajam.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, w, h);
-  const buram = f => { const k = kanvas(w / f, h / f); k.getContext('2d').drawImage(tajam, 0, 0, k.width, k.height); const o = kanvas(w, h), c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(k, 0, 0, w, h); return o; };
+  const u = Math.max(W, H) / 1920;
   const pusat = h > H * 1.15 ? 0.6 : 0.5, y0 = jepit(H / 2 - pusat * h, H - h, 0);
-  return { tajam, sedang: buram(5), kuat: buram(14), w, h, y0, potongTegak: im.height > im.width && W > H, sempit: w < W * 1.02 };
+  return { tajam, sedang: buramHalus(tajam, Math.round(5 * u)), kuat: buramHalus(tajam, Math.round(12 * u)), w, h, y0, potongTegak: im.height > im.width && W > H, sempit: w < W * 1.02 };
 }
-export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:16', kabar = () => { } }) {
+export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:16', sisipan = null, terang = 1, kabar = () => { } }) {
   const [W, H] = UKURAN[ukuran];
   const rencana = rencanaWaktu(paket, kitab, audio);
   const latar = {}, tokoh = {}, benda = {};
   for (const a of paket.adegan || []) {
     const w = a.waktu === 'malam' ? 'malam' : 'siang', kunci = `${a.lokasi}:${w}`;
-    if (!(kunci in latar)) { const as = ASET[`l:${a.lokasi}:${w}`] || ASET[`l:${a.lokasi}:${w === 'siang' ? 'malam' : 'siang'}`]; const im = as ? await bmp(as.k) : null; latar[kunci] = im ? await siapkanLatar(im, H, W) : null; kabar('latar'); }
+    if (!(kunci in latar)) { const as = ASET[`l:${a.lokasi}:${w}`] || ASET[`l:${a.lokasi}:${w === 'siang' ? 'malam' : 'siang'}`]; const im = as ? await bmp(as.k) : null; latar[kunci] = im ? await siapkanLatar(im, H, W) : null; if (latar[kunci]) latar[kunci].waktuLain = !ASET[`l:${a.lokasi}:${w}`]; kabar('latar'); }
     for (const t of a.tokoh || []) if (!(t.id in tokoh)) { tokoh[t.id] = kitab.tokoh[t.id] ? await siapkanTokoh(t.id, kitab.tokoh[t.id], ASET) : null; kabar('tokoh'); }
     for (const b of a.sisipan || []) if (!(b in benda)) { const as = ASET[`b:${b}`]; benda[b] = as ? await bmp(as.k) : null; }
   }
-  const shot = (paket.adegan || []).map((a, ai) => shotAdegan(a, ai, rencana.adegan[ai], rencana.baris, kitab.narator));
-  return { W, H, paket, kitab, rencana, latar, tokoh, benda, shot, audio, env: audio?.env || null, pegas: {} };
+  const pilih = Array.isArray(sisipan) ? sisipan : (paket.adegan || []).map((_, i) => pilihSisipanOtomatis(paket.adegan, b => !!ASET[`b:${b}`]).includes(i));
+  const shot = (paket.adegan || []).map((a, ai) => shotAdegan(a, ai, rencana.adegan[ai], rencana.baris, kitab.narator, !!pilih[ai]));
+  return { W, H, paket, kitab, rencana, latar, tokoh, benda, shot, audio, env: audio?.env || null, pegas: {}, terang: +terang || 1 };
 }
 
 /* ---------- posisi tokoh di dunia ---------- */
@@ -125,8 +149,9 @@ function kamera(P, ai, t, tata) {
 /* ---------- warna & suasana ---------- */
 const TINT_TOKOH = { pagi: 0.03, siang: 0.0, senja: 0.15, malam: 0.3, haru: 0.08 };
 const BAYANG = { pagi: 0.06, siang: 0.03, senja: 0.16, malam: 0.32, haru: 0.1 };
-function warnaiLayar(c, W, H, palet, t) {
+function warnaiLayar(c, W, H, palet, t, gelap) {
   const p = (P2 => P2 && P2.w)(PALET[palet]) || PALET.siang.w;
+  if (!gelap) return; // tanpa remang bawaan: latar tampil apa adanya
   c.save();
   c.globalCompositeOperation = 'multiply'; c.globalAlpha = BAYANG[palet] ?? 0.05; c.fillStyle = p[2]; c.fillRect(0, 0, W, H);
   c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
@@ -139,6 +164,7 @@ function suasana(c, W, H, jenis, t, ai) {
   if (!jenis) return;
   const rnd = acak('sua' + ai + jenis);
   c.save();
+  if (jenis === 'gelap') { c.fillStyle = 'rgba(5,8,25,0.3)'; c.fillRect(0, 0, W, H); }
   if (jenis === 'kabut') { for (let i = 0; i < 4; i++) { const x = ((rnd() * W * 1.6 + t * (18 + i * 9)) % (W * 1.6)) - W * 0.3, y = H * (0.45 + rnd() * 0.45), r = W * (0.5 + rnd() * 0.4); const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(235,240,255,0.22)'); g.addColorStop(1, 'rgba(235,240,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); } }
   if (jenis === 'partikel') { for (let i = 0; i < 46; i++) { const sx = rnd() * W, sy = rnd() * H, sp = 8 + rnd() * 22, ph = rnd() * 6; const x = (sx + Math.sin(t * 0.6 + ph) * 30) % W, y = ((sy - t * sp) % H + H) % H, a = 0.35 + 0.35 * Math.sin(t * 2 + ph); c.fillStyle = `rgba(255,236,170,${a})`; c.beginPath(); c.arc(x, y, 3 + rnd() * 4, 0, Math.PI * 2); c.fill(); } }
   if (jenis === 'kedip') { const k = Math.sin(t * 17) * Math.sin(t * 5.3 + 1) > 0.55 ? 0.38 : (Math.sin(t * 3.1) > 0.97 ? 0.25 : 0); if (k) { c.fillStyle = `rgba(5,8,20,${k})`; c.fillRect(0, 0, W, H); } }
@@ -170,14 +196,14 @@ export function gambarBingkai(c, P, t, opsi = {}) {
   const W = P.W, H = P.H, A = P.paket.adegan;
   const ai = Math.max(0, P.rencana.adegan.findIndex(x => t >= x.a && t < x.b)) || (t >= P.rencana.dur ? A.length - 1 : 0);
   const a = A[ai] || A[A.length - 1], palet = a.palet || (a.waktu === 'malam' ? 'malam' : 'siang');
-  const tata = tataTokoh(P, ai, t), kam = kamera(P, ai, t, tata), Lt = P.latar[`${a.lokasi}:${a.waktu === 'malam' ? 'malam' : 'siang'}`];
+  const gelap = muram(a), tata = tataTokoh(P, ai, t), kam = kamera(P, ai, t, tata), Lt = P.latar[`${a.lokasi}:${a.waktu === 'malam' ? 'malam' : 'siang'}`];
   c.save(); c.fillStyle = '#1B2A4A'; c.fillRect(0, 0, W, H);
   // sisipan benda
   if (kam.sh?.jenis === 'sisipan') {
-    gambarLatar(c, P, Lt, { z: 1.4, cx: kam.cx, cy: H / 2 }, 'kuat', tata);
-    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, 0, W, H);
-    const im = P.benda[kam.sh.benda];
-    if (im) { const s = Math.min(W * (W > H ? 0.5 : 0.72) / im.width, H * (W > H ? 0.62 : 0.42) / im.height) * (1 + 0.06 * kam.u), w = im.width * s, h = im.height * s; c.save(); c.translate(W / 2, H * 0.47); c.rotate(Math.sin(t * 2) * 0.03); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 30; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
+    gambarLatar(c, P, Lt, { z: 1.12, cx: kam.cx * 0.6, cy: H / 2 }, 'sedang', tata);
+    const im = P.benda[kam.sh.benda], muncul = mudah(jepit((t - kam.sh.a) / 0.22, 0, 1)), u0 = Math.max(W, H) / 1920;
+    const sorot = c.createRadialGradient(W / 2, H * 0.47, 0, W / 2, H * 0.47, Math.min(W, H) * 0.55); sorot.addColorStop(0, `rgba(255,248,225,${0.45 * muncul})`); sorot.addColorStop(1, 'rgba(255,248,225,0)'); c.fillStyle = sorot; c.fillRect(0, 0, W, H);
+    if (im) { const s = Math.min(W * (W > H ? 0.42 : 0.62) / im.width, H * (W > H ? 0.56 : 0.36) / im.height) * (0.86 + 0.14 * muncul + 0.04 * kam.u), w = im.width * s, h = im.height * s; c.save(); c.globalAlpha = muncul; c.translate(W / 2, H * 0.47); c.rotate(Math.sin(t * 2) * 0.02); c.shadowColor = 'rgba(20,12,30,.4)'; c.shadowBlur = 40 * u0; c.shadowOffsetY = 18 * u0; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
     else { c.fillStyle = '#fff'; c.font = '70px "Lilita One"'; c.textAlign = 'center'; c.fillText(P.kitab.benda[kam.sh.benda]?.nama || kam.sh.benda, W / 2, H * 0.47); }
   } else {
     const kab = kam.sh?.jenis === 'dekat' ? 'kuat' : kam.sh?.jenis === 'sedang' ? 'sedang' : 'tajam';
@@ -216,19 +242,28 @@ export function gambarBingkai(c, P, t, opsi = {}) {
         tx.fillStyle = '#2E1C24'; tx.font = `${Math.round(tinggi * 0.07)}px "Lilita One"`; tx.textAlign = 'center'; tx.fillText(P.kitab.tokoh[x.id]?.nama || x.id, sx, sy - tinggi * 0.5);
       }
       const tint = TINT_TOKOH[palet] ?? 0;
-      if (tint) { tx.globalCompositeOperation = 'source-atop'; tx.globalAlpha = tint; tx.fillStyle = PALET[palet].w[2]; tx.fillRect(0, 0, W, H);
+      if (tint && gelap) { tx.globalCompositeOperation = 'source-atop'; tx.globalAlpha = tint; tx.fillStyle = PALET[palet].w[2]; tx.fillRect(0, 0, W, H);
         const g = tx.createLinearGradient(sx - tinggi * 0.3, 0, sx + tinggi * 0.3, 0); g.addColorStop(0, hexA(PALET[palet].w[3], 0.9)); g.addColorStop(0.35, hexA(PALET[palet].w[3], 0)); tx.globalAlpha = tint * 1.2; tx.fillStyle = g; tx.fillRect(0, 0, W, H);
         tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over'; }
+      else if (palet === 'malam' || palet === 'senja') { // cahaya lampu hangat dari samping: wajah tetap terang, tokoh menyatu dengan latar malam
+        const g = tx.createLinearGradient(sx - tinggi * 0.3, 0, sx + tinggi * 0.3, 0); g.addColorStop(0, hexA(PALET[palet].w[3], 0.55)); g.addColorStop(0.4, hexA(PALET[palet].w[3], 0));
+        tx.globalCompositeOperation = 'source-atop'; tx.globalAlpha = 0.22; tx.fillStyle = g; tx.fillRect(0, 0, W, H); tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over'; }
       tx.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(tc, 0, 0, tw, th, 0, 0, W, H);
     }
-    // lapisan depan: vinyet gelap bergerak lebih cepat dari latar (rasa kedalaman)
+    // lapisan depan: vinyet gelap bergerak lebih cepat dari latar (rasa kedalaman), hanya di adegan gelap
     const off = ((kam.cx * 1.35) % W + W) % W;
-    c.save(); const g = c.createLinearGradient(0, H * 0.82, 0, H); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,0.32)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.globalAlpha = 0.18; c.fillStyle = '#0D1526'; for (let i = -1; i < 3; i++) { const x0 = i * W * 0.7 - off * 0.7; c.beginPath(); c.ellipse(x0, H * 1.02, W * 0.28, H * 0.07, 0, 0, Math.PI * 2); c.fill(); } c.restore();
+    if (gelap) { c.save(); const g = c.createLinearGradient(0, H * 0.82, 0, H); g.addColorStop(0, 'rgba(10,8,20,0)'); g.addColorStop(1, 'rgba(10,8,20,0.32)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.globalAlpha = 0.18; c.fillStyle = '#0D1526'; for (let i = -1; i < 3; i++) { const x0 = i * W * 0.7 - off * 0.7; c.beginPath(); c.ellipse(x0, H * 1.02, W * 0.28, H * 0.07, 0, 0, Math.PI * 2); c.fill(); } c.restore(); }
   }
-  warnaiLayar(c, W, H, palet, t);
+  warnaiLayar(c, W, H, palet, t, gelap);
   suasana(c, W, H, a.suasana, t, ai);
-  const r = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.75); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,0,0.28)'); c.fillStyle = r; c.fillRect(0, 0, W, H);
+  if (gelap) { const r = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.75); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,0,0.28)'); c.fillStyle = r; c.fillRect(0, 0, W, H); }
+  // latar siang dipakai untuk adegan malam (versi malam belum ada): beri nuansa malam supaya tetap masuk akal
+  else if (a.waktu === 'malam' && Lt?.waktuLain) { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(70,90,150,0.45)'; c.fillRect(0, 0, W, H); c.restore(); }
+  // kecerahan per episode (sebelum teks, jadi teks tidak ikut berubah)
+  const tr = P.terang || 1;
+  if (tr > 1.001) { c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = `rgba(255,255,255,${Math.min(0.5, (tr - 1) * 0.9)})`; c.fillRect(0, 0, W, H); c.restore(); }
+  else if (tr < 0.999) { c.save(); c.fillStyle = `rgba(0,0,0,${Math.min(0.6, 1 - tr)})`; c.fillRect(0, 0, W, H); c.restore(); }
   // teks kata per kata (area aman: tengah, di atas antarmuka bawah)
   const b = P.rencana.baris.find(x => t >= x.t0 - 0.05 && t <= x.t1 + 0.25);
   if (b && opsi.teks !== false) {

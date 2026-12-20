@@ -1,6 +1,6 @@
 /* Studio Kos · prompt penulis (ChatGPT) dan juri (Gemini). Dasbor tidak memanggil AI: prompt disalin, jawaban JSON ditempel. */
-import { POLA_JUDUL, CONTOH_JUDUL, KRITERIA_IDE, KRITERIA_PAKET, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG, NILAI_MIN, AKSI, SUASANA, MUSIK, SFX, PALET, ATURAN_WARNA } from './data.js?v=6';
-import { fmt, targetKata } from './validasi.js?v=6';
+import { POLA_JUDUL, CONTOH_JUDUL, KRITERIA_IDE, KRITERIA_PAKET, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG, NILAI_MIN, AKSI, SUASANA, MUSIK, SFX, PALET, ATURAN_WARNA } from './data.js?v=7';
+import { fmt, targetKata } from './validasi.js?v=7';
 export const BLOK_JSON = 'Tulis SELURUH jawabanmu di dalam SATU blok kode ```json ... ``` supaya bisa langsung disalin. Jangan menulis apa pun di luar blok kode itu.';
 const s = v => String(v ?? '').trim();
 
@@ -119,7 +119,8 @@ ATURAN PRODUKSI (wajib, mesin menolak bila dilanggar):
 - Tiap baris punya "gaya" = arahan cara membaca yang pas dengan suasana adegan (mis. "bisik penasaran", "panik tertahan", "haru pelan", "sok berwibawa", "ketawa kecil"). Baris maks 25 kata.
 - "aksi" tokoh hanya dari: ${Object.keys(AKSI).join(', ')}. "posisi": kiri, tengah, kanan (maks 3 tokoh per adegan). "ekspresi": biasa, kaget, curiga, senang (Pak RT: santai, sinis, kaget).
 - Adegan berkelompok: 2–3 tokoh berjalan bersama sambil menebak pakai aksi "jalan_bersama".
-- "suasana" dari: ${Object.keys(SUASANA).filter(Boolean).join(', ')} atau kosong. "musik" dari: ${MUSIK.join(', ')}. "sfx" dari: ${SFX.join(', ')}.
+- "sisipan" (gambar dekat benda): MAKSIMAL 2 di seluruh episode, hanya di momen petunjuk penting atau kejutan; adegan lain isi []. Satu benda per adegan.
+- "suasana" dari: ${Object.keys(SUASANA).filter(Boolean).join(', ')} atau kosong (""). Kosongkan untuk adegan biasa, termasuk malam biasa; "gelap" hanya bila cerita memang butuh remang (mati lampu, seram). "musik" dari: ${MUSIK.join(', ')}. "sfx" dari: ${SFX.join(', ')}.
 - WARNA: "palet" dari ${Object.keys(PALET).join(', ')}. ${ATURAN_WARNA} Isi "palet" di atas dengan 1–2 palet yang dipakai.
 - "beat" adegan dari: pertanyaan, eskalasi, twist1, twist2, twist3, penutup.
 - Caption: IG 2–4 kalimat + pertanyaan; TikTok 1–2 kalimat santai; FB 2–3 kalimat yang mengajak berbagi pengalaman. Tanpa bocoran twist. Tanpa jualan (mesin menambah ajakan sendiri).

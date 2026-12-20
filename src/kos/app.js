@@ -1,14 +1,14 @@
 /* Studio Kos v1.1 · satu naskah → Shorts 2D bergerak + teks semua platform + komik. Tanpa AI di dalam dasbor. */
-import { FORMAT, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=6';
+import { FORMAT, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=7';
 import { idb, hapus, hapusAwalan, bmp, lupakan, semuaKunci } from './simpan.js';
-import * as AS from './aset.js?v=6';
-import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson } from './prompt.js?v=6';
-import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju } from './validasi.js?v=6';
-import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=6';
+import * as AS from './aset.js?v=7';
+import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson } from './prompt.js?v=7';
+import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju } from './validasi.js?v=7';
+import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=7';
 import * as TTS from './tts.js?v=2';
-import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN } from './produksi.js?v=6';
+import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, pilihSisipanOtomatis } from './produksi.js?v=7';
 import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js';
-import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=6';
+import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=7';
 import { kirimKeStudioEpisode, ideKomik } from './komik.js';
 import { eksporStudio, imporStudio } from './cadangan.js';
 import { promptRisetViral, periksaRiset, viralSegar } from '../episode/riset.js?v=2';
@@ -617,6 +617,7 @@ async function produksiUI() {
   if (h.kurang.length) el('div', { className: 'pesan m', innerHTML: `<b>Aset belum ada:</b> ${esc(h.kurang.join(', '))}. Video tetap bisa dipratinjau dengan pengganti, tapi lengkapi dulu sebelum render final.` }, w);
   if (!EP.audio?.potong) el('div', { className: 'pesan k', textContent: 'Suara belum diproses: pratinjau memakai waktu perkiraan tanpa suara.' }, w);
   durasiUI(w);
+  tampilanUI(w);
   const b = el('div', { className: 'bar' }, w);
   const uk = el('select', {}, b); el('option', { value: '9:16', textContent: 'Tegak 9:16 · 1080×1920 (Shorts, Reels, TikTok)', selected: ukuranEp() === '9:16' }, uk); el('option', { value: '16:9', textContent: 'Lebar 16:9 · 1920×1080 (YouTube biasa)', selected: ukuranEp() === '16:9' }, uk);
   uk.onchange = async () => { EP.ukuran = uk.value; PROD = null; await simpan.eps(); produksiUI(); };
@@ -673,6 +674,27 @@ async function suaraProduksi() {
   TURUNAN = { kunci, data, env, potong: rr.potong, dur: data.length / SR, p95: urut[Math.floor(urut.length * 0.95)] || 0.3, paket: { ...EP.paket, adegan: EP.paket.adegan.filter((_, i) => !lew.has(i)) } };
   return TURUNAN;
 }
+/* 🎨 tampilan: sisipan benda (maks 2 otomatis, bisa dipilih per adegan) dan kecerahan per episode */
+const sisipanOtomatis = () => pilihSisipanOtomatis(EP.paket.adegan, b => !!ASET[`b:${b}`]);
+const sisipanTerpilih = () => Array.isArray(EP.sisipanPilih) ? EP.sisipanPilih : sisipanOtomatis();
+function tampilanUI(w) {
+  const k = el('div', { className: 'kartu' }, w); el('h4', { textContent: '🎨 Tampilan' }, k);
+  const bt = el('div', { className: 'bar' }, k), lt = el('label', {}, bt); lt.append('Kecerahan ');
+  const r = el('input', { type: 'range', min: 0.8, max: 1.3, step: 0.05, value: EP.terang || 1, style: 'width:180px' }, lt), vt = el('span', { className: 'ket', textContent: `${Math.round((EP.terang || 1) * 100)}%` }, bt);
+  r.oninput = () => { vt.textContent = `${Math.round(+r.value * 100)}%`; }; r.onchange = async () => { EP.terang = +r.value; if (PROD) { PROD.terang = EP.terang; gambarPratinjau(+$('waktu').value || 0.6); } await simpan.eps(); };
+  el('span', { className: 'ket', textContent: 'Latar tampil apa adanya. Efek gelap hanya muncul di adegan yang naskahnya meminta suasana "gelap".' }, bt);
+  const ada = EP.paket.adegan.map((a, i) => ({ a, i })).filter(x => (x.a.sisipan || []).length);
+  if (!ada.length) return;
+  const pilih = new Set(sisipanTerpilih());
+  el('p', { className: 'ket', innerHTML: `<b>Sisipan benda</b> (gambar dekat benda, 1,3 detik): studio memilih paling banyak 2 di momen petunjuk atau kejutan. Centang atau hapus centang untuk mengubah.${Array.isArray(EP.sisipanPilih) ? ' ' : ''}` }, k);
+  const bs = el('div', { className: 'bar' }, k);
+  ada.forEach(({ a, i }) => {
+    const l = el('label', { className: 'chip' }, bs), cb = el('input', { type: 'checkbox', checked: pilih.has(i) }, l), bd = a.sisipan[0];
+    l.append(` Adegan ${i + 1}: ${KITAB.benda[bd]?.nama || bd}${ASET[`b:${bd}`] ? '' : ' (gambar belum ada)'}`);
+    cb.onchange = async () => { const s2 = new Set(sisipanTerpilih()); cb.checked ? s2.add(i) : s2.delete(i); EP.sisipanPilih = [...s2].sort((x, y) => x - y); PROD = null; await simpan.eps(); };
+  });
+  if (Array.isArray(EP.sisipanPilih)) btn('Kembali ke pilihan otomatis', async () => { delete EP.sisipanPilih; PROD = null; await simpan.eps(); produksiUI(); }, bs, 'kecil');
+}
 /* ⏱️ rapatkan suara dan lewati adegan */
 function durasiUI(w) {
   if (!EP.audio?.potong) return;
@@ -712,7 +734,8 @@ async function siapkanPratinjau() {
   try { await document.fonts.load('96px "Lilita One"'); await document.fonts.load('48px "Patrick Hand"'); } catch { }
   if (rapatAktif()) msg('Merapatkan suara…');
   const audio = await suaraProduksi();
-  PROD = await siapkanProduksi({ paket: audio?.paket || EP.paket, kitab: KITAB, ASET, audio, ukuran: ukuranEp() });
+  const paketProd = audio?.paket || EP.paket, pilihS = new Set(sisipanTerpilih());
+  PROD = await siapkanProduksi({ paket: paketProd, kitab: KITAB, ASET, audio, ukuran: ukuranEp(), sisipan: paketProd.adegan.map(a => pilihS.has(EP.paket.adegan.indexOf(a))), terang: EP.terang || 1 });
   PROD.envP95 = audio?.p95 || 0.3; PROD.kunciAset = JSON.stringify(Object.values(ASET).map(a => a.k + a.waktu)).length + ':' + Object.keys(ASET).length;
   // waktu bab untuk deskripsi YouTube video panjang
   const bab = PROD.paket.adegan.map((a, i) => a.bab ? { t: PROD.rencana.adegan[i].a, judul: String(a.bab) } : null).filter(Boolean);
