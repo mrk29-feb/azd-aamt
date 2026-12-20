@@ -1,6 +1,6 @@
 /* Studio Kos · prompt penulis (ChatGPT) dan juri (Gemini). Dasbor tidak memanggil AI: prompt disalin, jawaban JSON ditempel. */
-import { POLA_JUDUL, CONTOH_JUDUL, KRITERIA_IDE, KRITERIA_PAKET, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG, NILAI_MIN, AKSI, SUASANA, MUSIK, SFX, PALET, ATURAN_WARNA } from './data.js?v=9';
-import { fmt, targetKata } from './validasi.js?v=9';
+import { PENONTON, POLA_JUDUL, CONTOH_JUDUL, KRITERIA_IDE, KRITERIA_PAKET, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG, NILAI_MIN, AKSI, SUASANA, MUSIK, SFX, PALET, ATURAN_WARNA } from './data.js?v=10';
+import { fmt, targetKata } from './validasi.js?v=10';
 export const BLOK_JSON = 'Tulis SELURUH jawabanmu di dalam SATU blok kode ```json ... ``` supaya bisa langsung disalin. Jangan menulis apa pun di luar blok kode itu.';
 const s = v => String(v ?? '').trim();
 
@@ -17,15 +17,32 @@ ${tok}
 ${s(kitab.warga)}`;
 }
 const volumeAktif = kitab => kitab.volume.find(v => v.aktif) || kitab.volume[kitab.volume.length - 1];
-const ATURAN_CERITA = (kitab, F = fmt()) => `ATURAN CERITA (wajib):
-1. SATU pertanyaan inti yang langsung muncul dari judul. Pola judul: "${POLA_JUDUL}" (tokoh + fakta + kejanggalan), contoh: ${CONTOH_JUDUL.map(x => `"${x}"`).join(', ')}.
-2. Eskalasi 3–4 beat: tiap beat menaikkan taruhan atau menambah petunjuk janggal dari benda sehari-hari (bukan hantu atau kejadian besar). Warga ikut berspekulasi dan salah menebak.
-3. Twist tiga lapis: lapis 1 membantah tebakan pertama, lapis 2 membuka alasan sebenarnya, lapis 3 (sering haru) membuat penonton malu sudah berprasangka.
-4. Provokatif positif: kejanggalan boleh memancing prasangka atau debat ringan, tapi twist selalu memanusiakan, tidak pernah menyakiti siapa pun.
-5. Tuntas dalam satu episode (bukan bersambung). Durasi ${F.durTeks}.${F.bab ? ` Bagi cerita jadi ${F.bab[0]}–${F.bab[1]} bab: tiap bab punya pertanyaan kecil sendiri dan ditutup pancingan ke bab berikutnya; 30 detik pertama wajib langsung menarik; twist tiga lapis ada di dua bab terakhir.` : ' Tidak ada bagian yang bertele-tele: setiap adegan menambah petunjuk.'}
-6. Tutup dengan satu pertanyaan pemancing komentar yang membuat penonton ingin menceritakan pengalamannya sendiri.
-7. Narator dominan: cerita dituturkan narator seperti teman bercerita; tokoh lain hanya menyela sesekali dengan kalimat pendek, maksimal satu suara tamu per episode.
-8. Tema volume aktif: Vol.${volumeAktif(kitab).no} "${volumeAktif(kitab).judul}" (${volumeAktif(kitab).isi}).`;
+/* v1.2: cerita sederhana yang ngena. Penonton menggulir layar, menonton sekali, tidak bisa mengulang, tidak membaca catatan
+   penulis. Kalau dia bingung di satu baris, dia pergi. */
+const ATURAN_CERITA = (kitab, F = fmt()) => `CARA BERPIKIR (baca dulu): kamu menulis untuk orang yang sedang menggulir layar dengan setengah perhatian, menonton SEKALI, tanpa mengulang, tanpa membaca catatan apa pun. Kalau dia bingung di satu kalimat saja, dia pergi dan tidak kembali. Cerita yang "pintar" tapi harus dipikir dua kali = gagal. Cerita yang sederhana tapi mengena = menang.
+
+ATURAN CERITA (wajib):
+1. SATU misteri saja. Rumusnya: "Semua orang mengira X, ternyata Y." X = tebakan jelek atau lucu yang wajar ditebak warga. Y = alasan manusiawi sehari-hari: merawat orang tua, menabung untuk anak, malu minta tolong, menolong diam-diam, menjaga perasaan orang, kangen rumah, takut mengecewakan.
+2. Paham sekali tonton: tidak ada aturan, teknologi, istilah, kebetulan, atau latar dunia yang perlu dijelaskan. Kalau jawabannya butuh lebih dari SATU kalimat pendek untuk dijelaskan, idenya salah.
+3. Jawaban adil: petunjuknya (satu benda atau kebiasaan sehari-hari) sudah terlihat sebelum jawaban dibuka. Bukan mimpi, bukan kebetulan, bukan twist di atas twist, bukan "ternyata dia baik" tanpa alasan konkret.
+4. Momen "oh iya, bener juga ya": jawaban membuat penonton sadar ia ikut menebak yang jelek, lalu tersenyum atau tersentuh. Lucu boleh, tapi rasanya harus sampai.
+5. Pola judul: "${POLA_JUDUL}" (tokoh + fakta + kejanggalan), contoh: ${CONTOH_JUDUL.map(x => `"${x}"`).join(', ')}. Kejanggalan di judul = kejanggalan yang terlihat di layar di detik pertama.
+6. Tuntas satu episode, durasi ${F.durTeks}. Maksimal 3 tokoh tampil di layar per adegan, dan sebisa mungkin tokoh yang sama sepanjang episode.
+7. Narator dominan: ${kitab.tokoh[kitab.narator]?.nama || 'Pak RT'} bercerita seperti teman di pos ronda, kalimat pendek (maks 12 kata per baris), satu gagasan per baris, dan selalu menyebut sebab-akibat dengan kata sehari-hari ("makanya", "karena itu", "ternyata"). Tokoh lain hanya menyela pendek, maksimal satu suara tamu per episode.
+8. Penutup: satu kalimat ${kitab.tokoh[kitab.narator]?.nama || 'Pak RT'} yang ngena dan tidak menggurui (bukan "pesan moral"), lalu satu pertanyaan ke penonton yang mengajak menceritakan pengalamannya sendiri.
+9. Tema volume aktif: Vol.${volumeAktif(kitab).no} "${volumeAktif(kitab).judul}" (${volumeAktif(kitab).isi}).
+
+IDE YANG PASTI GAGAL (jangan ditulis): dua misteri sekaligus; jawaban yang butuh kilas balik panjang; jawaban dari kebetulan atau salah paham teknis; lelucon yang mengejek orang; tokoh baru yang muncul tiba-tiba sebagai jawaban; kejanggalan yang tidak bisa digambar dalam satu adegan; penutup yang berceramah.`;
+const STRUKTUR = (F = fmt()) => F.bab ? `STRUKTUR VIDEO PANJANG (${F.bab[0]}–${F.bab[1]} bab, tetap SATU misteri):
+- Bab 1: "kejanggalan" (0–30 detik, kejanggalan terlihat dan disebut narator) lalu "dugaan" pertama warga.
+- Bab tengah: tiap bab menambah satu "dugaan" yang makin lucu dan satu "petunjuk" kecil (benda atau kebiasaan sehari-hari), ditutup pancingan ke bab berikutnya.
+- Bab terakhir: "jawaban" (sederhana, satu kalimat sebab-akibat), lalu "penutup" (satu kalimat ngena + pertanyaan ke penonton).
+- "beat" tiap adegan diisi salah satu: kejanggalan, dugaan, petunjuk, jawaban, penutup.` : `STRUKTUR SHORTS (lima ketukan, urutan tetap; isi "beat" tiap adegan dengan namanya):
+1. "kejanggalan" (detik 0–5): satu hal aneh yang LANGSUNG terlihat di layar dan disebut narator di kalimat pertama.
+2. "dugaan" (1–2 adegan): 2–3 tebakan warga yang lucu dan wajar, makin lama makin jauh.
+3. "petunjuk" (1 adegan): satu benda atau kebiasaan sehari-hari yang diperlihatkan jelas, belum dijelaskan.
+4. "jawaban" (1–2 adegan): jawaban sederhana dengan sebab-akibat yang diucapkan narator ("ternyata…, makanya…"). Tidak ada twist kedua.
+5. "penutup" (1 adegan): satu kalimat narator yang ngena, lalu pertanyaan ke penonton.`;
 
 /* ---------- ide ---------- */
 export function promptIde({ kitab, sumber, masukan, viral = [], arsip = [], catatan = '', format = 'shorts' }) {
@@ -36,31 +53,32 @@ export function promptIde({ kitab, sumber, masukan, viral = [], arsip = [], cata
 WAJIB: tulis "jembatan_perilaku" = perilaku sehari-hari di balik tren itu (bukan trennya). Uji: kalau trennya dihapus, apakah cerita tetap jalan? Kalau tidak, TOLAK ide itu dan ganti. Jangan pakai tren SARA, politik, tragedi, atau yang menyerang orang sungguhan. Jangan memakai tokoh, nama, atau visual dari karya lain (Marvel, anime, film, game).`,
     tema: `SUMBER IDE: TEMA VOLUME. Turunkan dari tema Vol.${volumeAktif(kitab).no} "${volumeAktif(kitab).judul}". ${s(masukan)}`
   }[sumber] || '';
-  return `Kamu penulis utama ${F.jenis} "Kos Tanggal Tua" (${F.platform}; penonton Indonesia 18–34). Buat 5 IDE episode berdurasi ${F.durTeks}.${F.bab ? ' Ide video panjang harus cukup kaya untuk beberapa bab: lebih banyak petunjuk janggal, salah tebak warga yang bertingkat, dan satu subplot kecil, bukan Shorts yang dipanjangkan.' : ''}
+  return `Kamu penulis utama ${F.jenis} "Kos Tanggal Tua" (${F.platform}; penonton Indonesia 18–34). Buat 5 IDE episode berdurasi ${F.durTeks}.${F.bab ? ' Ide video panjang tetap SATU misteri sederhana; panjangnya datang dari dugaan warga yang bertingkat dan petunjuk yang bertambah, bukan dari misteri tambahan.' : ''} Tulis tiap ide sebagai satu cerita yang bisa diceritakan ulang orang lain dalam dua kalimat.
 
 ${teksKitab(kitab)}
 
 ${sumberTeks}
 
 ${ATURAN_CERITA(kitab, F)}
-${arsip.length ? `\nEPISODE YANG SUDAH ADA (jangan mengulang premis atau twist-nya):\n${arsip.map(a => `- ${a}`).join('\n')}\n` : ''}${s(catatan) ? `\nCATATAN SAYA: ${s(catatan)}\n` : ''}
+${arsip.length ? `\nEPISODE YANG SUDAH ADA (jangan mengulang premis atau jawabannya):\n${arsip.map(a => `- ${a}`).join('\n')}\n` : ''}${s(catatan) ? `\nCATATAN SAYA: ${s(catatan)}\n` : ''}
 ${BLOK_JSON}
-{"format":"ide-kos","ide":[{"judul":"pola [tokoh] [fakta], kok [kejanggalan]?","pertanyaan":"pertanyaan inti","sumber_ide":"${sumber}","keresahan":"","tren":"","jembatan_perilaku":"","tanpa_tren_tetap_jalan":true,"tokoh":["id"],"tamu":[{"nama":"","tampilan":""}],"lokasi":["id lokasi"],"beat":[${F.bab ? '"beat 1","beat 2","beat 3","beat 4","beat 5"' : '"beat 1","beat 2","beat 3"'}],"twist":["lapis 1","lapis 2","lapis 3 (haru)"],"teks_frame_pertama":"maks 6 kata","kalimat_pertama":"maks 8 kata","pertanyaan_penutup":""}]}
+{"format":"ide-kos","ide":[{"judul":"pola [tokoh] [fakta], kok [kejanggalan]?","pertanyaan":"pertanyaan inti","sumber_ide":"${sumber}","keresahan":"","tren":"","jembatan_perilaku":"","tanpa_tren_tetap_jalan":true,"tokoh":["id"],"tamu":[{"nama":"","tampilan":""}],"lokasi":["id lokasi"],"kejanggalan":"satu kalimat: hal aneh yang terlihat di layar","semua_mengira":"satu kalimat: tebakan warga (X)","ternyata":"satu kalimat pendek: jawaban sebenarnya (Y), manusiawi dan sehari-hari","petunjuk":"satu benda atau kebiasaan yang terlihat sebelum jawaban","oh_iya":"satu kalimat yang dibawa pulang penonton","cerita_dua_kalimat":"cerita utuh dalam 2 kalimat seperti diceritakan ulang penonton","dugaan":["tebakan warga 1","tebakan 2","tebakan 3"],"teks_frame_pertama":"maks 6 kata","kalimat_pertama":"maks 8 kata","pertanyaan_penutup":""}]}
+Sebelum menulis JSON, uji sendiri tiap ide: kalau "ternyata" butuh lebih dari 20 kata, atau "cerita_dua_kalimat" tidak bisa dipahami orang yang belum tahu apa-apa, buang ide itu dan ganti.
 Lokasi hanya dari daftar id: ${Object.keys(kitab.lokasi).join(', ')}. Isi tepat 5 ide.`;
 }
 export function promptJuriIde({ ideList, format = 'shorts' }) {
   const F = fmt(format), KR = F.bab ? KRITERIA_IDE_PANJANG : KRITERIA_IDE;
-  return `Kamu editor kejam konten ${F.bab ? 'YouTube' : 'pendek'} viral Indonesia. Nilai ${ideList.length} ide ${F.nama} (${F.durTeks}) "Kos Tanggal Tua" berikut. Jujur dan pelit nilai: 8 artinya layak tayang, 10 artinya pasti dibagikan.
+  return `Kamu editor kejam konten ${F.bab ? 'YouTube' : 'pendek'} viral Indonesia yang pernah melihat ribuan video gagal karena terlalu rumit. Nilai ${ideList.length} ide ${F.nama} (${F.durTeks}) "Kos Tanggal Tua" berikut dari sudut penonton yang menggulir layar, bukan juri festival. Ide pintar yang harus dipikir dua kali = nilai rendah. Ide sederhana yang langsung kena = nilai tinggi. Jujur dan pelit nilai: 8 artinya layak tayang, 10 artinya pasti dibagikan.
 
 KRITERIA (0–10):
 ${Object.entries(KR).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
 
 IDE:
-${ideList.map((x, i) => `${i + 1}. Judul: ${x.judul}\n   Pertanyaan: ${x.pertanyaan}\n   Sumber: ${x.sumber_ide}${x.tren ? ` (tren "${x.tren}", jembatan: ${x.jembatan_perilaku})` : ''}\n   Beat: ${(x.beat || []).join(' | ')}\n   Twist: ${(x.twist || []).join(' | ')}\n   Frame pertama: "${x.teks_frame_pertama}" · Kalimat pertama: "${x.kalimat_pertama}"\n   Penutup: ${x.pertanyaan_penutup}`).join('\n')}
+${ideList.map((x, i) => `${i + 1}. Judul: ${x.judul}\n   Yang terlihat janggal: ${x.kejanggalan || x.pertanyaan}\n   Semua mengira: ${x.semua_mengira || (x.beat || []).join(' | ')}\n   Ternyata: ${x.ternyata || (x.twist || []).join(' | ')}\n   Petunjuk: ${x.petunjuk || '-'}\n   Oh iya: ${x.oh_iya || '-'}\n   Sumber: ${x.sumber_ide}${x.tren ? ` (tren "${x.tren}", jembatan: ${x.jembatan_perilaku})` : ''}\n   Frame pertama: "${x.teks_frame_pertama}" · Kalimat pertama: "${x.kalimat_pertama}"\n   Penutup: ${x.pertanyaan_penutup}`).join('\n')}
 
-Ide lolos bila SEMUA kriteria ≥ ${NILAI_MIN}. Untuk yang tidak lolos, tulis perbaikan konkret.
+Ide lolos bila SEMUA kriteria ≥ ${NILAI_MIN}. Untuk tiap ide, tulis juga "kata_penonton": satu kalimat jujur yang akan dipikirkan penonton biasa setelah menonton (mis. "Lah, cuma gitu?" atau "Ya ampun, aku juga pernah"). Untuk yang tidak lolos, tulis perbaikan konkret yang MENYEDERHANAKAN, bukan menambah.
 ${BLOK_JSON}
-{"format":"nilai-ide","nilai":[{"no":1,"kriteria":{${Object.keys(KR).map(k => `"${k}":0`).join(',')}},"lolos":false,"alasan":"1 kalimat","perbaikan":"apa yang harus diubah"}]}`;
+{"format":"nilai-ide","nilai":[{"no":1,"kriteria":{${Object.keys(KR).map(k => `"${k}":0`).join(',')}},"lolos":false,"kata_penonton":"","alasan":"1 kalimat","perbaikan":"apa yang harus diubah"}]}`;
 }
 
 /* ---------- paket naskah ---------- */
@@ -69,19 +87,19 @@ export const contohPaket = (F = fmt()) => `{
  "judul":"[tokoh] [fakta], kok [kejanggalan]?",
  "pertanyaan":"pertanyaan inti",
  "teks_frame_pertama":"maks 6 kata",
+ "inti":{"kejanggalan":"satu kalimat","semua_mengira":"satu kalimat (X)","ternyata":"satu kalimat pendek (Y)","petunjuk":"benda atau kebiasaan","oh_iya":"satu kalimat yang dibawa pulang penonton","cerita_dua_kalimat":"cerita utuh dalam 2 kalimat"},
  "label":{"sumber_ide":"keresahan|tren|tema","tren":"","jembatan_perilaku":"","tema_volume":"","lokasi":["id"],"tamu":["id"]},
  "palet":["siang","haru"],
  "adegan":[
-  {"no":1,${F.bab ? '"bab":"judul bab 1 (hanya di adegan pertama tiap bab)",' : ''}"beat":"pertanyaan","lokasi":"id lokasi","waktu":"siang","palet":"siang","suasana":"","musik":"misteri","sfx":["ding"],
+  {"no":1,${F.bab ? '"bab":"judul bab 1 (hanya di adegan pertama tiap bab)",' : ''}"beat":"kejanggalan","lokasi":"id lokasi","waktu":"siang","palet":"siang","suasana":"","musik":"misteri","sfx":["ding"],
    "tokoh":[{"id":"dodo","posisi":"kiri","ekspresi":"curiga","aksi":"jalan_masuk"},{"id":"tata","posisi":"kanan","ekspresi":"biasa","aksi":"diam"}],
    "sisipan":["bakso"],
    "baris":[{"oleh":"pak_rt","teks":"maks 8 kata di baris pertama episode","gaya":"bisik penasaran"},{"oleh":"dodo","teks":"","gaya":"panik tertahan","ekspresi":"kaget"}]}
  ],
- "twist":["lapis 1","lapis 2","lapis 3"],
  "pertanyaan_penutup":"pertanyaan pemancing komentar",
- "youtube":{"judul":"sama dengan judul atau variasinya, maks 70 karakter","deskripsi":"${F.bab ? '4–6 kalimat tanpa bocoran twist' : '2–3 kalimat tanpa bocoran'}","komentar_sematan":"pertanyaan penutup versi komentar","tagar":["kostanggaltua"${F.bab ? ',"animasiindonesia"' : ',"shorts"'}]},
+ "youtube":{"judul":"sama dengan judul atau variasinya, maks 70 karakter","deskripsi":"${F.bab ? '4–6 kalimat tanpa bocoran jawaban' : '2–3 kalimat tanpa bocoran jawaban'}","komentar_sematan":"pertanyaan penutup versi komentar","tagar":["kostanggaltua"${F.bab ? ',"animasiindonesia"' : ',"shorts"'}]},
  "caption":{"ig":"","tiktok":"","fb":""},
- "komik":{"judul":"","logline":"","hook_sampul":"","beat":[{"hal":2,"isi":"kilas depan"},{"hal":3,"isi":""}],"twist":"","pertanyaan_penutup":""}
+ "komik":{"judul":"","logline":"","hook_sampul":"","beat":[{"hal":2,"isi":"kilas depan"},{"hal":3,"isi":""}],"jawaban":"","pertanyaan_penutup":""}
 }`;
 export const CONTOH_PAKET = contohPaket();
 export function daftarAsetTersedia(kitab, aset) {
@@ -103,19 +121,27 @@ IDE TERPILIH:
 Judul: ${s(ide.judul)}
 Pertanyaan: ${s(ide.pertanyaan)}
 Sumber: ${s(ide.sumber_ide)}${ide.tren ? ` · tren "${s(ide.tren)}" · jembatan perilaku: ${s(ide.jembatan_perilaku)}` : ''}
-Beat: ${(ide.beat || []).join(' | ')}
-Twist: ${(ide.twist || []).join(' | ')}
+Yang terlihat janggal: ${s(ide.kejanggalan) || s(ide.pertanyaan)}
+Semua mengira: ${s(ide.semua_mengira) || (ide.beat || []).join(' | ')}
+Dugaan warga: ${(ide.dugaan || []).join(' | ')}
+Ternyata: ${s(ide.ternyata) || (ide.twist || []).join(' | ')}
+Petunjuk: ${s(ide.petunjuk)}
+Oh iya: ${s(ide.oh_iya)}
+Cerita dalam dua kalimat: ${s(ide.cerita_dua_kalimat)}
 Frame pertama: "${s(ide.teks_frame_pertama)}" · Kalimat pertama: "${s(ide.kalimat_pertama)}"
 Penutup: ${s(ide.pertanyaan_penutup)}
 
 ${ATURAN_CERITA(kitab, F)}
+
+${STRUKTUR(F)}
 
 ATURAN PRODUKSI (wajib, mesin menolak bila dilanggar):
 - HANYA pakai aset yang ada. Lokasi: ${t.lok.join(', ')}. Tokoh: ${t.tok.join(', ')}. Benda sisipan: ${t.bnd.join(', ') || '(belum ada, kosongkan "sisipan")'}. Bila cerita butuh tokoh tamu, pakai slot tamu_1/tamu_2/tamu_3 dan isi "tamu_baru" di label: [{"id":"tamu_1","nama":"","tampilan":"","suara":"perempuan tua lembut"}].
 - ${F.adegan[0]}–${F.adegan[1]} adegan, total ${F.durTeks} (sekitar ${k0}–${k1} kata ucapan; suara narator dibaca pelan dan ekspresif, jadi jangan lebih dari ${k1} kata). Tiap adegan ${F.durAdegan}.${F.bab ? ` Isi "bab" (judul bab pendek, 2–5 kata, tanpa bocoran) di adegan PERTAMA tiap bab; ${F.bab[0]}–${F.bab[1]} bab.` : ''}
 - Baris pertama episode: oleh narator "${nar}", maks 8 kata, langsung pada kejanggalan. "teks_frame_pertama" maks 6 kata.
 - NARATOR DOMINAN (gaya Lorong Sebelas): narator "${nar}" menuturkan 80–90% kata ucapan, seperti teman yang bercerita. Tokoh lain HANYA menyela dengan kalimat pendek (maks 8 kata) yang paling lucu, paling menegangkan, atau paling menyentuh. Sepanjang episode hanya SATU tokoh selain narator yang bersuara (tokoh lain boleh tampil tapi diam; ucapan mereka diceritakan narator). Narator boleh menirukan atau mengutip tokoh lain dalam narasinya.
-- Kalimat narasi pendek dan berirama (5–14 kata), satu gagasan per baris, supaya teks layar enak dibaca.
+- Kalimat narasi pendek dan berirama (paling panjang 12 kata), satu gagasan per baris, bahasa lisan sehari-hari. Hindari kalimat yang hanya bisa dipahami kalau penonton ingat detail adegan sebelumnya; sebut lagi nama tokoh atau bendanya.
+- Isi "inti" persis sesuai cerita yang kamu tulis. Mesin dan juri penonton akan mencocokkan cerita ulang penonton dengan "inti" ini.
 - Tiap baris punya "gaya" = arahan cara membaca yang pas dengan suasana adegan (mis. "bisik penasaran", "panik tertahan", "haru pelan", "sok berwibawa", "ketawa kecil"). Baris maks 25 kata.
 - "aksi" tokoh hanya dari: ${Object.keys(AKSI).join(', ')}. "posisi": kiri, tengah, kanan (maks 3 tokoh per adegan). "ekspresi": biasa, kaget, curiga, senang (Pak RT: santai, sinis, kaget).
 - Adegan berkelompok: 2–3 tokoh berjalan bersama sambil menebak pakai aksi "jalan_bersama".
@@ -123,9 +149,9 @@ ATURAN PRODUKSI (wajib, mesin menolak bila dilanggar):
 - "sisipan" (gambar dekat benda): MAKSIMAL 2 di seluruh episode, hanya di momen petunjuk penting atau kejutan; adegan lain isi []. Satu benda per adegan.
 - "suasana" dari: ${Object.keys(SUASANA).filter(Boolean).join(', ')} atau kosong (""). Kosongkan untuk adegan biasa, termasuk malam biasa; "gelap" hanya bila cerita memang butuh remang (mati lampu, seram). "musik" dari: ${MUSIK.join(', ')}. "sfx" dari: ${SFX.join(', ')}.
 - WARNA: "palet" dari ${Object.keys(PALET).join(', ')}. ${ATURAN_WARNA} Isi "palet" di atas dengan 1–2 palet yang dipakai.
-- "beat" adegan dari: pertanyaan, eskalasi, twist1, twist2, twist3, penutup.
-- Caption: IG 2–4 kalimat + pertanyaan; TikTok 1–2 kalimat santai; FB 2–3 kalimat yang mengajak berbagi pengalaman. Tanpa bocoran twist. Tanpa jualan (mesin menambah ajakan sendiri).
-- "komik": ringkasan untuk komik carousel 12 slide dari cerita yang sama (tempo komik berbeda dengan video): judul, logline, hook sampul, beat per halaman 2–11, twist, pertanyaan penutup.
+- "beat" adegan dari: kejanggalan, dugaan, petunjuk, jawaban, penutup (lihat STRUKTUR).
+- Caption: IG 2–4 kalimat + pertanyaan; TikTok 1–2 kalimat santai; FB 2–3 kalimat yang mengajak berbagi pengalaman. Tanpa bocoran jawaban. Tanpa jualan (mesin menambah ajakan sendiri).
+- "komik": ringkasan untuk komik carousel 12 slide dari cerita yang sama (tempo komik berbeda dengan video): judul, logline, hook sampul, beat per halaman 2–11, jawaban, pertanyaan penutup.
 ${s(catatan) ? `\nCATATAN SAYA: ${s(catatan)}\n` : ''}
 ${BLOK_JSON}
 ${contohPaket(F)}`;
@@ -193,4 +219,67 @@ Aturan:
 ${BLOK_JSON}
 
 ${JSON.stringify(paket)}`;
+}
+
+/* ---------- juri penonton (v1.2) ----------
+   Gemini membaca naskah sebagai tiga penonton yang menggulir sekali. Yang diberikan hanya apa yang dilihat dan didengar
+   penonton (judul, teks layar, tokoh di layar, ucapan bernomor), tanpa catatan ide, beat, inti, atau arahan gaya. */
+export function teksTontonan(paket, kitab) {
+  let no = 0; const nar = kitab.narator;
+  const adegan = (paket.adegan || []).map((a, i) => {
+    const lok = kitab.lokasi[a.lokasi]?.nama || a.lokasi, tampil = (a.tokoh || []).map(t => `${kitab.tokoh[t.id]?.nama || t.id}${t.aksi && t.aksi !== 'diam' ? ` (${String(t.aksi).replace(/_/g, ' ')})` : ''}`).join(', ');
+    const sis = (a.sisipan || []).map(b => kitab.benda[b]?.nama || b).join(', ');
+    const baris = (a.baris || []).map(b => `${++no}. ${b.oleh === nar ? `${kitab.tokoh[nar]?.nama || 'Narator'} (suara narator)` : kitab.tokoh[b.oleh]?.nama || b.oleh}: "${s(b.teks)}"`).join('\n');
+    return `[Gambar ${i + 1}: ${lok}, ${a.waktu === 'malam' ? 'malam' : 'siang'}. Di layar: ${tampil || 'tidak ada tokoh'}${sis ? `. Gambar dekat: ${sis}` : ''}]\n${baris}`;
+  }).join('\n');
+  return { teks: `JUDUL VIDEO: ${s(paket.judul)}\nTEKS BESAR DI DETIK PERTAMA: "${s(paket.teks_frame_pertama)}"\n${adegan}\n[Akhir video, teks di layar: "${s(paket.pertanyaan_penutup)}"]`, jumlahBaris: no };
+}
+export function promptJuriPenonton({ paket, kitab, format = 'shorts' }) {
+  const F = fmt(format), t = teksTontonan(paket, kitab);
+  return `Ini simulasi penonton, bukan penilaian kritikus. Perankan TIGA penonton Indonesia yang sedang menggulir ${F.bab ? 'YouTube' : 'Shorts/Reels/TikTok'} dan menemukan video animasi di bawah. Masing-masing menonton SEKALI, tanpa mengulang, tanpa tahu maksud penulis, dengan perhatian setengah seperti orang sungguhan.
+
+${PENONTON.map((p, i) => `${i + 1}. ${p.nama}: ${p.siapa}.`).join('\n')}
+
+Aturan main (jujur, jangan sopan):
+- Baca baris demi baris seolah mendengar dan melihatnya untuk pertama kali. Kalau di satu baris kamu bingung siapa, apa, atau kenapa, catat nomornya. Kalau kamu bosan atau bingung sampai mau menggulir pergi, catat di baris berapa kamu pergi; sesudah itu kamu tidak tahu lanjutan ceritanya.
+- Ceritakan ulang apa yang kamu tangkap dalam 2 kalimat dengan bahasamu sendiri (apa yang janggal, dan apa jawabannya menurutmu). Kalau kamu pergi sebelum jawaban, tulis apa yang kamu kira.
+- Sebut momen yang paling terasa (lucu, haru, atau "oh iya, bener juga ya"), atau tulis "tidak ada" kalau memang tidak ada.
+- Tulis komentar yang benar-benar akan kamu ketik di kolom komentar (boleh pendek, boleh tidak berkomentar sama sekali).
+- Jangan memuji karena sopan. Penonton sungguhan tidak sopan: mereka pergi.
+
+VIDEO:
+${t.teks}
+
+${BLOK_JSON}
+{"format":"nilai-penonton","penonton":[{"nama":"${PENONTON[0].nama}","cerita_ulang":"2 kalimat","baris_bingung":[{"no":0,"kenapa":""}],"pergi_di_baris":null,"momen":"","oh_iya":false,"komentar":""}],"saran":["perbaikan dari sudut penonton: apa yang disederhanakan atau dibuat lebih jelas"]}
+Isi tepat 3 penonton. "pergi_di_baris" = null kalau menonton sampai habis. Nomor baris 1–${t.jumlahBaris}.`;
+}
+export function promptCocokInti({ paket, hasil }) {
+  const i = paket.inti || {};
+  return `Sekarang kamu bukan penonton lagi, tapi pemeriksa. Ini inti cerita yang DIMAKSUD penulis:
+- Yang janggal: ${s(i.kejanggalan) || s(paket.pertanyaan)}
+- Semua mengira: ${s(i.semua_mengira) || '-'}
+- Ternyata: ${s(i.ternyata) || (paket.twist || []).slice(-1)[0] || '-'}
+- Oh iya: ${s(i.oh_iya) || '-'}
+
+Cerita ulang ketiga penonton tadi:
+${(hasil.penonton || []).map(p => `- ${p.nama}: ${p.cerita_ulang}`).join('\n')}
+
+Untuk tiap penonton, apakah ia menangkap JAWABAN yang dimaksud ("ternyata") dengan benar? Ketat: menangkap sebagian atau salah menangkap alasannya = tidak cocok.
+${BLOK_JSON}
+{"format":"cocok-inti","cocok":[{"nama":"","cocok":false,"alasan":"1 kalimat"}]}`;
+}
+export function promptRevisiPenonton({ hasil, cocok, paket, kitab }) {
+  const t = teksTontonan(paket, kitab).teks.split('\n');
+  const cari = no => t.find(x => x.startsWith(no + '. ')) || '';
+  const bingung = (hasil.penonton || []).flatMap(p => (p.baris_bingung || []).map(b => `- Baris ${b.no} (${p.nama}): ${b.kenapa}\n  ${cari(b.no)}`));
+  const pergi = (hasil.penonton || []).filter(p => p.pergi_di_baris).map(p => `- ${p.nama} pergi di baris ${p.pergi_di_baris}: ${cari(p.pergi_di_baris)}`);
+  const tanpaOh = (hasil.penonton || []).filter(p => !p.oh_iya).map(p => p.nama);
+  const salah = (cocok?.cocok || []).filter(c => !c.cocok).map(c => `- ${c.nama} salah menangkap jawaban: ${c.alasan}`);
+  return `Tiga penonton uji menonton naskahmu. Hasilnya jujur dan harus diperbaiki. Perbaiki dengan MENYEDERHANAKAN dan memperjelas, bukan menambah cerita atau twist baru.
+${bingung.length ? `\nBARIS YANG MEMBINGUNGKAN:\n${bingung.join('\n')}` : ''}${pergi.length ? `\n\nPENONTON PERGI DI SINI:\n${pergi.join('\n')}` : ''}${salah.length ? `\n\nJAWABAN TIDAK SAMPAI:\n${salah.join('\n')}` : ''}${tanpaOh.length ? `\n\nTIDAK MERASAKAN MOMEN "OH IYA": ${tanpaOh.join(', ')}. Buat jawaban lebih dekat dengan hidup sehari-hari dan ucapkan sebab-akibatnya dengan jelas lewat narator.` : ''}
+${(hasil.saran || []).length ? `\nSARAN PENONTON:\n${hasil.saran.map(x => `- ${x}`).join('\n')}` : ''}
+
+Inti cerita tetap: ${s(paket.inti?.cerita_dua_kalimat) || s(paket.inti?.ternyata)}. Jaga lima ketukan, kalimat narator maks 12 kata, maks 3 tokoh di layar.
+Kembalikan PAKET LENGKAP dengan format yang sama (termasuk "inti"). ${BLOK_JSON}`;
 }

@@ -2,19 +2,19 @@
    bergerak dengan kecepatan berbeda), kamera otomatis (lebar/sedang/dekat dengan latar buram, sisipan benda), suasana
    (kabut, partikel, kedip, hujan), kitab warna, teks besar kata per kata, musik dan efek, lalu render MP4 per potongan
    adegan yang bisa dilanjutkan (potongan yang tidak berubah tidak dirender ulang). */
-import { PALET } from './data.js?v=9';
+import { PALET } from './data.js?v=10';
 import { idb, bmp } from './simpan.js';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js?v=9';
-import { barisRata, waktuKata, SR } from './audio.js?v=9';
-import { ambilLaju } from './validasi.js?v=9';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js?v=10';
+import { barisRata, waktuKata, SR } from './audio.js?v=10';
+import { ambilLaju } from './validasi.js?v=10';
 
 const lerp = (a, b, t) => a + (b - a) * t, jepit = (v, a, b) => Math.max(a, Math.min(b, v));
 const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 function acak(seed) { let x = 0; const s = String(seed); for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 8) & 0xffff) / 65536; }; }
 export const UKURAN = { '9:16': [1080, 1920], '16:9': [1920, 1080] };
-export const VERSI_RENDER = 5;
+export const VERSI_RENDER = 6;
 /* sisipan benda: paling banyak 2 per episode, di momen petunjuk atau kejutan (twist dulu, lalu eskalasi) */
-const PRIORITAS_SISIPAN = { twist1: 0, twist2: 1, eskalasi: 2, pertanyaan: 3, twist3: 4, penutup: 5 };
+const PRIORITAS_SISIPAN = { petunjuk: 0, jawaban: 1, twist1: 0, twist2: 1, eskalasi: 2, kejanggalan: 2, dugaan: 3, pertanyaan: 3, twist3: 4, penutup: 5 };
 export function pilihSisipanOtomatis(adegan, adaGambar = () => true, maks = 2) {
   const calon = (adegan || []).map((a, i) => ({ a, i })).filter(x => (x.a.sisipan || []).length);
   calon.sort((x, y) => (adaGambar(y.a.sisipan[0]) - adaGambar(x.a.sisipan[0])) || ((PRIORITAS_SISIPAN[x.a.beat] ?? 6) - (PRIORITAS_SISIPAN[y.a.beat] ?? 6)) || x.i - y.i);
@@ -152,8 +152,8 @@ function tataTokoh(P, ai, t) {
     let wx = dasarX, jalan = 0, arah = posAwal <= 0 ? 1 : -1, jarakTempuh = 0;
     const h = tinggi * inf.rel, S = h * 0.11 * 2; // satu siklus = 2 langkah
     const dur = Math.min(2.4, (s1 - s0) * 0.45), u = t - s0;
-    if (x.aksi === 'jalan_masuk') { const mulaiX = (posAwal <= 0 ? -1 : 1) * W * 0.75; const f = jepit(u / dur, 0, 1), e = mudah(f); wx = lerp(mulaiX, dasarX, e); arah = posAwal <= 0 ? 1 : -1; jalan = f < 1 ? 1 : 0; jarakTempuh = Math.abs(wx - mulaiX); }
-    else if (x.aksi === 'jalan_keluar') { const tKel = s1 - dur, f = jepit((t - tKel) / dur, 0, 1), e = mudah(f), akhirX = (posAwal <= 0 ? -1 : 1) * W * 0.8; wx = lerp(dasarX, akhirX, e); arah = posAwal <= 0 ? -1 : 1; jalan = f > 0 && f < 1 ? 1 : 0; jarakTempuh = Math.abs(wx - dasarX); }
+    if (x.aksi === 'jalan_masuk') { const mulaiX = (posAwal <= 0 ? -1 : 1) * W * 0.75; const f = jepit(u / dur, 0, 1), e = mudah(f); wx = lerp(mulaiX, dasarX, e); arah = posAwal <= 0 ? 1 : -1; jalan = f < 1 ? Math.min(1, (1 - f) / 0.12) : 0; jarakTempuh = Math.abs(wx - mulaiX); }
+    else if (x.aksi === 'jalan_keluar') { const tKel = s1 - dur, f = jepit((t - tKel) / dur, 0, 1), e = mudah(f), akhirX = (posAwal <= 0 ? -1 : 1) * W * 0.8; wx = lerp(dasarX, akhirX, e); arah = posAwal <= 0 ? -1 : 1; jalan = f > 0 && f < 1 ? Math.min(1, f / 0.12) : 0; jarakTempuh = Math.abs(wx - dasarX); }
     else if (bersama && x.aksi === 'jalan_bersama') { const v = S / 1.15; wx = dasarX + v * u; arah = 1; jalan = 1; jarakTempuh = v * u; }
     out.push({ id: x.id, R, kucing, wx, dasarX: bersama && x.aksi === 'jalan_bersama' ? wx : dasarX, lantai, tinggi: h, jalan, arah, fase: jarakTempuh / S, aksi: x.aksi || 'diam', ekspresi: x.ekspresi || (kucing ? 'santai' : 'biasa'), posAwal });
   });

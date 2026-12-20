@@ -1,6 +1,6 @@
 /* Studio Kos v1.1 · data bawaan: Kitab dunia Kos Tanggal Tua (konsep baru 20 Des 2026), suara terkunci,
    kitab warna, lokasi, benda sisipan, dan spesifikasi paket aset. Semua bisa diubah di tab Kitab. */
-export const VERSI = '1.1.8';
+export const VERSI = '1.2.0';
 
 /* 5 palet dari kitab-warna-v1: langit, latar utama, bayangan, aksen cahaya, warna tokoh yang menonjol */
 export const PALET = {
@@ -23,11 +23,13 @@ export const SUARA_GEMINI = {
 const tk = (nama, peran, jenis, tampilan, ingin, cela, lembut, gaya, suara, extra = {}) =>
   ({ nama, peran, jenis, tampilan, watak: { ingin, cela, lembut }, gaya_bicara: gaya, suara, aktif: true, ...extra });
 
+export const NADA_LAMA = 'Lucu receh, penasaran, lalu hangat. Provokatif positif: kejanggalan memancing prasangka, twist membuat penonton malu sendiri karena sudah berprasangka. Aman untuk remaja dan dewasa muda.';
+export const NADA_BARU = 'Lucu receh, penasaran, lalu hangat. Satu kejanggalan kecil membuat warga menebak yang jelek; jawabannya sederhana dan manusiawi, membuat penonton bilang "oh iya, bener juga ya". Aman untuk remaja dan dewasa muda.';
 export function kitabBawaan() {
   return {
     dunia: 'Kos Tanggal Tua: rumah kos dua lantai di Gang Kenanga, kampung kota di Indonesia. Gangnya sempit, tetangganya saling kenal, gosip menyebar lebih cepat dari sinyal. Setiap cerita berangkat dari satu kejanggalan kecil sehari-hari yang memancing rasa penasaran, lalu dibuka dengan twist yang manusiawi.',
     gang: 'Gang Kenanga: jalan semen selebar satu motor, jemuran di pagar, pos ronda di mulut gang, warung Bu Tagih di pojok, laundry dan konter pulsa berhadapan, musala kecil di ujung.',
-    nada: 'Lucu receh, penasaran, lalu hangat. Provokatif positif: kejanggalan memancing prasangka, twist membuat penonton malu sendiri karena sudah berprasangka. Aman untuk remaja dan dewasa muda.',
+    nada: NADA_BARU,
     pagar: 'Tanpa SARA, politik, tragedi nyata atau berita duka, body shaming, kata kasar, darah, konten seksual, mengolok profesi atau orang sungguhan. Tidak memakai tokoh atau visual dari karya lain (Marvel, anime, film, game).',
     kata_terlarang: 'anjing, bangsat, goblok, tolol, bego, kafir',
     narator: 'pak_rt',
@@ -105,13 +107,13 @@ export const LARANGAN_LATAR = 'people, characters, animals, readable text, lette
 
 /* kriteria juri Gemini untuk ide dan paket */
 export const KRITERIA_IDE = {
+  paham_3_detik: 'judul + teks frame pertama langsung dipahami dalam 3 detik tanpa penjelasan apa pun',
   relatable: 'penonton langsung merasa "ini aku banget" atau kenal orang seperti itu',
-  kejanggalan: 'judul memancing satu pertanyaan yang jelas sebelum video diputar',
-  keterkaitan_tren: 'bila memakai tren: jembatan perilaku jelas dan cerita tetap jalan tanpa tren (tanpa tren beri nilai 10 bila tidak relevan)',
-  provokatif_positif: 'memancing prasangka atau debat ringan, lalu twist membuatnya manusiawi tanpa menyakiti siapa pun',
-  hook: 'detik 0–3: gambar pertama dan kalimat pertama langsung membuat penasaran',
-  twist: 'tiga lapis twist yang tidak tertebak tapi adil',
-  komentar: 'pertanyaan penutup memancing komentar panjang'
+  jawaban_manusiawi: 'jawaban sebenarnya sederhana, masuk akal, dan dekat dengan hidup sehari-hari (bukan kebetulan, bukan teknologi, bukan aturan aneh, bukan twist di atas twist)',
+  oh_iya: 'jawaban memberi momen "oh iya, bener juga ya" yang dibawa pulang penonton, lucu atau menyentuh',
+  adil: 'petunjuknya bisa dilihat penonton sebelum jawaban dibuka, jadi jawaban terasa adil, bukan disulap',
+  keterkaitan_tren: 'bila memakai tren: jembatan perilaku jelas dan cerita tetap jalan tanpa tren (tanpa tren beri nilai 10)',
+  komentar: 'pertanyaan penutup membuat penonton ingin menceritakan pengalamannya sendiri'
 };
 export const KRITERIA_PAKET = {
   hook: 'detik 0–3 (teks frame pertama ≤ 6 kata, kalimat pertama ≤ 8 kata, langsung pada kejanggalan)',
@@ -127,6 +129,12 @@ export const KRITERIA_PAKET = {
   aman: 'tidak menyentuh SARA, politik, tragedi, atau karya orang lain'
 };
 export const NILAI_MIN = 8;
+/* juri naskah v1.2: tiga penonton manusia yang menggulir sekali, bukan kritikus */
+export const PENONTON = [
+  { nama: 'Raka', siapa: 'mahasiswa 21 tahun, anak kos, menonton sambil rebahan jam 11 malam, jempolnya siap menggulir begitu bosan atau bingung, paham bahasa gaul' },
+  { nama: 'Sinta', siapa: 'pekerja muda 26 tahun, menonton di angkot sepulang kerja dengan perhatian setengah, mengandalkan teks di layar, tidak mau berpikir keras' },
+  { nama: 'Bu Rina', siapa: 'ibu muda 31 tahun, menonton sambil menidurkan anak, suka cerita hangat, tidak paham istilah gaul atau internet, cepat pergi kalau ceritanya ribet' }
+];
 
 /* format episode: dipilih di awal; ide, naskah, juri, durasi, ukuran video, dan teks unggah ikut menyesuaikan */
 export const FORMAT = {
@@ -150,8 +158,8 @@ export const CONTOH_JUDUL = ['Bu Tagih Tinggal Sendiri, Kok Beli Bakso Dua Porsi
 
 /* jenis aksi tokoh yang bisa dirakit studio */
 export const AKSI = {
-  diam: 'berdiri, bernapas, berkedip', bicara: 'berdiri dan bicara dengan gerak tangan', jalan_masuk: 'berjalan masuk dari tepi layar', jalan_keluar: 'berjalan keluar layar',
-  jalan_bersama: 'berjalan berdampingan (kamera ikut)', lompat: 'melompat kaget', tunjuk: 'menunjuk ke depan', angkat_tangan: 'dua tangan terangkat', mengintip: 'condong mengintip'
+  diam: 'berdiri, bernapas, berkedip', bicara: 'berdiri dan bicara (tangan tetap di samping badan)', jalan_masuk: 'berjalan masuk dari tepi layar', jalan_keluar: 'berjalan keluar layar',
+  jalan_bersama: 'berjalan berdampingan (kamera ikut)', lompat: 'lompatan kecil kaget, dua tangan sedikit terbuka', tunjuk: 'menunjuk dengan satu tangan setinggi dada', angkat_tangan: 'kaget, dua tangan sedikit terbuka (tidak di atas kepala)', mengintip: 'condong mengintip'
 };
 export const SUASANA = { '': 'tanpa', kabut: 'kabut tipis', partikel: 'debu/kunang-kunang melayang', kedip: 'lampu berkedip', hujan: 'hujan', gelap: 'gelap remang (hanya bila cerita memintanya: mati lampu, adegan seram, mengendap-endap)' };
 export const MUSIK = ['santai', 'lucu', 'tegang', 'misteri', 'haru'];

@@ -1,14 +1,14 @@
 /* Studio Kos v1.1 · satu naskah → Shorts 2D bergerak + teks semua platform + komik. Tanpa AI di dalam dasbor. */
-import { FORMAT, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=9';
+import { FORMAT, NADA_LAMA, NADA_BARU, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=10';
 import { idb, hapus, hapusAwalan, bmp, lupakan, semuaKunci } from './simpan.js';
-import * as AS from './aset.js?v=9';
-import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson } from './prompt.js?v=9';
-import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju } from './validasi.js?v=9';
-import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=9';
+import * as AS from './aset.js?v=10';
+import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson, promptJuriPenonton, promptCocokInti, promptRevisiPenonton, teksTontonan } from './prompt.js?v=10';
+import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju, periksaPenonton, periksaCocok, nilaiPenonton } from './validasi.js?v=10';
+import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=10';
 import * as TTS from './tts.js?v=2';
-import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, pilihSisipanOtomatis, tinggiRelatif } from './produksi.js?v=9';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=9';
-import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=9';
+import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, pilihSisipanOtomatis, tinggiRelatif } from './produksi.js?v=10';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=10';
+import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=10';
 import { kirimKeStudioEpisode, ideKomik } from './komik.js';
 import { eksporStudio, imporStudio } from './cadangan.js';
 import { promptRisetViral, periksaRiset, viralSegar } from '../episode/riset.js?v=2';
@@ -31,6 +31,8 @@ let KITAB = await idb('kitab');
 if (!KITAB) { KITAB = kitabBawaan(); await idb('kitab', KITAB); }
 else { const b = kitabBawaan(); for (const k of ['tokoh', 'lokasi', 'benda']) for (const id in b[k]) if (!KITAB[k][id]) KITAB[k][id] = b[k][id]; if (!KITAB.palet) KITAB.palet = b.palet; }
 // v1.1.7: Mbak Laundry memakai kaki dari gambar asli (rok/celemek), kecuali Bapak sudah mengaturnya sendiri
+// v1.2: nada bawaan lama ("twist") diganti nada baru, kecuali Bapak sudah menulis nada sendiri
+if (KITAB.nada === NADA_LAMA) { KITAB.nada = NADA_BARU; KITAB.dunia = String(KITAB.dunia || '').replace('lalu dibuka dengan twist yang manusiawi', 'lalu dijawab dengan alasan sederhana yang manusiawi'); await idb('kitab', KITAB); }
 if (!KITAB.migrasi117) { const ml = KITAB.tokoh.mbak_laundry; if (ml && ml.pakaian === 'celana' && !ml.pakaianDiatur) ml.pakaian = 'rok'; KITAB.migrasi117 = true; await idb('kitab', KITAB); }
 let ASET = (await idb('aset')) || {};
 let EPS = (await idb('eps')) || [];
@@ -316,7 +318,7 @@ async function lihatGerak(id, wadah) {
     else { aksi = siklus < 10 ? 'tunjuk' : 'angkat_tangan'; wajah = wajahUrut[5 + Math.floor((siklus - 8) / 1) % 4]; }
     const P = hitungPose(R, { aksi, t, arah: 1, jalan, fase, bicara: aksi === 'bicara' ? 0.6 : 0 });
     gambarTokoh(c, R, P, { x, y: 690, skala, wajah: R.jenis === 'kucing' ? (siklus < 4 ? 'santai' : wajah === 'kaget' ? 'kaget' : 'sinis') : wajah, goyangRambut: Math.sin(t * 7) * R.h * 0.004 * jalan, tali: Math.sin(t * 6) * 0.3 * jalan, arah: 1, jalan, t });
-    c.fillStyle = '#1B2A4A'; c.font = '20px system-ui'; c.fillText(siklus < 4 ? 'berjalan (kaki terkunci)' : siklus < 8 ? 'bicara (mulut 3 bentuk)' : 'ekspresi & gerak tangan', 16, 30);
+    c.fillStyle = '#1B2A4A'; c.font = '20px system-ui'; c.fillText(siklus < 4 ? (R.rok ? 'bergeser (rok tidak terbelah)' : 'melangkah') : siklus < 8 ? 'bicara (mulut 3 bentuk, tangan diam)' : siklus < 10 ? 'menunjuk setinggi dada' : 'kaget, dua tangan terbuka', 16, 30);
     animGerak.raf = requestAnimationFrame(langkah);
   };
   animGerak = { cv, raf: 0 }; langkah();
@@ -345,7 +347,7 @@ function ideUI() {
   }
   const inp = el('input', { value: EP.masukan || '', placeholder: 'keresahan / tren / sudut tema (opsional)', style: 'width:100%;box-sizing:border-box' }, k); inp.oninput = () => { EP.masukan = inp.value; simpanNanti(simpan.eps); };
   const cat = el('input', { value: EP.catatan || '', placeholder: 'catatan untuk AI (opsional)', style: 'width:100%;box-sizing:border-box;margin-top:6px' }, k); cat.oninput = () => { EP.catatan = cat.value; simpanNanti(simpan.eps); };
-  const arsip = EPS.filter(e => e !== EP && e.paket).map(e => `${e.paket.judul} (twist: ${(e.paket.twist || []).slice(-1)[0] || ''})`);
+  const arsip = EPS.filter(e => e !== EP && e.paket).map(e => `${e.paket.judul} (jawaban: ${e.paket.inti?.ternyata || (e.paket.twist || []).slice(-1)[0] || ''})`);
   const b = el('div', { className: 'bar' }, w);
   btn('1. Salin prompt ide (ChatGPT)', () => salin(promptIde({ kitab: KITAB, sumber: EP.sumber, masukan: EP.masukan, viral: VIRAL.filter(v => (EP.viralDipilih || []).includes(v.id)), arsip, catatan: EP.catatan, format: formatEp() })), b, 'utama');
   const ta = el('textarea', { rows: 4, placeholder: '2. Tempel jawaban ide dari ChatGPT' }, w), b2 = el('div', { className: 'bar' }, w);
@@ -360,8 +362,8 @@ function ideUI() {
       const h = el('div', { className: 'bar' }, kk); el('b', { textContent: `${i + 1}. ${x.judul}` }, h);
       if (n) el('span', { className: 'skor ' + skorKelas(n.min), textContent: `min ${n.min} · rata ${n.rata}` }, h);
       if (x.tolak) el('span', { className: 'err', textContent: 'ditolak' }, h);
-      el('div', { className: 'ket', innerHTML: `${esc(x.pertanyaan)}<br>Beat: ${esc((x.beat || []).join(' → '))}<br>Twist: ${esc((x.twist || []).join(' → '))}<br>Frame pertama: "<b>${esc(x.teks_frame_pertama)}</b>" · Penutup: ${esc(x.pertanyaan_penutup)}${x.tren ? `<br>Tren: ${esc(x.tren)} · jembatan: ${esc(x.jembatan_perilaku)}` : ''}${x.catatan?.length ? `<br><span class="kuning">${esc(x.catatan.join('; '))}</span>` : ''}` }, kk);
-      if (n) el('div', { className: 'ket', innerHTML: Object.keys({ ...KRITERIA_IDE, ...n.kriteria }).map(k2 => `${k2} <span class="skor ${skorKelas(+n.kriteria[k2])}">${n.kriteria[k2] ?? '-'}</span>`).join(' ') + (n.perbaikan ? `<br>Perbaikan: ${esc(n.perbaikan)}` : '') }, kk);
+      el('div', { className: 'ket', innerHTML: `${x.ternyata ? `<b>Janggal:</b> ${esc(x.kejanggalan)}<br><b>Semua mengira:</b> ${esc(x.semua_mengira)}<br><b>Ternyata:</b> ${esc(x.ternyata)}<br><b>Oh iya:</b> ${esc(x.oh_iya)}<br><b>Dua kalimat:</b> ${esc(x.cerita_dua_kalimat || '')}` : `${esc(x.pertanyaan)}<br>Beat: ${esc((x.beat || []).join(' → '))}<br>Twist: ${esc((x.twist || []).join(' → '))}`}<br>Frame pertama: "<b>${esc(x.teks_frame_pertama)}</b>" · Penutup: ${esc(x.pertanyaan_penutup)}${x.tren ? `<br>Tren: ${esc(x.tren)} · jembatan: ${esc(x.jembatan_perilaku)}` : ''}${x.catatan?.length ? `<br><span class="kuning">${esc(x.catatan.join('; '))}</span>` : ''}` }, kk);
+      if (n) el('div', { className: 'ket', innerHTML: Object.keys({ ...KRITERIA_IDE, ...n.kriteria }).map(k2 => `${k2} <span class="skor ${skorKelas(+n.kriteria[k2])}">${n.kriteria[k2] ?? '-'}</span>`).join(' ') + (n.kata_penonton ? `<br><b>Kata penonton:</b> “${esc(n.kata_penonton)}”` : '') + (n.perbaikan ? `<br>Perbaikan: ${esc(n.perbaikan)}` : '') }, kk);
       btn(EP.ideDipilih?.judul === x.judul ? '✓ Terpilih' : 'Pilih ide ini', async () => { if (x.tolak && !confirm('Ide ini ditolak pemeriksa. Tetap pilih?')) return; if (n && !n.lolos && !confirm(`Nilai minimal ${n.min} (< ${NILAI_MIN}). Tetap pilih?`)) return; EP.ideDipilih = x; EP.uji3 = false; await simpan.eps(); epBar(); ideUI(); }, el('div', { className: 'bar' }, kk), 'kecil');
     });
   }
@@ -395,7 +397,7 @@ function naskahUI() {
       const lamaJson = JSON.stringify(EP.paket?.adegan || null), baruJson = JSON.stringify(p.adegan);
       if (EP.paket && lamaJson !== baruJson && EP.audio) { if (!confirm('Paket baru mengubah adegan. Potongan suara lama akan direset. Lanjut?')) return; EP.audio = null; EP.tts = []; SUARA = null; await hapusAwalan(`au__${EP.id}__`); await hapusAwalan(`tts__${EP.id}__`); }
       for (const tb of p.label?.tamu_baru || []) if (KITAB.tokoh[tb.id]) { Object.assign(KITAB.tokoh[tb.id], { nama: tb.nama || KITAB.tokoh[tb.id].nama, tampilan: tb.tampilan || KITAB.tokoh[tb.id].tampilan, aktif: true }); await simpan.kitab(); }
-      EP.paket = p; EP.label = { sumber_ide: p.label?.sumber_ide, tamu: p.label?.tamu || [], lokasi: [...new Set(p.adegan.map(a => a.lokasi))], tema: p.label?.tema_volume || '' }; EP.nilai = null; PROD = null;
+      EP.paket = p; EP.label = { sumber_ide: p.label?.sumber_ide, tamu: p.label?.tamu || [], lokasi: [...new Set(p.adegan.map(a => a.lokasi))], tema: p.label?.tema_volume || '' }; EP.nilai = null; EP.penonton = null; EP.cocokInti = null; EP.cekManusia = false; PROD = null;
     }
     await simpan.eps(); epBar(); naskahUI();
   }, b2, 'utama');
@@ -411,14 +413,10 @@ function naskahUI() {
   el('h3', { textContent: `Paket: ${p.judul}` }, w);
   el('p', { className: 'ket', textContent: `${p.adegan.length} adegan · perkiraan ${Math.round(perkiraanDurasi(p))} detik${EP.audio?.dur ? ` · suara asli ${detik(EP.audio.dur)} detik` : ''} · target ${F_().target[0]}–${F_().target[1]} detik · palet ${(p.palet || []).join(' + ')} · sumber ${p.label?.sumber_ide || '-'}` }, w);
   { const L = ambilLaju(); if (L.n) el('p', { className: 'ket', textContent: `Perkiraan memakai kecepatan bicara asli dari ${L.n} episode bersuara: ${Object.entries(L.per).map(([id, v]) => `${KITAB.tokoh[id]?.nama || id} ${detik(v)} kata/detik`).join(', ') || detik(L.umum) + ' kata/detik'}, jeda antar adegan ${detik(L.jedaAdegan)} detik.` }, w); }
-  // juri Gemini
-  const kj = el('div', { className: 'kartu' }, w); el('h4', { textContent: '⭐ Juri Gemini (sekali jalan)' }, kj);
-  const bj = el('div', { className: 'bar' }, kj); btn('3. Salin prompt juri paket (Gemini)', () => salin(promptJuriPaket({ paket: p, kitab: KITAB, format: formatEp() })), bj, 'utama');
-  const tj = el('textarea', { rows: 3, placeholder: '4. Tempel jawaban nilai dari Gemini' }, kj);
-  btn('Masukkan nilai', async () => { try { EP.nilai = periksaNilaiPaket(ambilJson(tj.value), formatEp()); await simpan.eps(); epBar(); naskahUI(); } catch (e) { msg(e.message); } }, el('div', { className: 'bar' }, kj));
-  if (EP.nilai) {
-    const n = EP.nilai; el('div', { innerHTML: `${n.lolos ? '<b class="ok">Lolos</b>' : '<b class="err">Belum lolos</b>'} · min <span class="skor ${skorKelas(n.min)}">${n.min}</span> · rata ${n.rata} · uji 3 detik ${n.uji3 ? '✓' : '✗'}<br>` + Object.keys({ ...KRITERIA_PAKET, ...n.kriteria }).map(k2 => `${k2} <span class="skor ${skorKelas(+n.kriteria[k2])}">${n.kriteria[k2] ?? '-'}</span>`).join(' ') }, kj);
-    if (!n.lolos) btn('Salin prompt revisi (ChatGPT)', () => salin(promptRevisi(n)), el('div', { className: 'bar' }, kj));
+  if (p.inti) el('div', { className: 'kartu', innerHTML: `<b>Inti cerita</b><br>Janggal: ${esc(p.inti.kejanggalan)}<br>Semua mengira: ${esc(p.inti.semua_mengira)}<br>Ternyata: <b>${esc(p.inti.ternyata)}</b><br>Oh iya: ${esc(p.inti.oh_iya)}` }, w);
+  juriPenontonUI(w, p);
+  if (EP.nilai) { // nilai juri lama (sebelum v1.2) tetap ditampilkan
+    const n = EP.nilai; el('div', { className: 'ket', innerHTML: `Nilai juri kritikus lama: min ${n.min} · rata ${n.rata}` }, w);
   }
   // ringkasan adegan
   const det = el('details', {}, w); el('summary', { textContent: 'Lihat adegan' }, det);
@@ -426,6 +424,40 @@ function naskahUI() {
   p.adegan.forEach((a, i) => { const r = el('tr', {}, t); el('td', { innerHTML: `<b>${i + 1}</b> ${esc(a.beat || '')}<br><span class="ket">${esc(KITAB.lokasi[a.lokasi]?.nama || a.lokasi)} · ${a.waktu} · ${a.palet || ''}${a.suasana ? ' · ' + a.suasana : ''}</span>` }, r); el('td', { innerHTML: (a.tokoh || []).map(x => `${esc(KITAB.tokoh[x.id]?.nama || x.id)} <span class="ket">(${x.aksi || 'diam'}, ${x.ekspresi || ''})</span>`).join('<br>') }, r); el('td', { innerHTML: (a.baris || []).map(x => `<b>${esc(KITAB.tokoh[x.oleh]?.nama || x.oleh)}</b> <span class="ket">[${esc(x.gaya)}]</span> ${esc(x.teks)}`).join('<br>') }, r); });
   sesuaikanUI(w);
   suaraUI(w);
+}
+/* 👥 juri penonton: tiga penonton menonton sekali, lalu cek inti, lalu Bapak membaca tiga cerita ulang */
+function juriPenontonUI(w, p) {
+  const k = el('div', { className: 'kartu' }, w); el('h4', { textContent: '👥 Uji tiga penonton (Gemini)' }, k);
+  el('p', { className: 'ket', textContent: 'Gemini memerankan tiga penonton yang menggulir sekali tanpa tahu maksud penulis: Raka (anak kos), Sinta (pekerja di angkot), Bu Rina (ibu muda). Mereka hanya melihat judul, teks layar, tokoh, dan ucapan. Naskah lolos bila tidak ada baris yang membingungkan, minimal dua penonton menonton sampai habis dan merasakan momen "oh iya", dan ketiganya menangkap jawaban yang dimaksud.' }, k);
+  btn('3. Salin prompt uji penonton (Gemini)', () => salin(promptJuriPenonton({ paket: p, kitab: KITAB, format: formatEp() })), el('div', { className: 'bar' }, k), 'utama');
+  const t1 = el('textarea', { rows: 3, placeholder: '4. Tempel jawaban tiga penonton dari Gemini' }, k);
+  btn('Masukkan jawaban penonton', async () => { try { EP.penonton = periksaPenonton(ambilJson(t1.value), teksTontonan(p, KITAB).jumlahBaris); EP.cocokInti = null; EP.cekManusia = false; await simpan.eps(); naskahUI(); } catch (e) { msg(e.message); } }, el('div', { className: 'bar' }, k));
+  if (!EP.penonton) return;
+  const h = EP.penonton, nl = nilaiPenonton(h, EP.cocokInti);
+  const tt = teksTontonan(p, KITAB).teks.split('\n'), baris = no => tt.find(x => x.startsWith(no + '. ')) || '';
+  h.penonton.forEach(x => {
+    const d = el('div', { style: 'margin:8px 0;padding:8px 10px;border:1px solid #e3e9f2;border-radius:8px;background:#fff' }, k);
+    const c = EP.cocokInti?.cocok?.find(q => q.nama === x.nama);
+    el('div', { innerHTML: `<b>${esc(x.nama)}</b> ${x.pergi_di_baris ? `<span class="err">pergi di baris ${x.pergi_di_baris}</span>` : '<span class="ok">menonton sampai habis</span>'} · ${x.oh_iya ? '<span class="ok">merasa "oh iya"</span>' : '<span class="kuning">tidak ada momen "oh iya"</span>'}${c ? ` · ${c.cocok ? '<span class="ok">jawaban sampai</span>' : `<span class="err">salah tangkap: ${esc(c.alasan)}</span>`}` : ''}` }, d);
+    el('div', { innerHTML: `<i>“${esc(x.cerita_ulang)}”</i>` }, d);
+    if (x.baris_bingung.length) el('div', { className: 'ket', innerHTML: x.baris_bingung.map(b => `<span class="err">Bingung di baris ${b.no}</span>: ${esc(b.kenapa)}<br><span class="ket">${esc(baris(b.no))}</span>`).join('<br>') }, d);
+    el('div', { className: 'ket', innerHTML: `Momen: ${esc(x.momen || '-')} · Komentar: “${esc(x.komentar || '-')}”` }, d);
+  });
+  if (!EP.cocokInti) {
+    el('p', { className: 'ket', textContent: 'Langkah berikut di percakapan Gemini yang sama: cek apakah cerita ulang mereka cocok dengan inti yang dimaksud.' }, k);
+    btn('5. Salin prompt cek inti (Gemini)', () => salin(promptCocokInti({ paket: p, hasil: h })), el('div', { className: 'bar' }, k), 'utama');
+    const t2 = el('textarea', { rows: 2, placeholder: '6. Tempel jawaban cek inti' }, k);
+    btn('Masukkan cek inti', async () => { try { EP.cocokInti = periksaCocok(ambilJson(t2.value)); await simpan.eps(); naskahUI(); } catch (e) { msg(e.message); } }, el('div', { className: 'bar' }, k));
+  }
+  el('div', { className: 'pesan ' + (nl.lolos ? 'b' : nl.tungguCocok && !nl.alasan.length ? 'k' : 'm'), innerHTML: nl.lolos ? '<b>Lolos uji penonton.</b>' : nl.alasan.length ? `<b>Belum lolos:</b> ${esc(nl.alasan.join('; '))}.` : 'Tinggal cek inti.' }, k);
+  if (nl.alasan.length) btn('Salin prompt perbaikan dari penonton (ChatGPT)', () => salin(promptRevisiPenonton({ hasil: h, cocok: EP.cocokInti, paket: p, kitab: KITAB })), el('div', { className: 'bar' }, k), 'utama');
+  // cek terakhir oleh Bapak
+  const kb = el('div', { className: 'uji3', style: 'margin-top:10px' }, k);
+  el('div', { textContent: 'CEK TERAKHIR · BAPAK SEBAGAI PENONTON', style: 'font-size:12px;letter-spacing:.1em;color:#9fb3cc' }, kb);
+  el('div', { style: 'margin:6px 0', innerHTML: `Yang dimaksud: <b>${esc(p.inti?.cerita_dua_kalimat || p.inti?.ternyata || p.pertanyaan || '')}</b>` }, kb);
+  const l = el('label', { style: 'display:block;margin-top:6px' }, kb), cb = el('input', { type: 'checkbox', checked: !!EP.cekManusia }, l);
+  l.append(nl.lolos ? ' Saya sudah membaca tiga cerita ulang di atas, dan itu memang cerita yang saya maksud. Naskah boleh lanjut ke suara.' : ' Belum lolos, tapi saya sudah membaca cerita ulangnya dan memutuskan tetap lanjut ke suara.');
+  cb.onchange = async () => { EP.cekManusia = cb.checked; await simpan.eps(); naskahUI(); };
 }
 /* 🔁 penyesuaian suara: paket lama → narator dominan, cerita sama. Naskah dan suara lama dicadangkan. */
 function porsiNarator(p) { const nar = KITAB.narator; let a = 0, b = 0; (p.adegan || []).forEach(x => (x.baris || []).forEach(y => { const n = String(y.teks || '').split(/\s+/).filter(Boolean).length; b += n; if (y.oleh === nar) a += n; })); return b ? a / b : 1; }
@@ -451,7 +483,7 @@ function sesuaikanUI(w) {
     await salinBlob(`tts__${EP.id}__`, `bak__${cap}__tts__${EP.id}__`); await salinBlob(`au__${EP.id}__`, `bak__${cap}__au__${EP.id}__`);
     EP.cadangan = (EP.cadangan || []).concat({ cap, tgl: tgl(), paket: p, audio: EP.audio || null, tts: EP.tts || [], nilai: EP.nilai || null, periksa: EP.periksa || null });
     await hapusAwalan(`tts__${EP.id}__`); await hapusAwalan(`au__${EP.id}__`); await hapusAwalan(`seg__${EP.id}__`);
-    EP.paket = baru; EP.periksa = h; EP.nilai = null; EP.audio = null; EP.tts = []; SUARA = null; PROD = null;
+    EP.paket = baru; EP.periksa = h; EP.nilai = null; EP.penonton = null; EP.cocokInti = null; EP.cekManusia = false; EP.audio = null; EP.tts = []; SUARA = null; PROD = null;
     await simpan.eps(); epBar(); msg('Naskah disesuaikan. Buat suara ulang di bawah.'); naskahUI();
   }, b, 'utama');
   (EP.cadangan || []).slice().reverse().forEach(c => {
@@ -475,6 +507,7 @@ const kunciBlob = (mode, i) => mode === 'manual' ? `au__${EP.id}__${i}` : `tts__
 function suaraUI(w) {
   const p = EP.paket, sa = susunPerAdegan(p);
   el('h3', { textContent: '🎙️ Suara' }, w);
+  if (p.inti && !EP.cekManusia && !EP.audio) { el('div', { className: 'pesan k', textContent: 'Suara dibuka setelah naskah lolos uji tiga penonton dan Bapak mencentang cek terakhir di atas. Ini supaya jatah suara tidak terpakai untuk naskah yang membingungkan.' }, w); return; }
   // --- jalur API ---
   const ka = el('div', { className: 'kartu' }, w); el('h4', { textContent: 'Buat suara langsung dari studio (Gemini)' }, ka);
   const kunci = TTS.ambilKunci();

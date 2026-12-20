@@ -17,13 +17,13 @@ export function ideKomik(p, kitab) {
     judul: s(k.judul || p.judul), logline: s(k.logline || p.pertanyaan), hook_sampul: s(k.hook_sampul || p.judul),
     kilas_depan: s((k.beat || []).find(b => +b.hal === 2)?.isi), konflik: s(p.pertanyaan),
     tokoh: tokoh.filter(id => idEp[id]), figuran, lokasi: [...new Set((p.adegan || []).map(a => kitab.lokasi[a.lokasi]?.nama || a.lokasi))].join(', '),
-    kaitan_viral: s(p.label?.tren), twist: s(k.twist || (p.twist || []).join(' → ')),
+    kaitan_viral: s(p.label?.tren), twist: s(k.jawaban || k.twist || p.inti?.ternyata || (p.twist || []).join(' → ')),
     petunjuk: (k.beat || []).filter(b => +b.hal >= 4 && +b.hal <= 9).map(b => s(b.isi)).slice(0, 3), kenapa_betah: 'Kejanggalan dari judul baru terjawab di halaman 11.'
   };
 }
 export function catatanKomik(p) {
   const k = p.komik || {};
-  return `Diadaptasi dari video Shorts Studio Kos "${s(p.judul)}". Tempo komik: kejanggalan di sampul, petunjuk dari benda sehari-hari, warga ikut menebak, tiga lapis twist, penutup haru, pertanyaan ke pembaca.
+  return `Diadaptasi dari video Shorts Studio Kos "${s(p.judul)}". Tempo komik: kejanggalan di sampul, petunjuk dari benda sehari-hari, warga ikut menebak, jawaban sederhana yang manusiawi (momen "oh iya"), penutup hangat, pertanyaan ke pembaca.
 Beat per halaman: ${(k.beat || []).map(b => `hal ${b.hal}: ${s(b.isi)}`).join(' | ')}
 Pertanyaan penutup: ${s(k.pertanyaan_penutup || p.pertanyaan_penutup)}`;
 }
