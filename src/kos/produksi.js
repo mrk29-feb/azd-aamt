@@ -2,11 +2,11 @@
    bergerak dengan kecepatan berbeda), kamera otomatis (lebar/sedang/dekat dengan latar buram, sisipan benda), suasana
    (kabut, partikel, kedip, hujan), kitab warna, teks besar kata per kata, musik dan efek, lalu render MP4 per potongan
    adegan yang bisa dilanjutkan (potongan yang tidak berubah tidak dirender ulang). */
-import { PALET } from './data.js?v=7';
+import { PALET } from './data.js?v=8';
 import { idb, bmp } from './simpan.js';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js';
-import { barisRata, waktuKata, SR } from './audio.js?v=7';
-import { ambilLaju } from './validasi.js?v=7';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js?v=8';
+import { barisRata, waktuKata, SR } from './audio.js?v=8';
+import { ambilLaju } from './validasi.js?v=8';
 
 const lerp = (a, b, t) => a + (b - a) * t, jepit = (v, a, b) => Math.max(a, Math.min(b, v));
 const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -113,22 +113,43 @@ export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:1
 
 /* ---------- posisi tokoh di dunia ---------- */
 const POS = { kiri: -0.27, tengah: 0, kanan: 0.27 };
+/* tinggi relatif tokoh: anak-anak lebih pendek (dari kolom "tinggi" di Kitab, atau tebakan dari deskripsinya) */
+export const tinggiRelatif = t => +t?.tinggi > 0 ? +t.tinggi : /\banak\b|bocah|balita|\b\d\s*tahun\b/i.test(`${t?.tampilan || ''} ${t?.peran || ''}`) ? 0.76 : 1;
+/* posisi dasar tiap tokoh dalam satu adegan: urutan kiri-kanan dari naskah, jarak minimum sesuai lebar badan,
+   dan bila tidak muat di layar semua tokoh diperkecil sedikit (dihitung sekali per adegan) */
+function susunAdegan(P, ai) {
+  const cache = P.susun || (P.susun = {}); if (cache[ai]) return cache[ai];
+  const a = P.paket.adegan[ai], W = P.W, H = P.H, lebar = W > H, tk = a.tokoh || [], n = tk.length;
+  const lantai = H * (lebar ? 0.8 : 0.76), dasar = H * (lebar ? 0.5 : 0.44);
+  const info = tk.map((x, i) => {
+    const kucing = P.tokoh[x.id]?.jenis === 'kucing' || P.kitab.tokoh[x.id]?.jenis === 'kucing', rel = kucing ? 0.36 : tinggiRelatif(P.kitab.tokoh[x.id]);
+    return { x, i, kucing, rel, mau: (POS[x.posisi] ?? (n === 1 ? 0 : (i / (n - 1) - 0.5) * 0.54)) * W, lebarF: kucing ? 0.95 : 0.46 }; // lebar badan+lengan dalam satuan tinggi tokoh itu
+  });
+  const urut = info.slice().sort((p, q) => p.mau - q.mau || p.i - q.i);
+  let tinggi = dasar;
+  const susunX = tg => { const xs = []; urut.forEach((u, k) => { let x = u.mau; if (k) { const v = urut[k - 1], gap = (u.lebarF * u.rel + v.lebarF * v.rel) / 2 * tg; x = Math.max(x, xs[k - 1] + gap); } xs.push(x); }); const geser = (urut.reduce((s2, u) => s2 + u.mau, 0) - xs.reduce((s2, v) => s2 + v, 0)) / Math.max(1, n); return xs.map(v => v + geser); };
+  let xs = susunX(tinggi);
+  if (n > 1) { const bentang = () => xs[n - 1] - xs[0] + (urut[0].lebarF * urut[0].rel + urut[n - 1].lebarF * urut[n - 1].rel) / 2 * tinggi; for (let k = 0; k < 12 && bentang() > W * 0.96; k++) { tinggi *= 0.94; xs = susunX(tinggi); } }
+  const pos = {}; urut.forEach((u, k) => pos[u.i] = xs[k]);
+  return cache[ai] = { lantai, tinggi, pos, info };
+}
 function tataTokoh(P, ai, t) {
-  const a = P.paket.adegan[ai], { a: s0, b: s1 } = P.rencana.adegan[ai], W = P.W, H = P.H;
-  const lantai = H * (W > H ? 0.86 : 0.885), tinggi = H * (W > H ? 0.54 : 0.5), n = (a.tokoh || []).length;
+  const a = P.paket.adegan[ai], { a: s0, b: s1 } = P.rencana.adegan[ai], W = P.W;
+  const sz = susunAdegan(P, ai), lantai = sz.lantai, tinggi = sz.tinggi;
   const bersama = (a.tokoh || []).some(x => x.aksi === 'jalan_bersama');
   const out = [];
   (a.tokoh || []).forEach((x, i) => {
-    const R = P.tokoh[x.id], kucing = R?.jenis === 'kucing' || P.kitab.tokoh[x.id]?.jenis === 'kucing';
-    const posAwal = POS[x.posisi] ?? (n === 1 ? 0 : (i / (n - 1) - 0.5) * 0.54);
-    let wx = posAwal * W, jalan = 0, arah = posAwal <= 0 ? 1 : -1, jarakTempuh = 0;
-    const h = tinggi * (kucing ? 0.36 : 1), S = h * 0.11 * 2; // satu siklus = 2 langkah
+    const R = P.tokoh[x.id], inf = sz.info[i], kucing = inf.kucing, dasarX = sz.pos[i], posAwal = dasarX / W;
+    let wx = dasarX, jalan = 0, arah = posAwal <= 0 ? 1 : -1, jarakTempuh = 0;
+    const h = tinggi * inf.rel, S = h * 0.11 * 2; // satu siklus = 2 langkah
     const dur = Math.min(2.4, (s1 - s0) * 0.45), u = t - s0;
-    if (x.aksi === 'jalan_masuk') { const mulaiX = (posAwal <= 0 ? -1 : 1) * W * 0.75; const f = jepit(u / dur, 0, 1), e = mudah(f); wx = lerp(mulaiX, posAwal * W, e); arah = posAwal <= 0 ? 1 : -1; jalan = f < 1 ? 1 : 0; jarakTempuh = Math.abs(wx - mulaiX); }
-    else if (x.aksi === 'jalan_keluar') { const tKel = s1 - dur, f = jepit((t - tKel) / dur, 0, 1), e = mudah(f), akhirX = (posAwal <= 0 ? -1 : 1) * W * 0.8; wx = lerp(posAwal * W, akhirX, e); arah = posAwal <= 0 ? -1 : 1; jalan = f > 0 && f < 1 ? 1 : 0; jarakTempuh = Math.abs(wx - posAwal * W); }
-    else if (bersama && x.aksi === 'jalan_bersama') { const v = S / 1.15; wx = posAwal * W * 0.6 + v * u; arah = 1; jalan = 1; jarakTempuh = v * u; }
+    if (x.aksi === 'jalan_masuk') { const mulaiX = (posAwal <= 0 ? -1 : 1) * W * 0.75; const f = jepit(u / dur, 0, 1), e = mudah(f); wx = lerp(mulaiX, dasarX, e); arah = posAwal <= 0 ? 1 : -1; jalan = f < 1 ? 1 : 0; jarakTempuh = Math.abs(wx - mulaiX); }
+    else if (x.aksi === 'jalan_keluar') { const tKel = s1 - dur, f = jepit((t - tKel) / dur, 0, 1), e = mudah(f), akhirX = (posAwal <= 0 ? -1 : 1) * W * 0.8; wx = lerp(dasarX, akhirX, e); arah = posAwal <= 0 ? -1 : 1; jalan = f > 0 && f < 1 ? 1 : 0; jarakTempuh = Math.abs(wx - dasarX); }
+    else if (bersama && x.aksi === 'jalan_bersama') { const v = S / 1.15; wx = dasarX + v * u; arah = 1; jalan = 1; jarakTempuh = v * u; }
     out.push({ id: x.id, R, kucing, wx, lantai, tinggi: h, jalan, arah, fase: jarakTempuh / S, aksi: x.aksi || 'diam', ekspresi: x.ekspresi || (kucing ? 'santai' : 'biasa'), posAwal });
   });
+  // ruang ke tokoh terdekat di arah tunjuk (dalam satuan tinggi tokoh), supaya tunjukan tidak menembus tokoh lain
+  out.forEach(o => { const d = o.posAwal <= 0 ? 1 : -1; let m = Infinity; out.forEach(q => { if (q !== o && Math.sign(q.wx - o.wx) === d) m = Math.min(m, Math.abs(q.wx - o.wx) - (q.kucing ? q.tinggi * 0.4 : 0)); }); o.ruang = m / o.tinggi; });
   return { daftar: out, bersama, lantai, tinggi };
 }
 
@@ -139,7 +160,7 @@ function kamera(P, ai, t, tata) {
   const pusatGrup = tata.daftar.length ? tata.daftar.reduce((s, x) => s + x.wx, 0) / tata.daftar.length : 0;
   let z = 1, cx = pusatGrup, cy = H / 2;
   const fokus = sh?.fokus ? tata.daftar.find(x => x.id === sh.fokus) : null;
-  if (sh?.jenis === 'sedang') { z = 1.55; const f = fokus || null; cx = f ? lerp(pusatGrup, f.wx, 0.6) : pusatGrup; cy = tata.lantai - tata.tinggi * 0.52; }
+  if (sh?.jenis === 'sedang') { z = !fokus && tata.daftar.filter(x => !x.kucing).length >= 3 ? 1.18 : 1.55; const f = fokus || null; cx = f ? lerp(pusatGrup, f.wx, 0.6) : pusatGrup; cy = tata.lantai - tata.tinggi * 0.52; }
   if (sh?.jenis === 'dekat') { z = 2.6; const f = fokus || tata.daftar[0]; if (f) { cx = f.wx; cy = tata.lantai - f.tinggi * (f.kucing ? 0.5 : 0.72); } }
   z *= 1 + 0.045 * mudah(u) * (sh?.dorong || 1) * (sh?.jenis === 'lebar' ? 0.6 : 1);
   cx += (sh?.dorong || 1) * W * 0.012 * (u - 0.5);
@@ -232,7 +253,7 @@ export function gambarBingkai(c, P, t, opsi = {}) {
         const skala = tinggi / tinggiRig(R);
         const pg = P.pegas[x.id] || (P.pegas[x.id] = { rambut: new Pegas(40, 6), tali: new Pegas(30, 4), kepala: new Pegas(80, 10), tLalu: t, vxLalu: 0, wxLalu: x.wx });
         const dt = jepit(t - pg.tLalu, 0, 0.1), vx = dt > 0 ? (x.wx - pg.wxLalu) / dt : pg.vxLalu, ax = dt > 0 ? (vx - pg.vxLalu) / dt : 0;
-        const pose = hitungPose(R, { aksi: sedangBicara && x.aksi === 'diam' ? 'bicara' : x.aksi, t, arah: x.arah, jalan: x.jalan, fase: x.fase, bicara: sedangBicara ? ampHalus(P, t) : 0, arahTunjuk: x.posAwal <= 0 ? 1 : -1 });
+        const pose = hitungPose(R, { aksi: sedangBicara && x.aksi === 'diam' ? 'bicara' : x.aksi, t, arah: x.arah, jalan: x.jalan, fase: x.fase, bicara: sedangBicara ? ampHalus(P, t) : 0, arahTunjuk: x.posAwal <= 0 ? 1 : -1, ruang: x.ruang });
         const rambut = pg.rambut.langkah(-jepit(ax * 0.0006, -1, 1) * R.h * 0.02 + (pose.bob || 0) * 0.4, dt), tali = pg.tali.langkah(-jepit(vx * 0.0012, -0.6, 0.6), dt), lag = pg.kepala.langkah(-(pose.bob || 0) * 0.5, dt);
         pg.tLalu = t; pg.vxLalu = vx; pg.wxLalu = x.wx;
         gambarTokoh(tx, R, pose, { x: sx, y: sy, skala, wajah, goyangRambut: rambut, tali, lagKepala: lag, arah: x.arah, jalan: x.jalan, t, cermin: x.kucing && x.jalan > 0 && x.arah < 0 });
@@ -270,7 +291,7 @@ export function gambarBingkai(c, P, t, opsi = {}) {
     const grup = W > H ? potongKata(b.kata, 5, 32) : potongKata(b.kata), gi = grup.findIndex(g => t < g[g.length - 1].b + 0.02), gg = grup[gi < 0 ? grup.length - 1 : gi];
     const idx = gg.findIndex(k => t >= k.a && t < k.b);
     const pop = 1 + 0.08 * Math.max(0, 1 - (t - gg[0].a) / 0.12);
-    teksBesar(c, W, H, gg, idx, H * (W > H ? 0.86 : 0.67), Math.round((W > H ? 76 : 96) * pop));
+    teksBesar(c, W, H, gg, idx, H * (W > H ? 0.885 : 0.805), Math.round((W > H ? 72 : 88) * pop));
   }
   // teks frame pertama (2 detik pertama)
   if (t < 2.2 && P.paket.teks_frame_pertama) {
@@ -322,9 +343,9 @@ function bentukMulut(P, t, wajah) {
 function gambarLatar(c, P, Lt, kam, kab, tata) {
   const W = P.W, H = P.H;
   if (!Lt) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#7CC8F2'); g.addColorStop(0.6, '#F4EBD0'); g.addColorStop(1, '#C9B79C'); c.fillStyle = g; c.fillRect(0, 0, W, H); return; }
-  const im = Lt[kab] || Lt.tajam, zb = 1 + (kam.z - 1) * 0.78, par = 0.78; // latar bergerak lebih lambat dari tokoh
+  const y0 = Lt.y0 ?? 0, lh = Lt.h ?? H, par = 0.78, im = Lt[kab] || Lt.tajam;
+  const zb = Math.max(1 + (kam.z - 1) * 0.78, H / lh * 1.002, W / Lt.w * 1.002); // latar bergerak lebih lambat dari tokoh, tapi selalu menutup layar
   // dunia: x=0 di tengah latar, y latar dari Lt.y0 sampai Lt.y0+Lt.h; latar diulang bercermin supaya kamera bebas bergeser
-  const y0 = Lt.y0 ?? 0, lh = Lt.h ?? H;
   let cx = kam.cx * par, cy = H / 2 + (kam.cy - H / 2) * par;
   const tampakSetengahH = H / 2 / zb; cy = jepit(cy, y0 + tampakSetengahH, y0 + lh - tampakSetengahH);
   c.save(); c.translate(W / 2, H / 2); c.scale(zb, zb); c.translate(-cx, -cy);

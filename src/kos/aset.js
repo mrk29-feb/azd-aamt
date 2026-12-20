@@ -1,6 +1,6 @@
 /* Studio Kos · Pustaka aset: daftar slot dari Kitab, prompt Gemini per gelombang (maks 10 gambar), pemrosesan
    (latar hijau dihapus, ukuran disamakan, posisi kepala dicek), rangka sendi otomatis, dan ZIP aset bernama rapi. */
-import { WAJAH, KIT_KUCING, WAKTU, GAYA_GAMBAR, GAYA_LATAR, LARANGAN_LATAR } from './data.js?v=7';
+import { WAJAH, KIT_KUCING, WAKTU, GAYA_GAMBAR, GAYA_LATAR, LARANGAN_LATAR } from './data.js?v=8';
 import { idb, bmp, lupakan } from './simpan.js';
 
 export const MAKS_GELOMBANG = 10;

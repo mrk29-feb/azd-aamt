@@ -1,14 +1,14 @@
 /* Studio Kos v1.1 · satu naskah → Shorts 2D bergerak + teks semua platform + komik. Tanpa AI di dalam dasbor. */
-import { FORMAT, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=7';
+import { FORMAT, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=8';
 import { idb, hapus, hapusAwalan, bmp, lupakan, semuaKunci } from './simpan.js';
-import * as AS from './aset.js?v=7';
-import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson } from './prompt.js?v=7';
-import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju } from './validasi.js?v=7';
-import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=7';
+import * as AS from './aset.js?v=8';
+import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson } from './prompt.js?v=8';
+import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju } from './validasi.js?v=8';
+import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=8';
 import * as TTS from './tts.js?v=2';
-import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, pilihSisipanOtomatis } from './produksi.js?v=7';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js';
-import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=7';
+import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, pilihSisipanOtomatis, tinggiRelatif } from './produksi.js?v=8';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=8';
+import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=8';
 import { kirimKeStudioEpisode, ideKomik } from './komik.js';
 import { eksporStudio, imporStudio } from './cadangan.js';
 import { promptRisetViral, periksaRiset, viralSegar } from '../episode/riset.js?v=2';
@@ -30,6 +30,8 @@ $('versi').textContent = 'v' + VERSI;
 let KITAB = await idb('kitab');
 if (!KITAB) { KITAB = kitabBawaan(); await idb('kitab', KITAB); }
 else { const b = kitabBawaan(); for (const k of ['tokoh', 'lokasi', 'benda']) for (const id in b[k]) if (!KITAB[k][id]) KITAB[k][id] = b[k][id]; if (!KITAB.palet) KITAB.palet = b.palet; }
+// v1.1.7: Mbak Laundry memakai kaki dari gambar asli (rok/celemek), kecuali Bapak sudah mengaturnya sendiri
+if (!KITAB.migrasi117) { const ml = KITAB.tokoh.mbak_laundry; if (ml && ml.pakaian === 'celana' && !ml.pakaianDiatur) ml.pakaian = 'rok'; KITAB.migrasi117 = true; await idb('kitab', KITAB); }
 let ASET = (await idb('aset')) || {};
 let EPS = (await idb('eps')) || [];
 let SET = Object.assign({ volMusik: 0.16, volSfx: 0.7, namaKanal: 'Kos Tanggal Tua', tautanGame: 'https://kos.littlefindsbylia.my.id', tautanKomik: 'https://kos.littlefindsbylia.my.id/komik', produk: '', ukuran: '9:16', fps: 30 }, (await idb('set')) || {});
@@ -198,6 +200,14 @@ async function asetUI() {
     const kit = AS.kitLengkap(ASET, id, t), k = el('div', { className: 'kartu' }, w), h = el('div', { className: 'bar' }, k);
     el('b', { textContent: t.nama }, h); el('span', { className: kit.kurang.length ? 'kuning' : 'ok', textContent: kit.kurang.length ? `kurang: ${kit.kurang.join(', ')}` : 'lengkap ✓' }, h);
     const utama = t.jenis === 'kucing' ? 'duduk' : 'pose';
+    if (t.jenis !== 'kucing') {
+      const lb = el('label', { className: 'ket' }, h); lb.append('Bawahan '); const sb2 = el('select', {}, lb);
+      [['celana', 'celana (kaki digambar ulang, lutut menekuk)'], ['rok', 'rok'], ['daster', 'daster / gaun'], ['sarung', 'sarung']].forEach(([v, n]) => el('option', { value: v, textContent: n, selected: (t.pakaian || 'celana') === v }, sb2));
+      sb2.onchange = async () => { t.pakaian = sb2.value; t.pakaianDiatur = true; await simpan.kitab(); PROD = null; msg('Tersimpan. Rok, daster, dan sarung memakai kaki dari gambar asli.'); };
+      const lt = el('label', { className: 'ket' }, h); lt.append('Tinggi '); const st2 = el('select', {}, lt);
+      const rel = tinggiRelatif(t); [[1, 'dewasa'], [0.88, 'remaja'], [0.76, 'anak']].forEach(([v, n]) => el('option', { value: v, textContent: n, selected: Math.abs(rel - v) < 0.01 }, st2));
+      st2.onchange = async () => { t.tinggi = +st2.value; await simpan.kitab(); PROD = null; msg('Tinggi tokoh tersimpan.'); };
+    }
     if (AS.ada(ASET, `t:${id}:${utama}`) && t.jenis !== 'kucing') btn('🦴 Atur sendi', () => editorSendi(id), h, 'kecil');
     if (AS.ada(ASET, `t:${id}:${utama}`)) btn('▶ Lihat gerak', () => lihatGerak(id, k), h, 'kecil');
     const kisi = el('div', { className: 'kisi' }, k);

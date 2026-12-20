@@ -1,6 +1,6 @@
 /* Studio Kos v1.1 · data bawaan: Kitab dunia Kos Tanggal Tua (konsep baru 20 Des 2026), suara terkunci,
    kitab warna, lokasi, benda sisipan, dan spesifikasi paket aset. Semua bisa diubah di tab Kitab. */
-export const VERSI = '1.1.6';
+export const VERSI = '1.1.7';
 
 /* 5 palet dari kitab-warna-v1: langit, latar utama, bayangan, aksen cahaya, warna tokoh yang menonjol */
 export const PALET = {
@@ -42,7 +42,7 @@ export function kitabBawaan() {
       bu_sigap: tk('Bu Sigap', 'figuran', 'manusia', 'ibu berceleme, rambut digelung, daster batik', 'semua beres sebelum orang lain sadar', 'tidak sabaran', 'selalu membawa rantang untuk yang lapar', 'cepat dan sigap', 'Pulcherrima', { pakaian: 'rok' }),
       bang_ojol: tk('Bang Ojol', 'figuran', 'manusia', 'pengemudi ojek daring, jaket hijau, helm di tangan, masker di dagu', 'order lancar dan bintang lima', 'tahu terlalu banyak alamat orang', 'mengantar barang yang tertinggal tanpa diminta', 'santai, ramah, suka bilang "Siap, Kak."', 'Zubenelgenubi', { pakaian: 'celana' }),
       pak_hansip: tk('Pak Hansip', 'figuran', 'manusia', 'bapak berseragam hansip hijau tua, topi, senter besar', 'gang aman', 'terlalu serius pada hal kecil', 'mengantar penghuni pulang malam', 'berwibawa yang dibuat-buat', 'Algenib', { pakaian: 'celana' }),
-      mbak_laundry: tk('Mbak Laundry', 'figuran', 'manusia', 'perempuan muda berkuncir, celemek biru, membawa keranjang baju', 'semua baju kembali ke pemilik yang benar', 'hafal isi lemari semua orang', 'menjahitkan kancing yang lepas tanpa bayar', 'ramah dan cepat, suka gosip ringan', 'Callirrhoe', { pakaian: 'celana' }),
+      mbak_laundry: tk('Mbak Laundry', 'figuran', 'manusia', 'perempuan muda berkuncir, celemek biru, membawa keranjang baju', 'semua baju kembali ke pemilik yang benar', 'hafal isi lemari semua orang', 'menjahitkan kancing yang lepas tanpa bayar', 'ramah dan cepat, suka gosip ringan', 'Callirrhoe', { pakaian: 'rok' }),
       koh_konter: tk('Koh Konter', 'figuran', 'manusia', 'bapak berkacamata, kaos polo, kalkulator di saku', 'semua pulsa lunas', 'perhitungan', 'memberi utang pulsa saat darurat', 'cepat, menghitung sambil bicara', 'Sadaltager', { pakaian: 'celana' }),
       tamu_1: tk('Tamu 1', 'tamu', 'manusia', '', '', '', '', '', 'Sulafat', { aktif: false, pakaian: 'celana' }),
       tamu_2: tk('Tamu 2', 'tamu', 'manusia', '', '', '', '', '', 'Charon', { aktif: false, pakaian: 'rok' }),

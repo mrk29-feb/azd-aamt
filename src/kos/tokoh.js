@@ -38,7 +38,7 @@ export async function siapkanTokoh(id, t, ASET) {
   const pose = await bmp(aPose.k); if (!pose) return null;
   const W = pose.width, H = pose.height, c = kanvas(W, H), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(pose, 0, 0);
   const d = x.getImageData(0, 0, W, H).data, rg = t.rig; if (!rg || !rg.leher) return null;
-  const h = rg.bawah - rg.atas, cx = rg.cx, rok = t.pakaian === 'rok';
+  const h = rg.bawah - rg.atas, cx = rg.cx, rok = ['rok', 'daster', 'sarung'].includes(t.pakaian); // rok/daster/sarung: kaki diambil dari gambar asli
   const alfa = (xx, yy) => xx >= 0 && yy >= 0 && xx < W && yy < H && d[(yy * W + xx) * 4 + 3] > 90;
   // lebar lengan & kaki
   const tengah = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
@@ -58,6 +58,27 @@ export async function siapkanTokoh(id, t, ASET) {
   const bahuY = (rg.bahuL[1] + rg.bahuR[1]) / 2, pglY = (rg.pglL[1] + rg.pglR[1]) / 2, pinggulY = (rg.pinggulL[1] + rg.pinggulR[1]) / 2, mataY = (rg.mataL[1] + rg.mataR[1]) / 2;
   const leherY = rg.leher[1], bawahBadan = rok ? mataY - h * 0.012 : pinggulY + h * 0.045;
   const garisBantu = (sisi, y) => { const b = sisi < 0 ? rg.bahuL : rg.bahuR, p = sisi < 0 ? rg.pglL : rg.pglR, f = Math.max(0, Math.min(1, (y - b[1]) / (p[1] - b[1]))); return lerp(b[0], p[0], f) - sisi * lenganA * 0.55 * lerp(1, 0.7, f); };
+  const tR = h * 0.06, topeng = new Uint8Array(W * H); // topeng: piksel tangan & barang bawaan, dibuang dari badan supaya tidak dobel
+  /* tangan + barang yang dipegang: kotak di bawah pergelangan, sisi badan dibuang, lalu hanya piksel yang menyambung
+     ke telapak tangan yang dipakai (barang bawaan ikut, potongan celana/rok tidak) */
+  const tangan = s => {
+    const p = s < 0 ? rg.pglL : rg.pglR, pusat = [p[0] + s * tR * 0.1, p[1] + tR * 0.75], R2 = tR * 2.6;
+    const ox = Math.round(pusat[0] - R2), oy = Math.round(p[1] - tR * 0.15), kw = Math.round(R2 * 2), kh = Math.round(R2 * 2.2);
+    const k = kanvas(kw, kh), kx = k.getContext('2d', { willReadFrequently: true }); kx.drawImage(pose, ox, oy, kw, kh, 0, 0, kw, kh);
+    kx.globalCompositeOperation = 'destination-out'; kx.fillStyle = '#000';
+    const batas = pusat[0] - ox - s * tR * 0.62; if (s < 0) kx.fillRect(batas, 0, kw, kh); else kx.fillRect(0, 0, batas, kh);
+    kx.globalCompositeOperation = 'source-over';
+    const id = kx.getImageData(0, 0, kw, kh), dd = id.data, tanda = new Uint8Array(kw * kh), sx = Math.round(pusat[0] - ox), sy = Math.round(pusat[1] - oy), tumpuk = [];
+    // mulai dari piksel buram terdekat ke tengah telapak
+    let mulai = -1; for (let r = 0; r < tR && mulai < 0; r += 2) for (let a = 0; a < 16 && mulai < 0; a++) { const xx = Math.round(sx + Math.cos(a * Math.PI / 8) * r), yy = Math.round(sy + Math.sin(a * Math.PI / 8) * r); if (xx >= 0 && yy >= 0 && xx < kw && yy < kh && dd[(yy * kw + xx) * 4 + 3] > 60) mulai = yy * kw + xx; }
+    if (mulai >= 0) { tumpuk.push(mulai); tanda[mulai] = 1; while (tumpuk.length) { const q = tumpuk.pop(), xx = q % kw, yy = (q - xx) / kw; for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = xx + ex, ny = yy + ey; if (nx < 0 || ny < 0 || nx >= kw || ny >= kh) continue; const n = ny * kw + nx; if (tanda[n] || dd[n * 4 + 3] <= 25) continue; tanda[n] = 1; tumpuk.push(n); } } }
+    for (let i = 0; i < kw * kh; i++) { const ex = ((i % kw) - sx) / R2, ey = (Math.floor(i / kw) - sy - tR * 0.4) / (R2 * 1.05); if (ex * ex + ey * ey > 1) tanda[i] = 0; if (!tanda[i]) dd[i * 4 + 3] = 0; else { const xx = ox + (i % kw), yy = oy + Math.floor(i / kw); if (xx >= 0 && yy >= 0 && xx < W && yy < H) topeng[yy * W + xx] = 1; } }
+    // dibatasi elips besar di sekitar telapak (barang bawaan muat, bagian badan yang jauh tidak)
+    kx.putImageData(id, 0, 0);
+    return { c: k, ox, oy, poros: p };
+  };
+  const tL = tangan(-1), tRk = tangan(1);
+  const kakiX0 = Math.min(rg.lututL[0], rg.mataL[0]) - h * 0.07, kakiX1 = Math.max(rg.lututR[0], rg.mataR[0]) + h * 0.07;
   const tc = kanvas(W, H), tx = tc.getContext('2d'), td = tx.createImageData(W, H);
   const y0 = Math.round(leherY - h * 0.02), y1 = Math.round(bawahBadan);
   for (let yy = Math.max(0, y0); yy < Math.min(H, y1); yy++) {
@@ -67,10 +88,16 @@ export async function siapkanTokoh(id, t, ASET) {
       let gl = Math.round(cx); while (gl > 0 && alfa(gl - 1, yy)) gl--;
       let gr = Math.round(cx); while (gr < W - 1 && alfa(gr + 1, yy)) gr++;
       if (yy < pglY + h * 0.05 && !rok) { kiri = Math.max(gl, garisBantu(-1, yy)); kanan = Math.min(gr, garisBantu(1, yy)); }
-      else if (rok && yy < pglY + h * 0.06) { kiri = Math.max(gl, garisBantu(-1, yy)); kanan = Math.min(gr, garisBantu(1, yy)); }
+      else if (rok && yy < pglY + h * 0.13) { kiri = Math.max(gl, garisBantu(-1, yy)); kanan = Math.min(gr, garisBantu(1, yy)); }
+      else if (rok) { // di bawah rok kaki terpisah (celah di tengah): ambil semua piksel di jendela kaki, bukan hanya yang menyambung ke tengah
+        kiri = gl; kanan = gr;
+        for (let xx = Math.max(0, Math.floor(kakiX0)); xx < Math.min(W, Math.ceil(kakiX1)); xx++) if (alfa(xx, yy)) { kiri = Math.min(kiri, xx); break; }
+        for (let xx = Math.min(W - 1, Math.ceil(kakiX1)); xx > Math.max(0, Math.floor(kakiX0)); xx--) if (alfa(xx, yy)) { kanan = Math.max(kanan, xx); break; }
+      }
       else { kiri = gl; kanan = gr; }
     }
     for (let xx = Math.max(0, Math.floor(kiri)); xx <= Math.min(W - 1, Math.ceil(kanan)); xx++) {
+      if (topeng[yy * W + xx]) continue;
       const i = (yy * W + xx) * 4; td.data[i] = d[i]; td.data[i + 1] = d[i + 1]; td.data[i + 2] = d[i + 2];
       let a = d[i + 3]; const mulaiPudar = pinggulY + h * 0.022; if (!rok && yy > mulaiPudar) a *= Math.max(0, 1 - (yy - mulaiPudar) / (h * 0.02)); td.data[i + 3] = a;
     }
@@ -78,16 +105,8 @@ export async function siapkanTokoh(id, t, ASET) {
   tx.putImageData(td, 0, 0);
   const potong = (src, x0, y0, w, hh) => { const k = kanvas(w, hh); k.getContext('2d').drawImage(src, x0, y0, w, hh, 0, 0, w, hh); return k; };
   const badan = { c: potong(tc, 0, y0, W, y1 - y0), x: 0, y: y0 };
-  // tangan dan sepatu raster (alfa di luar badan)
-  const tR = h * 0.06;
+  // sepatu raster
   const ambilBulat = (pusat, r, src) => { const k = kanvas(r * 2, r * 2), kx = k.getContext('2d'); kx.beginPath(); kx.arc(r, r, r, 0, Math.PI * 2); kx.clip(); kx.drawImage(src, pusat[0] - r, pusat[1] - r, r * 2, r * 2, 0, 0, r * 2, r * 2); return k; };
-  const tangan = s => {
-    const p = s < 0 ? rg.pglL : rg.pglR, pusat = [p[0] + s * tR * 0.1, p[1] + tR * 0.75], k = ambilBulat(pusat, tR, pose), kx = k.getContext('2d');
-    // buang bagian di sisi badan (celana/baju yang ikut terpotong)
-    kx.globalCompositeOperation = 'destination-out'; kx.fillStyle = '#000';
-    if (s < 0) kx.fillRect(tR + tR * 0.62, 0, tR * 2, tR * 2); else kx.fillRect(0, 0, tR - tR * 0.62, tR * 2);
-    return { c: k, pusat, poros: p };
-  };
   const sepatu = s => { const p = s < 0 ? rg.mataL : rg.mataR, x0 = s < 0 ? Math.max(0, p[0] - h * 0.11) : Math.round(cx), x1 = s < 0 ? Math.round(cx) : Math.min(W, p[0] + h * 0.11), yA = Math.round(p[1] - h * 0.015), yB = Math.min(H, Math.round(rg.bawah + 4)); return { c: potong(pose, x0, yA, x1 - x0, yB - yA), x: x0, y: yA, poros: p }; };
   // kepala per wajah (geser sesuai cek posisi kepala)
   let lebarKepala = 0; for (let yy = Math.round(rg.atas); yy < leherY; yy += 3) { let l = -1, r = -1; for (let xx = 0; xx < W; xx += 2) if (alfa(xx, yy)) { if (l < 0) l = xx; r = xx; } if (l >= 0) lebarKepala = Math.max(lebarKepala, r - l); }
@@ -104,12 +123,18 @@ export async function siapkanTokoh(id, t, ASET) {
   if (!kepala.biasa) kepala.biasa = kepala.biasa_pose;
   return {
     id, jenis: 'manusia', rok, tali: !!t.tali, W, H, h, cx, rg, warna, lebar: { lenganA, lenganB, paha, betis }, garis: Math.max(2, h * 0.0075),
-    badan, kepala, kx: kx0, ky: ky0, tanganL: tangan(-1), tanganR: tangan(1), sepatuL: sepatu(-1), sepatuR: sepatu(1),
-    panjang: { atas: (jarak(rg.bahuL, rg.sikuL) + jarak(rg.bahuR, rg.sikuR)) / 2, bawah: (jarak(rg.sikuL, rg.pglL) + jarak(rg.sikuR, rg.pglR)) / 2, paha: (jarak(rg.pinggulL, rg.lututL) + jarak(rg.pinggulR, rg.lututR)) / 2, betis: (jarak(rg.lututL, rg.mataL) + jarak(rg.lututR, rg.mataR)) / 2 },
+    badan, kepala, kx: kx0, ky: ky0, tanganL: tL, tanganR: tRk, sepatuL: sepatu(-1), sepatuR: sepatu(1),
+    panjang: lenganWajar(h, (jarak(rg.bahuL, rg.sikuL) + jarak(rg.bahuR, rg.sikuR)) / 2, (jarak(rg.sikuL, rg.pglL) + jarak(rg.sikuR, rg.pglR)) / 2, { paha: (jarak(rg.pinggulL, rg.lututL) + jarak(rg.pinggulR, rg.lututR)) / 2, betis: (jarak(rg.lututL, rg.mataL) + jarak(rg.lututR, rg.mataR)) / 2 }),
     istirahat: { L: Math.atan2(rg.sikuL[0] - rg.bahuL[0], rg.sikuL[1] - rg.bahuL[1]), R: Math.atan2(rg.sikuR[0] - rg.bahuR[0], rg.sikuR[1] - rg.bahuR[1]), bL: Math.atan2(rg.pglL[0] - rg.sikuL[0], rg.pglL[1] - rg.sikuL[1]), bR: Math.atan2(rg.pglR[0] - rg.sikuR[0], rg.pglR[1] - rg.sikuR[1]) }
   };
 }
 
+/* panjang lengan dikunci ke proporsi tokoh (bahu sampai pergelangan paling panjang 32% tinggi), supaya titik sendi
+   yang kurang tepat tidak membuat lengan memanjang seperti karet saat menunjuk */
+function lenganWajar(h, atas, bawah, lain) {
+  const maks = h * 0.32, tot = atas + bawah, f = tot > maks ? maks / tot : 1;
+  return Object.assign({ atas: atas * f, bawah: bawah * f }, lain);
+}
 /* ---------- pose ---------- */
 /* sudut diukur dari arah bawah (0 = lurus ke bawah), positif = ke arah +x layar */
 const ujung = (p, sudut, L) => [p[0] + Math.sin(sudut) * L, p[1] + Math.cos(sudut) * L];
@@ -140,7 +165,16 @@ export function hitungPose(R, o) {
     const ayun = Math.sin(fase * 2 * Math.PI) * 0.32 * jalan;
     P.ayunL = ayun * arah; P.ayunR = -ayun * arah; P.sikuL = 0.18; P.sikuR = -0.18;
   }
-  if (aksi === 'tunjuk') { const s = o.arahTunjuk || arah; if (s > 0) { P.bukaR = 1.35; P.sikuR = -0.1; } else { P.bukaL = 1.35; P.sikuL = 0.1; } }
+  if (jalan <= 0 && aksi !== 'angkat_tangan' && aksi !== 'lompat') { // diam santai: siku sedikit menekuk, lengan sedikit menjauh, berayun pelan (beda tiap tokoh)
+    let x = 0; for (const ch of String(R.id || '')) x = (x * 31 + ch.charCodeAt(0)) | 0; const ph = (x & 255) / 40, var1 = ((x >> 8) & 255) / 255;
+    const ay = Math.sin(t * 0.55 + ph) * 0.035;
+    P.bukaL += 0.07 + var1 * 0.05 + ay; P.bukaR += 0.07 + (1 - var1) * 0.05 - ay;
+    P.sikuL += 0.2 + var1 * 0.12; P.sikuR -= 0.2 + (1 - var1) * 0.12;
+  }
+  if (aksi === 'tunjuk') { // tinggi tunjukan dibatasi ruang ke tokoh sebelah, supaya lengan tidak menembus tokoh lain
+    const s = o.arahTunjuk || arah, ruang = o.ruang ?? 9, L = (R.panjang?.atas || h * 0.15) + (R.panjang?.bawah || h * 0.15);
+    const boleh = Math.max(0, ruang * h - h * 0.17 - h * 0.1), buka = Math.max(0.45, Math.min(1.2, Math.asin(Math.min(1, boleh / L))));
+    if (s > 0) { P.bukaR = buka; P.sikuR = -0.25; } else { P.bukaL = buka; P.sikuL = 0.25; } }
   if (aksi === 'angkat_tangan' || aksi === 'lompat') { P.bukaL = 2.4; P.bukaR = 2.4; P.sikuL = -0.4; P.sikuR = 0.4; }
   if (aksi === 'lompat') { const u = (t % 1.2) / 1.2; P.angkat = Math.max(0, Math.sin(u * Math.PI * 1.0)) * h * 0.12; P.kakiL = { x: -h * 0.02, y: -h * 0.06 }; P.kakiR = { x: h * 0.02, y: -h * 0.06 }; }
   if (aksi === 'mengintip') { P.miring = (o.arahTunjuk || arah) * 10 * Math.PI / 180; P.kepalaMiring = (o.arahTunjuk || arah) * 6 * Math.PI / 180; }
@@ -217,7 +251,7 @@ export function gambarTokoh(c, R, P, opsi) {
     const pgl = ujung(siku, sB, R.panjang.bawah);
     anggota(c, [[bahu, siku, L.lenganA, L.lenganA * 0.97, R.warna.lenganA], [siku, pgl, L.lenganA * 0.97, L.lenganB, R.warna.lenganB]], G);
     const tg = s < 0 ? R.tanganL : R.tanganR;
-    c.save(); c.translate(pgl[0], pgl[1]); c.rotate(-(sB - istB)); c.drawImage(tg.c, tg.pusat[0] - tg.c.width / 2 - tg.poros[0], tg.pusat[1] - tg.c.height / 2 - tg.poros[1]); c.restore();
+    c.save(); c.translate(pgl[0], pgl[1]); c.rotate(-(sB - istB)); c.drawImage(tg.c, tg.ox - tg.poros[0], tg.oy - tg.poros[1]); c.restore();
   }
   // kepala
   const leher = putar(rg.leher), k = R.kepala[wajah] || R.kepala.biasa;
