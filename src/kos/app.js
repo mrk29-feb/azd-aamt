@@ -38,7 +38,7 @@ if (KITAB.nada === NADA_LAMA) { KITAB.nada = NADA_BARU; KITAB.dunia = String(KIT
 if (!KITAB.migrasi117) { const ml = KITAB.tokoh.mbak_laundry; if (ml && ml.pakaian === 'celana' && !ml.pakaianDiatur) ml.pakaian = 'rok'; KITAB.migrasi117 = true; await idb('kitab', KITAB); }
 let ASET = (await idb('aset')) || {};
 let EPS = (await idb('eps')) || [];
-let SET = Object.assign({ volMusik: 0.16, volSfx: 0.7, namaKanal: 'Kos Tanggal Tua', tautanGame: 'https://kos.littlefindsbylia.my.id', tautanKomik: 'https://kos.littlefindsbylia.my.id/komik', produk: '', ukuran: '9:16', fps: 30 }, (await idb('set')) || {});
+let SET = Object.assign({ volMusik: 0.16, volSfx: 0.7, namaKanal: 'Kos Tanggal Tua', tautanGame: 'https://kos.littlefindsbylia.my.id', tautanKomik: 'https://kos.littlefindsbylia.my.id/komik', produk: '', ukuran: '9:16', fps: 30, akun: '@littlefindsbylia', wmSamar: true }, (await idb('set')) || {});
 let VIRAL = (await idb('viral')) || [];
 let LOG = (await idb('kirim')) || [];
 const AKTIF_ID = await idb('aktif');
@@ -776,12 +776,46 @@ async function suaraProduksi() {
 /* 🎨 tampilan: sisipan benda (maks 2 otomatis, bisa dipilih per adegan) dan kecerahan per episode */
 const sisipanOtomatis = () => pilihSisipanOtomatis(EP.paket.adegan, b => !!ASET[`b:${b}`]);
 const sisipanTerpilih = () => Array.isArray(EP.sisipanPilih) ? EP.sisipanPilih : sisipanOtomatis();
+/* logo watermark: unggahan Bapak, atau wajah Pak RT dari gambar sprite narator */
+let LOGO_MEREK = null;
+async function logoMerek() {
+  if (LOGO_MEREK) return LOGO_MEREK.c;
+  let c = null;
+  const unggah = await idb('merek_logo'), bulat = (im, sx, sy, sw) => { const k = document.createElement('canvas'); k.width = k.height = 256; k.getContext('2d').drawImage(im, sx, sy, sw, sw, 0, 0, 256, 256); return k; };
+  if (unggah) { try { const im = await createImageBitmap(unggah), sw = Math.min(im.width, im.height); c = bulat(im, (im.width - sw) / 2, (im.height - sw) / 2, sw); } catch { } }
+  if (!c) {
+    const nar = KITAB.narator, a = ['santai', 'duduk', 'sinis'].map(f => ASET[`t:${nar}:${f}`]).find(Boolean);
+    if (a) { const im = await bmp(a.k); if (im) {
+      const t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, t.width, t.height).data;
+      let at = t.height, bw = 0, x0 = t.width, x1 = 0; for (let y = 0; y < t.height; y += 2) for (let xx = 0; xx < t.width; xx += 2) if (d[(y * t.width + xx) * 4 + 3] > 100) { if (y < at) at = y; if (y > bw) bw = y; }
+      const tg = bw - at, yK = at + tg * 0.36; for (let xx = 0; xx < t.width; xx += 2) if (d[(Math.round(yK) * t.width + xx) * 4 + 3] > 100) { x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); }
+      const sw = Math.max(20, Math.min(tg * 0.62, (x1 - x0) * 1.15 || tg * 0.5)), cx = x0 < x1 ? (x0 + x1) / 2 : t.width / 2;
+      c = bulat(t, cx - sw / 2, Math.max(0, at - sw * 0.04), sw);
+    } }
+  }
+  LOGO_MEREK = { c }; return c;
+}
+function merekUI(k) {
+  const d = el('details', { style: 'margin-top:8px' }, k); el('summary', { innerHTML: `<b>🏷️ Watermark</b> <span class="ket">${esc(SET.akun || '(tanpa tulisan)')}${SET.wmSamar !== false ? ' · tanda samar nyala' : ''}</span>` }, d);
+  el('p', { className: 'ket', textContent: 'Sama seperti Studio Animasi: logo bulat dan nama akun di kiri atas sepanjang video (memudar saat kotak komentar muncul di akhir), ditambah tanda samar kecil yang pindah tempat tiap adegan supaya video susah diunggah ulang orang lain. Sampul tidak diberi watermark. Berlaku untuk semua episode.' }, d);
+  const b = el('div', { className: 'bar' }, d), la = el('label', {}, b); la.append('Tulisan akun '); const ia = el('input', { value: SET.akun ?? '@littlefindsbylia', style: 'width:180px' }, la);
+  ia.onchange = async () => { SET.akun = ia.value.trim(); await simpan.set(); PROD = null; msg('Watermark tersimpan. Siapkan pratinjau lagi untuk melihatnya.'); };
+  const ls = el('label', {}, b), cs = el('input', { type: 'checkbox', checked: SET.wmSamar !== false }, ls); ls.append(' Tanda samar pindah tiap adegan');
+  cs.onchange = async () => { SET.wmSamar = cs.checked; await simpan.set(); PROD = null; };
+  const b2 = el('div', { className: 'bar' }, d), pv = el('canvas', { width: 64, height: 64, style: 'width:42px;height:42px;border-radius:50%;background:#FFE8C2' }, b2);
+  logoMerek().then(c => { if (c) pv.getContext('2d').drawImage(c, 0, 0, 64, 64); });
+  const lf = el('label', { className: 'chip' }, b2); lf.append('Ganti logo'); const fi = el('input', { type: 'file', accept: 'image/*', hidden: true }, lf);
+  fi.onchange = async () => { const f = fi.files[0]; if (!f) return; await idb('merek_logo', f); LOGO_MEREK = null; PROD = null; tampilkanUlang(); };
+  btn('Pakai wajah Pak RT', async () => { await hapus('merek_logo'); LOGO_MEREK = null; PROD = null; tampilkanUlang(); }, b2, 'kecil');
+  const tampilkanUlang = () => { pv.getContext('2d').clearRect(0, 0, 64, 64); logoMerek().then(c => { if (c) pv.getContext('2d').drawImage(c, 0, 0, 64, 64); }); msg('Logo watermark diganti. Siapkan pratinjau lagi untuk melihatnya.'); };
+}
 function tampilanUI(w) {
   const k = el('div', { className: 'kartu' }, w); el('h4', { textContent: '🎨 Tampilan' }, k);
   const bt = el('div', { className: 'bar' }, k), lt = el('label', {}, bt); lt.append('Kecerahan ');
   const r = el('input', { type: 'range', min: 0.8, max: 1.3, step: 0.05, value: EP.terang || 1, style: 'width:180px' }, lt), vt = el('span', { className: 'ket', textContent: `${Math.round((EP.terang || 1) * 100)}%` }, bt);
   r.oninput = () => { vt.textContent = `${Math.round(+r.value * 100)}%`; }; r.onchange = async () => { EP.terang = +r.value; if (PROD) { PROD.terang = EP.terang; gambarPratinjau(+$('waktu').value || 0.6); } await simpan.eps(); };
   el('span', { className: 'ket', textContent: 'Latar tampil apa adanya. Efek gelap hanya muncul di adegan yang naskahnya meminta suasana "gelap".' }, bt);
+  merekUI(k);
   const ada = EP.paket.adegan.map((a, i) => ({ a, i })).filter(x => (x.a.sisipan || []).length);
   if (!ada.length) return;
   const pilih = new Set(sisipanTerpilih());
@@ -834,7 +868,7 @@ async function siapkanPratinjau() {
   if (rapatAktif()) msg('Merapatkan suara…');
   const audio = await suaraProduksi();
   const paketProd = audio?.paket || EP.paket, pilihS = new Set(sisipanTerpilih());
-  PROD = await siapkanProduksi({ paket: paketProd, kitab: KITAB, ASET, audio, ukuran: ukuranEp(), sisipan: paketProd.adegan.map(a => pilihS.has(EP.paket.adegan.indexOf(a))), terang: EP.terang || 1 });
+  PROD = await siapkanProduksi({ paket: paketProd, kitab: KITAB, ASET, audio, ukuran: ukuranEp(), sisipan: paketProd.adegan.map(a => pilihS.has(EP.paket.adegan.indexOf(a))), terang: EP.terang || 1, merek: { akun: SET.akun ?? '@littlefindsbylia', samar: SET.wmSamar !== false, logo: await logoMerek() } });
   PROD.envP95 = audio?.p95 || 0.3; PROD.kunciAset = JSON.stringify(Object.values(ASET).map(a => a.k + a.waktu)).length + ':' + Object.keys(ASET).length;
   // waktu bab untuk deskripsi YouTube video panjang
   const bab = PROD.paket.adegan.map((a, i) => a.bab ? { t: PROD.rencana.adegan[i].a, judul: String(a.bab) } : null).filter(Boolean);

@@ -104,7 +104,7 @@ async function siapkanLatar(im, H, W, lantaiFrac) {
   const y0 = jepit(target - frac * h, H - h, 0), lantaiLayar = y0 + frac * h;
   return { tajam, sedang: buramHalus(tajam, Math.round(5 * u)), kuat: buramHalus(tajam, Math.round(12 * u)), w, h, y0, lantaiLayar, potongTegak: im.height > im.width && W > H, sempit: w < W * 1.02 };
 }
-export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:16', sisipan = null, terang = 1, kabar = () => { } }) {
+export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:16', sisipan = null, terang = 1, merek = null, kabar = () => { } }) {
   const [W, H] = UKURAN[ukuran];
   const rencana = rencanaWaktu(paket, kitab, audio);
   const latar = {}, tokoh = {}, benda = {};
@@ -116,7 +116,7 @@ export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:1
   }
   const pilih = Array.isArray(sisipan) ? sisipan : (paket.adegan || []).map((_, i) => pilihSisipanOtomatis(paket.adegan, b => !!ASET[`b:${b}`]).includes(i));
   const shot = (paket.adegan || []).map((a, ai) => shotAdegan(a, ai, rencana.adegan[ai], rencana.baris, kitab.narator, !!pilih[ai]));
-  return { W, H, paket, kitab, rencana, latar, tokoh, benda, shot, audio, env: audio?.env || null, pegas: {}, terang: +terang || 1 };
+  return { W, H, paket, kitab, rencana, latar, tokoh, benda, shot, audio, env: audio?.env || null, pegas: {}, terang: +terang || 1, merek };
 }
 
 /* ---------- posisi tokoh di dunia ---------- */
@@ -316,9 +316,42 @@ export function gambarBingkai(c, P, t, opsi = {}) {
     c.fillStyle = '#2E1C24'; c.font = `${lebar ? 46 : 48}px "Patrick Hand", sans-serif`; bungkus(c, P.paket.pertanyaan_penutup, W / 2, by + bh * (lebar ? 0.5 : 0.56), bw * 0.9, lebar ? 54 : 54);
     c.restore();
   }
+  gambarMerek(c, P, t, ai, kam.sh?.jenis);
   if (opsi.tanda) { c.save(); c.globalAlpha = 0.6; c.fillStyle = '#fff'; c.font = '34px "Lilita One"'; c.textAlign = 'right'; c.fillText(opsi.tanda, W - 40, 70); c.restore(); }
   c.restore();
   return ai;
+}
+/* watermark (v1.2.2), seperti Studio Animasi: logo bulat + nama akun di kiri atas sepanjang video, memudar saat kotak
+   "TULIS DI KOMENTAR" muncul; tanda samar kecil yang pindah tempat tiap adegan (menyulitkan unggah ulang), dijauhkan dari
+   wajah tokoh dan teks bawah. Bingkai sampul di awal video tidak memakai watermark. */
+const SAMAR_TEGAK = [[0.58, 0.27], [0.06, 0.31], [0.56, 0.64], [0.07, 0.68], [0.6, 0.35], [0.25, 0.73], [0.48, 0.21]], SAMAR_LEBAR = [[0.66, 0.2], [0.04, 0.27], [0.64, 0.66], [0.05, 0.7], [0.36, 0.76], [0.4, 0.16]];
+function satuMerek(c, P, x, y, h, alpha) {
+  const m = P.merek, akun = String(m.akun || '').trim(); if (!akun && !m.logo) return;
+  c.save(); c.globalAlpha = alpha; c.textBaseline = 'middle'; c.textAlign = 'left'; c.lineJoin = 'round';
+  let tx = x;
+  if (m.logo) { c.save(); c.beginPath(); c.arc(x + h / 2, y + h / 2, h / 2, 0, Math.PI * 2); c.clip(); c.fillStyle = '#FFE8C2'; c.fillRect(x, y, h, h); c.drawImage(m.logo, x, y, h, h); c.restore(); c.lineWidth = Math.max(2, h * 0.06); c.strokeStyle = '#fff'; c.beginPath(); c.arc(x + h / 2, y + h / 2, h / 2, 0, Math.PI * 2); c.stroke(); tx = x + h * 1.18; }
+  if (akun) { c.font = `${Math.round(h * 0.62)}px "Lilita One", sans-serif`; c.lineWidth = h * 0.14; c.strokeStyle = 'rgba(46,31,40,0.85)'; c.strokeText(akun, tx, y + h / 2); c.fillStyle = '#fff'; c.fillText(akun, tx, y + h / 2); }
+  c.restore();
+}
+function gambarMerek(c, P, t, ai, jenisShot) {
+  if (!P.merek) return; const W = P.W, H = P.H, lebar = W > H;
+  const tutup = P.paket.pertanyaan_penutup ? jepit((t - (P.rencana.dur - 3.8)) / 0.3, 0, 1) : 0, a = 1 - tutup; if (a <= 0) return;
+  const h = lebar ? H * 0.062 : H * 0.042;
+  satuMerek(c, P, lebar ? W * 0.03 : W * 0.05, lebar ? H * 0.05 : H * 0.085, h, 0.9 * a);
+  if (P.merek.samar !== false && jenisShot !== 'dekat' && jenisShot !== 'sisipan') { const q = posisiSamar(P, ai, h * 0.72); if (q) satuMerek(c, P, q[0], q[1], h * 0.72, 0.26 * a); }
+}
+/* tempat tanda samar per adegan: calon tempat digilir per adegan, dipilih yang tidak mengenai kepala tokoh mana pun
+   di semua shot adegan itu (dihitung sekali per adegan supaya tidak melompat-lompat) */
+function posisiSamar(P, ai, h) {
+  const cache = P.samar || (P.samar = {}); if (ai in cache) return cache[ai];
+  const W = P.W, H = P.H, pos = W > H ? SAMAR_LEBAR : SAMAR_TEGAK, { a: s0, b: s1 } = P.rencana.adegan[ai] || { a: 0, b: 1 };
+  const waktu = [s0 + 0.3, ...((P.shot[ai] || []).filter(x => x.jenis !== 'dekat' && x.jenis !== 'sisipan').map(x => x.a + 0.3)), s1 - 0.3].filter(t => t >= s0 && t <= s1 && !['dekat', 'sisipan'].includes(kamera(P, ai, t, tataTokoh(P, ai, t)).sh?.jenis));
+  const kepala = [];
+  for (const t of waktu) { const tata = tataTokoh(P, ai, t), kam = kamera(P, ai, t, tata);
+    for (const x of tata.daftar) { if (Math.abs(x.wx - x.dasarX) > 1) continue; const sx = (x.dasarX - kam.cx) * kam.z + W / 2, sy = (x.lantai - kam.cy) * kam.z + H / 2, tg = x.tinggi * kam.z; kepala.push([sx - tg * 0.3, sy - tg * 1.05, sx + tg * 0.3, sy - tg * (x.kucing ? 0.2 : 0.55)]); } }
+  const lebarM = h * 9.5, kena = ([px, py]) => { const x0 = W * px, y0 = H * py, x1 = x0 + lebarM, y1 = y0 + h; return kepala.some(([a, b, c2, d]) => x0 < c2 && x1 > a && y0 < d && y1 > b); };
+  let pilih = null; for (let k = 0; k < pos.length && !pilih; k++) { const p = pos[(ai + k) % pos.length]; if (!kena(p)) pilih = p; }
+  return cache[ai] = pilih ? [W * pilih[0], H * pilih[1]] : null;
 }
 function bungkus(c, teks, x, y, maks, lh) {
   const w = String(teks).split(/\s+/), baris = []; let cur = '';
