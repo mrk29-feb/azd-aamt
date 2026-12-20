@@ -13,7 +13,7 @@
   const ALAMAT = 'https://main.littlefindsbylia.my.id/', HAL_KADO = ALAMAT + 'kado/';
   const REPO = 'littlefindsbylia/taman-main', KUNCI_TOKEN = 'rahasia_token_taman_main';
   const ABJAD = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const YT = 'https://www.youtube.com/@littlefindsbylia';
+  const YT = 'https://www.youtube.com/@kostanggaltua';
   const normal = k => String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const tgl = () => new Date().toISOString().slice(0, 10);
   const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -116,9 +116,9 @@
     qrKe(pdf, lynk(), x1, y, uk); qrKe(pdf, YT, x2, y, uk);
     pdf.setFont('helvetica', 'bold'); pdf.setFontSize(W > 180 ? 13 : 11);
     pdf.text('Versi lengkap & koleksi lain', W * .27, y + uk + 9, { align: 'center', maxWidth: W * .42 });
-    pdf.text('Cerita Pak RT di YouTube', W * .73, y + uk + 9, { align: 'center', maxWidth: W * .42 });
+    pdf.text('Kos Tanggal Tua di YouTube', W * .73, y + uk + 9, { align: 'center', maxWidth: W * .42 });
     pdf.setFont('helvetica', 'normal'); pdf.setFontSize(W > 180 ? 11 : 9);
-    pdf.text(lynk().replace('https://', ''), W * .27, y + uk + 15, { align: 'center' }); pdf.text('youtube.com/@littlefindsbylia', W * .73, y + uk + 15, { align: 'center' });
+    pdf.text(lynk().replace('https://', ''), W * .27, y + uk + 15, { align: 'center' }); pdf.text('youtube.com/@kostanggaltua', W * .73, y + uk + 15, { align: 'center' });
     pdf.link(x1, y, uk, uk, { url: lynk() }); pdf.link(x2, y, uk, uk, { url: YT });
     pdf.setFontSize(W > 180 ? 12 : 10); pdf.setTextColor(90, 75, 82);
     pdf.text('Pindai QR dengan kamera HP. Cerita kocak (kadang seram!) dari Kos Tanggal Tua, didongengkan Pak RT, tayang di YouTube.', W / 2, y + uk + 30, { align: 'center', maxWidth: W - 2 * m });
