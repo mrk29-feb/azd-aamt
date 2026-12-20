@@ -169,3 +169,21 @@ export function ambilJson(teks) {
     throw new Error('JSON tidak terbaca: ' + e.message);
   }
 }
+
+/* penyesuaian suara: ubah paket yang sudah ada menjadi narator dominan tanpa mengubah cerita */
+export function promptSesuaikanNarator({ paket, kitab }) {
+  const nar = kitab.narator, nn = kitab.tokoh[nar]?.nama || 'Pak RT';
+  const kata = (paket.adegan || []).reduce((n, a) => n + (a.baris || []).reduce((m, b) => m + s(b.teks).split(/\s+/).filter(Boolean).length, 0), 0);
+  return `Paket episode JSON "${s(paket.judul)}" di bawah sudah final. Ubah HANYA kolom "baris" di setiap adegan supaya gaya ceritanya narator dominan seperti kanal Lorong Sebelas.
+
+Aturan:
+- ${nn} (id "${nar}") menuturkan 80–90% kata ucapan, seperti teman yang bercerita. Ucapan tokoh lain yang tadinya panjang diceritakan atau dikutip oleh ${nn}.
+- Sepanjang episode hanya SATU tokoh selain narator yang boleh bersuara. Pilih tokoh yang paling penting untuk cerita. Selanya pendek (maks 8 kata) dan dipakai di momen paling lucu, tegang, atau menyentuh.
+- Maksimal 2 penutur per adegan (narator + tokoh itu).
+- Jumlah dan urutan adegan tetap ${(paket.adegan || []).length}. Jangan mengubah kolom lain (judul, teks_frame_pertama, label, palet, lokasi, waktu, tokoh, aksi, ekspresi, sisipan, musik, sfx, twist, pertanyaan_penutup, youtube, caption, komik).
+- Isi cerita, kalimat pertama (hook, maks 8 kata), lelucon, punchline, dan twist tetap. Panjang total kira-kira sama (±${kata} kata), panjang tiap adegan kira-kira sama.
+- Tiap baris tetap punya "gaya" (arahan cara membaca yang pas dengan suasana adegan) dan maks 25 kata. Kalimat narasi pendek dan berirama.
+${BLOK_JSON}
+
+${JSON.stringify(paket)}`;
+}
