@@ -58,13 +58,27 @@ export function gabungMono(buffers, jedaDetik = 0.25) {
   const parts = buffers.map(b => {
     const n = Math.round(b.duration * SR), out = new Float32Array(n), ch = b.numberOfChannels, r = b.sampleRate / SR;
     const data = Array.from({ length: ch }, (_, c) => b.getChannelData(c));
-    for (let i = 0; i < n; i++) { const j = Math.min(b.length - 1, Math.floor(i * r)); let v = 0; for (let c = 0; c < ch; c++) v += data[c][j]; out[i] = v / ch; }
+    for (let i = 0; i < n; i++) { const x = i * r, j = Math.min(b.length - 1, Math.floor(x)), j2 = Math.min(b.length - 1, j + 1), f = x - j; let v = 0; for (let c = 0; c < ch; c++) v += data[c][j] * (1 - f) + data[c][j2] * f; out[i] = v / ch; }
     return out;
   });
-  const jeda = Math.round(jedaDetik * SR), total = parts.reduce((a, p) => a + p.length, 0) + jeda * Math.max(0, parts.length - 1);
+  // jeda boleh satu angka untuk semua sambungan, atau larik per sambungan (mis. 1,5 detik antar adegan)
+  const jd = i => Math.round((Array.isArray(jedaDetik) ? (jedaDetik[i] ?? 0.25) : jedaDetik) * SR);
+  const total = parts.reduce((a, p, i) => a + p.length + (i < parts.length - 1 ? jd(i) : 0), 0);
   const out = new Float32Array(total), awal = []; let o = 0;
-  parts.forEach((p, i) => { awal.push(o / SR); out.set(p, o); o += p.length + (i < parts.length - 1 ? jeda : 0); });
+  parts.forEach((p, i) => { awal.push(o / SR); out.set(p, o); o += p.length + (i < parts.length - 1 ? jd(i) : 0); });
   return { data: out, awal, dur: total / SR };
+}
+/* susunan untuk suara lewat API: satu potongan = baris-baris berurutan dalam SATU adegan dengan maksimal 2 penutur.
+   Batas adegan selalu jadi batas potongan, jadi jeda 1,5 detik antar adegan dipasang dasbor sendiri (tepat). */
+export function susunPerAdegan(paket) {
+  const br = barisRata(paket), blok = []; let cur = null;
+  br.forEach((b, i) => {
+    if (!cur || br[i - 1].a !== b.a || (!cur.penutur.includes(b.oleh) && cur.penutur.length >= 2)) { cur = { penutur: [], baris: [], adegan: b.a }; blok.push(cur); }
+    if (!cur.penutur.includes(b.oleh)) cur.penutur.push(b.oleh);
+    cur.baris.push(i);
+  });
+  const jeda = blok.slice(0, -1).map((b, i) => blok[i + 1].adegan !== b.adegan ? 1.5 : 0.35);
+  return { baris: br, blok, jeda, mode: 'api' };
 }
 /* samakan keras suara: RMS bagian bersuara ke sekitar −18 dBFS, puncak dibatasi −1 dBFS */
 export function normalkan(data) {
