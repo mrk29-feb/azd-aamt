@@ -23,7 +23,8 @@ const ATURAN_CERITA = (kitab) => `ATURAN CERITA (wajib):
 4. Provokatif positif: kejanggalan boleh memancing prasangka atau debat ringan, tapi twist selalu memanusiakan, tidak pernah menyakiti siapa pun.
 5. Tuntas dalam satu episode (bukan bersambung). Durasi 2–3 menit.
 6. Tutup dengan satu pertanyaan pemancing komentar yang membuat penonton ingin menceritakan pengalamannya sendiri.
-7. Tema volume aktif: Vol.${volumeAktif(kitab).no} "${volumeAktif(kitab).judul}" (${volumeAktif(kitab).isi}).`;
+7. Narator dominan: cerita dituturkan narator seperti teman bercerita; tokoh lain hanya menyela sesekali dengan kalimat pendek, maksimal satu suara tamu per episode.
+8. Tema volume aktif: Vol.${volumeAktif(kitab).no} "${volumeAktif(kitab).judul}" (${volumeAktif(kitab).isi}).`;
 
 /* ---------- ide ---------- */
 export function promptIde({ kitab, sumber, masukan, viral = [], arsip = [], catatan = '' }) {
@@ -109,7 +110,8 @@ ATURAN PRODUKSI (wajib, mesin menolak bila dilanggar):
 - HANYA pakai aset yang ada. Lokasi: ${t.lok.join(', ')}. Tokoh: ${t.tok.join(', ')}. Benda sisipan: ${t.bnd.join(', ') || '(belum ada, kosongkan "sisipan")'}. Bila cerita butuh tokoh tamu, pakai slot tamu_1/tamu_2/tamu_3 dan isi "tamu_baru" di label: [{"id":"tamu_1","nama":"","tampilan":"","suara":"perempuan tua lembut"}].
 - 8–14 adegan, total 2–3 menit (sekitar 300–420 kata ucapan). Tiap adegan 6–15 detik.
 - Baris pertama episode: oleh narator "${nar}", maks 8 kata, langsung pada kejanggalan. "teks_frame_pertama" maks 6 kata.
-- SUARA: AI Studio hanya bisa 2 suara per rekaman. Usahakan sepanjang episode hanya narator + SATU tokoh lain yang bicara. Maksimal 2 penutur per adegan (termasuk narator). Tokoh lain boleh tampil diam.
+- NARATOR DOMINAN (gaya Lorong Sebelas): narator "${nar}" menuturkan 80–90% kata ucapan, seperti teman yang bercerita. Tokoh lain HANYA menyela dengan kalimat pendek (maks 8 kata) yang paling lucu, paling menegangkan, atau paling menyentuh. Sepanjang episode hanya SATU tokoh selain narator yang bersuara (tokoh lain boleh tampil tapi diam; ucapan mereka diceritakan narator). Narator boleh menirukan atau mengutip tokoh lain dalam narasinya.
+- Kalimat narasi pendek dan berirama (5–14 kata), satu gagasan per baris, supaya teks layar enak dibaca.
 - Tiap baris punya "gaya" = arahan cara membaca yang pas dengan suasana adegan (mis. "bisik penasaran", "panik tertahan", "haru pelan", "sok berwibawa", "ketawa kecil"). Baris maks 25 kata.
 - "aksi" tokoh hanya dari: ${Object.keys(AKSI).join(', ')}. "posisi": kiri, tengah, kanan (maks 3 tokoh per adegan). "ekspresi": biasa, kaget, curiga, senang (Pak RT: santai, sinis, kaget).
 - Adegan berkelompok: 2–3 tokoh berjalan bersama sambil menebak pakai aksi "jalan_bersama".

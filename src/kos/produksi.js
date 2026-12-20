@@ -193,7 +193,7 @@ export function gambarBingkai(c, P, t, opsi = {}) {
       const sedangBicara = bicara && bicara.oleh === x.id;
       let wajah = sedangBicara && bicara.ekspresi ? bicara.ekspresi : x.ekspresi;
       if (!x.kucing) {
-        if (sedangBicara) { const v = amp; if (v > 0.55) wajah = 'lebar'; else if (v > 0.22) wajah = 'setengah'; else if (wajah === 'kaget' || wajah === 'senang') { } else wajah = wajah === 'curiga' ? 'curiga' : 'biasa'; }
+        if (sedangBicara) wajah = bentukMulut(P, t, wajah);
         else if (kedip(x.id, t)) wajah = 'merem';
       }
       const R = x.R;
@@ -201,7 +201,7 @@ export function gambarBingkai(c, P, t, opsi = {}) {
         const skala = tinggi / tinggiRig(R);
         const pg = P.pegas[x.id] || (P.pegas[x.id] = { rambut: new Pegas(40, 6), tali: new Pegas(30, 4), kepala: new Pegas(80, 10), tLalu: t, vxLalu: 0, wxLalu: x.wx });
         const dt = jepit(t - pg.tLalu, 0, 0.1), vx = dt > 0 ? (x.wx - pg.wxLalu) / dt : pg.vxLalu, ax = dt > 0 ? (vx - pg.vxLalu) / dt : 0;
-        const pose = hitungPose(R, { aksi: sedangBicara && x.aksi === 'diam' ? 'bicara' : x.aksi, t, arah: x.arah, jalan: x.jalan, fase: x.fase, bicara: sedangBicara ? amp : 0, arahTunjuk: x.posAwal <= 0 ? 1 : -1 });
+        const pose = hitungPose(R, { aksi: sedangBicara && x.aksi === 'diam' ? 'bicara' : x.aksi, t, arah: x.arah, jalan: x.jalan, fase: x.fase, bicara: sedangBicara ? ampHalus(P, t) : 0, arahTunjuk: x.posAwal <= 0 ? 1 : -1 });
         const rambut = pg.rambut.langkah(-jepit(ax * 0.0006, -1, 1) * R.h * 0.02 + (pose.bob || 0) * 0.4, dt), tali = pg.tali.langkah(-jepit(vx * 0.0012, -0.6, 0.6), dt), lag = pg.kepala.langkah(-(pose.bob || 0) * 0.5, dt);
         pg.tLalu = t; pg.vxLalu = vx; pg.wxLalu = x.wx;
         gambarTokoh(tx, R, pose, { x: sx, y: sy, skala, wajah, goyangRambut: rambut, tali, lagKepala: lag, arah: x.arah, jalan: x.jalan, t, cermin: x.kucing && x.jalan > 0 && x.arah < 0 });
@@ -259,6 +259,25 @@ function kedip(id, t) { const r = acak('kedip' + id); let tt = r() * 2; while (t
 function ampPada(P, t) {
   if (!P.env) return 0; const k = Math.floor(t * 100); if (k < 0 || k >= P.env.length) return 0;
   return jepit((P.env[k] * 0.6 + (P.env[k - 1] || 0) * 0.25 + (P.env[k + 1] || 0) * 0.15) / (P.envP95 || 0.3), 0, 1);
+}
+/* amplop halus untuk mulut dan gerak: rata-rata 1/6 detik, jadi bentuk mulut berganti paling banyak 6 kali per detik
+   (fungsi murni dari waktu: pratinjau dan render selalu sama) */
+const SLOT = 6;
+function ampSlot(P, t) {
+  if (!P.env) return 0; const k = Math.floor(t * SLOT), a = Math.floor(k / SLOT * 100), b = Math.floor((k + 1) / SLOT * 100);
+  let j = 0, n = 0; for (let i = Math.max(0, a); i < Math.min(P.env.length, b); i++) { j += P.env[i]; n++; }
+  return n ? jepit(j / n / (P.envP95 || 0.3) * 1.25, 0, 1) : 0;
+}
+function ampHalus(P, t) { // untuk gerak badan: rata-rata 0,6 detik, berubah pelan
+  if (!P.env) return 0; const a = Math.floor((t - 0.3) * 100), b = Math.floor((t + 0.3) * 100); let j = 0, n = 0;
+  for (let i = Math.max(0, a); i < Math.min(P.env.length, b); i += 2) { j += P.env[i]; n++; }
+  return n ? jepit(j / n / (P.envP95 || 0.3) * 1.3, 0, 1) : 0;
+}
+function bentukMulut(P, t, wajah) {
+  const v = ampSlot(P, t);
+  if (v > 0.62) return 'lebar';
+  if (v > 0.24) return 'setengah';
+  return wajah === 'kaget' || wajah === 'senang' || wajah === 'curiga' ? wajah : 'biasa';
 }
 function gambarLatar(c, P, Lt, kam, kab, tata) {
   const W = P.W, H = P.H;

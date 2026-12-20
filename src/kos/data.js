@@ -1,6 +1,6 @@
 /* Studio Kos v1.1 · data bawaan: Kitab dunia Kos Tanggal Tua (konsep baru 20 Des 2026), suara terkunci,
    kitab warna, lokasi, benda sisipan, dan spesifikasi paket aset. Semua bisa diubah di tab Kitab. */
-export const VERSI = '1.1.2';
+export const VERSI = '1.1.3';
 
 /* 5 palet dari kitab-warna-v1: langit, latar utama, bayangan, aksen cahaya, warna tokoh yang menonjol */
 export const PALET = {
@@ -122,6 +122,7 @@ export const KRITERIA_PAKET = {
   keterkaitan_tren: 'bila ada tren: jembatan perilaku jelas, cerita tetap jalan tanpa tren',
   visual: 'tiap adegan punya aksi yang bisa digambar dari aset yang ada, variasi lokasi dan shot',
   suara: 'arahan gaya tiap baris pas dengan suasana adegan',
+  porsi_narator: 'narator menuturkan 80–90% kata, tokoh lain hanya menyela dengan kalimat pendek yang paling kuat, maksimal 1 suara selain narator',
   komentar: 'pertanyaan penutup memancing komentar panjang',
   aman: 'tidak menyentuh SARA, politik, tragedi, atau karya orang lain'
 };

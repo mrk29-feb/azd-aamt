@@ -68,7 +68,12 @@ export function periksaPaket(p, kitab, aset) {
   });
   if (paletDipakai.size > 2) merah.push(`Palet yang dipakai ${[...paletDipakai].join(', ')} (maks 2 per episode).`);
   const lain = [...penutur].filter(x => x !== narator);
-  if (lain.length > 1) kuning.push(`Selain narator ada ${lain.length} penutur (${lain.map(x => kitab.tokoh[x]?.nama || x).join(', ')}): rekaman AI Studio jadi lebih dari satu blok. Masih bisa, dashboard menggabungkan otomatis.`);
+  const kataNar = ad.reduce((x, a) => x + (a.baris || []).filter(b => b.oleh === narator).reduce((y, b) => y + kata(b.teks), 0), 0), kataAll = ad.reduce((x, a) => x + (a.baris || []).reduce((y, b) => y + kata(b.teks), 0), 0);
+  const porsi = kataAll ? kataNar / kataAll : 1;
+  if (porsi < 0.75) kuning.push(`Narator hanya ${Math.round(porsi * 100)}% kata (target 80–90%, gaya Lorong Sebelas).`);
+  if (lain.length > 1) kuning.push(`Selain narator ada ${lain.length} penutur (${lain.map(x => kitab.tokoh[x]?.nama || x).join(', ')}); aturan baru maksimal 1 suara tamu per episode. Masih bisa dirakit.`);
+  ad.forEach((a, i) => (a.baris || []).forEach((b, j) => { if (b.oleh !== narator && kata(b.teks) > 10) kuning.push(`Adegan ${a.no ?? i + 1} baris ${j + 1}: sela tokoh ${kata(b.teks)} kata (idealnya maks 8).`); }));
+  biru.push(`Porsi narator ${Math.round(porsi * 100)}%.`);
   const tw = Array.isArray(p.twist) ? p.twist.filter(s) : [];
   if (tw.length < 3) merah.push(`Twist hanya ${tw.length} lapis (wajib 3).`);
   if (!s(p.pertanyaan_penutup).endsWith('?')) merah.push('"pertanyaan_penutup" harus berupa pertanyaan (diakhiri "?").');

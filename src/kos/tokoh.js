@@ -144,7 +144,7 @@ export function hitungPose(R, o) {
   if (aksi === 'angkat_tangan' || aksi === 'lompat') { P.bukaL = 2.4; P.bukaR = 2.4; P.sikuL = -0.4; P.sikuR = 0.4; }
   if (aksi === 'lompat') { const u = (t % 1.2) / 1.2; P.angkat = Math.max(0, Math.sin(u * Math.PI * 1.0)) * h * 0.12; P.kakiL = { x: -h * 0.02, y: -h * 0.06 }; P.kakiR = { x: h * 0.02, y: -h * 0.06 }; }
   if (aksi === 'mengintip') { P.miring = (o.arahTunjuk || arah) * 10 * Math.PI / 180; P.kepalaMiring = (o.arahTunjuk || arah) * 6 * Math.PI / 180; }
-  if (aksi === 'bicara' || bicara > 0) { const g = bicara * 0.35; P.bukaR += g * (0.6 + 0.4 * Math.sin(t * 3.1)); P.sikuR -= g * 0.8; P.kepalaMiring += Math.sin(t * 2.3) * 0.02 * (bicara > 0 ? 1 : 0); }
+  if (aksi === 'bicara' || bicara > 0) { const g = Math.min(0.6, bicara) * 0.3; P.bukaR += g * (0.7 + 0.3 * Math.sin(t * 1.4)); P.sikuR -= g * 0.6; P.kepalaMiring += Math.sin(t * 1.1) * 0.015 * (bicara > 0 ? 1 : 0); P.bob += Math.sin(t * 1.7) * R.h * 0.002 * (bicara > 0 ? 1 : 0); } // gerak bicara pelan dan halus
   return P;
 }
 export function campurPose(a, b, u) {

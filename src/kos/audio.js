@@ -109,30 +109,80 @@ export function cariJeda(env, t0, t1, hz = 100, minDur = 0.18) {
   }
   return out;
 }
-/* potong otomatis: tiap blok punya N baris; pilih N−1 jeda terpanjang (jeda antar adegan diutamakan). Hasil: [t0,t1] per baris global */
+/* potong otomatis v2: jeda antar adegan dipakai sebagai jangkar, lalu batas baris di dalam adegan dicari di dekat
+   posisi yang diharapkan dari jumlah huruf tiap baris. Jeda di tengah kalimat (koma, napas) tidak lagi dianggap
+   akhir baris, karena jeda yang jauh dari posisi harapan diberi nilai kecil. Hasil: [t0,t1] per baris global. */
+export const bobotTeks = t => s(t).replace(/[^\p{L}\p{N}]/gu, '').length + 3;
+function pilihJeda(jeda, harap, rentang, dari, sampai, minDur) {
+  let terbaik = null, nilai = 0;
+  for (const j of jeda) {
+    const m = (j.a + j.b) / 2; if (m <= dari || m >= sampai || j.dur < minDur) continue;
+    const v = j.dur / (1 + Math.pow((m - harap) / rentang, 2));
+    if (v > nilai) { nilai = v; terbaik = j; }
+  }
+  return terbaik;
+}
 export function potongOtomatis(env, susun, awalBlok, durBlok, hz = 100) {
   const potong = new Array(susun.baris.length);
   susun.blok.forEach((b, bi) => {
-    const t0 = awalBlok[bi], t1 = t0 + durBlok[bi], n = b.baris.length;
-    // batas awal & akhir suara di blok
+    const t0 = awalBlok[bi], t1 = t0 + durBlok[bi], idx = b.baris, n = idx.length, B = i => susun.baris[idx[i]];
     let s0 = t0, s1 = t1; const amb = 0.02;
     for (let k = Math.floor(t0 * hz); k < t1 * hz; k++) if (env[k] > amb) { s0 = k / hz; break; }
     for (let k = Math.floor(t1 * hz) - 1; k > t0 * hz; k--) if (env[k] > amb) { s1 = (k + 1) / hz; break; }
-    const jeda = cariJeda(env, s0, s1, hz);
-    const kebutuhan = n - 1, batasAdegan = [];
-    for (let i = 1; i < n; i++) batasAdegan.push(susun.baris[b.baris[i]].a !== susun.baris[b.baris[i - 1]].a);
-    let terpilih = [...jeda].sort((x, y) => y.dur - x.dur).slice(0, kebutuhan).sort((x, y) => x.a - y.a);
-    let batas;
-    if (terpilih.length === kebutuhan) batas = terpilih.map(j => [j.a, j.b]);
-    else {
-      // kurang jeda: bagi sisa menurut panjang teks
-      const panjang = b.baris.map(i => Math.max(4, susun.baris[i].teks.length)), total = panjang.reduce((x, y) => x + y, 0);
-      let acc = 0; batas = [];
-      for (let i = 0; i < n - 1; i++) { acc += panjang[i]; const t = s0 + (s1 - s0) * acc / total; batas.push([t - 0.05, t + 0.05]); }
+    if (n === 1) { potong[idx[0]] = [s0, s1]; return; }
+    const jeda = cariJeda(env, s0, s1, hz, 0.12);
+    // posisi harapan: bobot huruf + jatah jeda (1,5 dtk antar adegan, 0,35 antar baris)
+    const w = idx.map(i => bobotTeks(susun.baris[i].teks)), ganti = []; for (let i = 1; i < n; i++) ganti.push(B(i).a !== B(i - 1).a);
+    const jatahJeda = ganti.reduce((x, g) => x + (g ? 1.5 : 0.35), 0), totW = w.reduce((x, y) => x + y, 0);
+    const laju = Math.max(0.01, (s1 - s0 - Math.min(jatahJeda, (s1 - s0) * 0.4)) / totW); // detik per satuan bobot
+    const harapan = []; { let t = s0; for (let i = 0; i < n - 1; i++) { t += w[i] * laju; const jj = ganti[i] ? 1.5 : 0.35; harapan.push(t + jj / 2); t += jj; } }
+    const batas = new Array(n - 1).fill(null);
+    // 1) jangkar adegan: jeda panjang di dekat posisi harapan, berurutan
+    let kiri = s0;
+    for (let i = 0; i < n - 1; i++) if (ganti[i]) {
+      const sisa = ganti.slice(i + 1).filter(Boolean).length, kanan = s1 - sisa * 0.6;
+      const j = pilihJeda(jeda, harapan[i], (s1 - s0) * 0.15, kiri + 0.3, kanan, 0.5) || pilihJeda(jeda, harapan[i], (s1 - s0) * 0.1, kiri + 0.3, kanan, 0.2);
+      if (j) { batas[i] = [j.a, j.b]; kiri = j.b; }
     }
-    for (let i = 0; i < n; i++) potong[b.baris[i]] = [i === 0 ? s0 : batas[i - 1][1], i === n - 1 ? s1 : batas[i][0]];
+    // 2) batas baris di dalam tiap ruas antar jangkar, harapan dihitung ulang di ruas itu
+    let i0 = 0;
+    while (i0 < n - 1) {
+      let i1 = i0; while (i1 < n - 1 && !batas[i1]) i1++; // ruas baris i0..i1 (batas i0..i1-1 belum ada)
+      const rA = i0 === 0 ? s0 : batas[i0 - 1][1], rB = i1 < n - 1 && batas[i1] ? batas[i1][0] : s1;
+      const ws = w.slice(i0, i1 + 1), tw = ws.reduce((x, y) => x + y, 0), lajuR = Math.max(0.01, (rB - rA - 0.3 * (ws.length - 1)) / tw);
+      let t = rA, dari = rA;
+      for (let k = i0; k < i1; k++) {
+        t += w[k] * lajuR; const h = t + 0.15, rata = (rB - rA) / ws.length;
+        const j = pilihJeda(jeda, h, rata * 0.3, dari + 0.15, rB - 0.15, 0.12);
+        if (j && Math.abs((j.a + j.b) / 2 - h) < rata * 0.6) { batas[k] = [j.a, j.b]; dari = j.b; t = j.b; }
+        else { batas[k] = [h - 0.05, h + 0.05]; dari = h; t = h + 0.3; }
+      }
+      i0 = i1 + 1;
+    }
+    for (let i = 0; i < n; i++) potong[idx[i]] = [i === 0 ? s0 : batas[i - 1][1], i === n - 1 ? s1 : batas[i][0]];
   });
   return potong;
+}
+/* tanda baris yang durasinya tidak cocok dengan panjang teksnya (dibanding laju rata-rata adegan yang sama) */
+export function cekPotong(susun, potong) {
+  const laju = {}; susun.baris.forEach((b, i) => { const d = potong[i][1] - potong[i][0], k = b.a; (laju[k] = laju[k] || [0, 0]); laju[k][0] += d; laju[k][1] += bobotTeks(b.teks); });
+  return susun.baris.map((b, i) => { const d = potong[i][1] - potong[i][0], r = laju[b.a][0] / laju[b.a][1], harap = bobotTeks(b.teks) * r, rasio = d / Math.max(0.05, harap); return { rasio, aneh: rasio < 0.6 || rasio > 1.65 || d < 0.35 }; });
+}
+/* blok AI Studio (Playground baru: satu "speech block" per giliran, pilihan Speaker dan Style di tiap blok).
+   Baris berurutan dari penutur yang sama dalam satu adegan digabung jadi satu blok. Akhir adegan diberi <long pause>. */
+export function blokAIStudio(paket, kitab, susun, bi) {
+  const b = susun.blok[bi], br = susun.baris, nama = id => kitab.tokoh[id]?.nama || id;
+  const penutur = b.penutur.map((id, k) => ({ id, label: `Speaker ${k + 1}`, nama: nama(id), suara: kitab.tokoh[id]?.suara || 'Achird' }));
+  const adegan = [];
+  b.baris.forEach((i, n) => {
+    const x = br[i], a = paket.adegan[x.a] || {};
+    let ad = adegan[adegan.length - 1]; if (!ad || ad.no !== x.a) { ad = { no: x.a, suasana: suasanaAdegan(a) || 'santai', lokasi: kitab.lokasi[a.lokasi]?.nama || a.lokasi, blok: [] }; adegan.push(ad); }
+    const p = penutur.find(q => q.id === x.oleh), akhir = ad.blok[ad.blok.length - 1];
+    if (akhir && akhir.id === x.oleh) { akhir.teks += ' ' + x.teks; if (x.gaya && !akhir.gaya.includes(x.gaya)) akhir.gaya.push(x.gaya); akhir.baris.push(i); }
+    else ad.blok.push({ id: x.oleh, label: p.label, nama: p.nama, suara: p.suara, teks: x.teks, gaya: x.gaya ? [x.gaya] : [], baris: [i] });
+  });
+  adegan.forEach((ad, k) => { ad.blok.forEach(q => q.style = q.gaya.join(', lalu ')); if (k < adegan.length - 1) { const q = ad.blok[ad.blok.length - 1]; q.teks += ' <long pause>'; } });
+  return { penutur, adegan, jumlah: adegan.reduce((x, a) => x + a.blok.length, 0) };
 }
 /* waktu kata per baris (sebanding jumlah huruf) */
 export function waktuKata(teks, t0, t1) {
