@@ -15,14 +15,17 @@ export function badanPermintaan(blok, susun, kitab, paket, bentuk = 'baru') {
   const nama = id => (kitab.tokoh[id]?.nama || id).replace(/\s+/g, '');
   const a = paket.adegan[blok.adegan ?? susun.baris[blok.baris[0]].a] || {};
   const suasana = a.palet === 'haru' || a.beat === 'twist3' ? 'pelan dan haru' : a.waktu === 'malam' || a.musik === 'misteri' ? 'agak berbisik, misterius' : a.musik === 'lucu' ? 'jenaka' : '';
-  const gayaBaris = x => [s(x.gaya), suasana].filter(Boolean).join(', ');
+  // v1.2.1, hanya naskah baru (punya "inti"): minta jeda jelas antar kalimat supaya batas baris mudah dikenali.
+  // Naskah lama (Ep1/Ep2) tidak berubah sama sekali, jadi suara lamanya tidak dianggap usang.
+  const jedaJelas = !!paket.inti, JEDA = 'beri jeda diam yang jelas sekitar setengah detik setelah kalimat ini, jangan menyambung ke kalimat berikutnya';
+  const gayaBaris = x => [s(x.gaya), suasana, jedaJelas ? JEDA : ''].filter(Boolean).join(', ');
   const multi = blok.penutur.length > 1;
   const voice = id => kitab.tokoh[id]?.suara || 'Achird';
   let parts;
   if (bentuk === 'baru') parts = blok.baris.map(i => { const x = susun.baris[i]; return { text: s(x.teks), speech_metadata: multi ? { speaker: nama(x.oleh), style: gayaBaris(x) } : { style: gayaBaris(x) } }; });
   else { // bentuk lama: satu teks bergaya naskah "Nama: (arahan) ucapan"
     const arah = blok.penutur.map(id => `${nama(id)}: ${s(kitab.tokoh[id]?.gaya_bicara)}`).join('. ');
-    parts = [{ text: `Bacakan dalam bahasa Indonesia sehari-hari yang santai. ${arah}. Ikuti arahan dalam kurung, jangan dibacakan.\n\n` + blok.baris.map(i => { const x = susun.baris[i]; return `${multi ? nama(x.oleh) + ': ' : ''}(${gayaBaris(x)}) ${s(x.teks)}`; }).join('\n') }];
+    parts = [{ text: `Bacakan dalam bahasa Indonesia sehari-hari yang santai. ${arah}. Ikuti arahan dalam kurung, jangan dibacakan.${jedaJelas ? ' Setiap baris adalah kalimat tersendiri: diam sejenak sekitar setengah detik di antara baris, dan jangan berhenti lama di tengah kalimat.' : ''}\n\n` + blok.baris.map(i => { const x = susun.baris[i]; return `${multi ? nama(x.oleh) + ': ' : ''}(${gayaBaris(x)}) ${s(x.teks)}`; }).join('\n') }];
   }
   const speechConfig = multi
     ? { multiSpeakerVoiceConfig: { speakerVoiceConfigs: blok.penutur.map(id => ({ speaker: nama(id), voiceConfig: { prebuiltVoiceConfig: { voiceName: voice(id) } } })) } }

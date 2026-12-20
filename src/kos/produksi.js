@@ -2,11 +2,11 @@
    bergerak dengan kecepatan berbeda), kamera otomatis (lebar/sedang/dekat dengan latar buram, sisipan benda), suasana
    (kabut, partikel, kedip, hujan), kitab warna, teks besar kata per kata, musik dan efek, lalu render MP4 per potongan
    adegan yang bisa dilanjutkan (potongan yang tidak berubah tidak dirender ulang). */
-import { PALET } from './data.js?v=10';
+import { PALET } from './data.js?v=11';
 import { idb, bmp } from './simpan.js';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js?v=10';
-import { barisRata, waktuKata, SR } from './audio.js?v=10';
-import { ambilLaju } from './validasi.js?v=10';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js?v=11';
+import { barisRata, waktuKata, SR } from './audio.js?v=11';
+import { ambilLaju } from './validasi.js?v=11';
 
 const lerp = (a, b, t) => a + (b - a) * t, jepit = (v, a, b) => Math.max(a, Math.min(b, v));
 const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -398,16 +398,24 @@ export async function campurAudio(P, setelan) {
 /* ---------- render MP4 ----------
    Satu VideoEncoder untuk seluruh video. (v1.1.1 memakai encoder baru per adegan lalu menyambung potongannya; di sebagian
    laptop pengaturan H.264 tiap encoder berbeda sehingga video rusak di sambungan adegan. Sekarang tidak lagi.) */
-export async function cariCodec(W, H, fps) {
+/* pilihan ukuran file (v1.2.1). Animasi berwarna rata tetap tajam di bitrate rendah; YouTube mengompres ulang semua unggahan. */
+export const KUALITAS = {
+  hemat: { nama: '1080p hemat (disarankan)', skala: 1, bitrate: 3.4e6, ket: '± 25–30 MB per menit' },
+  '720': { nama: '720p (file paling kecil)', skala: 2 / 3, bitrate: 2.2e6, ket: '± 16–20 MB per menit' },
+  tinggi: { nama: '1080p kualitas tinggi', skala: 1, bitrate: 9e6, ket: '± 55–70 MB per menit' }
+};
+export async function cariCodec(W, H, fps, bitrate) {
   if (!window.VideoEncoder || !window.Mp4Muxer) return null;
-  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640032', 'avc1.640033']) { try { const c = { codec, width: W, height: H, bitrate: W * H >= 2e6 ? 9e6 : 5e6, framerate: fps, latencyMode: 'quality' }; if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch { } }
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640032', 'avc1.640033']) { try { const c = { codec, width: W, height: H, bitrate: bitrate || (W * H >= 2e6 ? 9e6 : 5e6), framerate: fps, latencyMode: 'quality' }; if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch { } }
   return null;
 }
-export async function renderMp4(P, { epId, ukuran = '9:16', fps = 30, setelan, kabar = () => { }, batal = () => false }) {
-  const W = P.W, H = P.H, cfg = await cariCodec(W, H, fps);
+export async function renderMp4(P, { epId, ukuran = '9:16', fps = 30, setelan, kualitas = 'hemat', sampul = null, kabar = () => { }, batal = () => false }) {
+  const K = KUALITAS[kualitas] || KUALITAS.hemat, sk = K.skala, W = Math.round(P.W * sk / 2) * 2, H = Math.round(P.H * sk / 2) * 2, cfg = await cariCodec(W, H, fps, K.bitrate);
   if (!cfg) return { gagalCodec: true };
   if (epId) { try { const { hapusAwalan } = await import('./simpan.js'); await hapusAwalan(`seg__${epId}__`); } catch { } } // sisa potongan versi lama
   const cv = kanvas(W, H), c = cv.getContext('2d');
+  // sampul di awal video (opsional): bingkai pertama selama 0,5 detik, suara bergeser 0,5 detik
+  const nSampul = sampul ? Math.round(fps * 0.5) : 0, geserSuara = nSampul / fps;
   kabar({ siapkanSuara: true });
   const audio = await campurAudio(P, setelan);
   let acfg = null; if (window.AudioEncoder) { try { const x = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 160000 }; if ((await AudioEncoder.isConfigSupported(x)).supported) acfg = x; } catch { } }
@@ -417,15 +425,17 @@ export async function renderMp4(P, { epId, ukuran = '9:16', fps = 30, setelan, k
   ve.configure({ ...cfg, avc: { format: 'avc' } });
   if (acfg) {
     const ae = new AudioEncoder({ output: (ch, m) => mux.addAudioChunk(ch, m), error: e => galat = e }); ae.configure(acfg);
-    const L = audio.getChannelData(0), Rr = audio.getChannelData(1), N = 1024;
-    for (let i = 0; i < audio.length; i += N) { const n = Math.min(N, audio.length - i), data = new Float32Array(n * 2); data.set(L.subarray(i, i + n), 0); data.set(Rr.subarray(i, i + n), n); const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i / SR * 1e6), data }); ae.encode(ad); ad.close(); }
+    const L = audio.getChannelData(0), Rr = audio.getChannelData(1), N = 1024, pad = Math.round(geserSuara * SR), tot = audio.length + pad;
+    for (let i = 0; i < tot; i += N) { const n = Math.min(N, tot - i), data = new Float32Array(n * 2); for (let k = 0; k < n; k++) { const q = i + k - pad; if (q >= 0) { data[k] = L[q]; data[n + k] = Rr[q]; } } const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i / SR * 1e6), data }); ae.encode(ad); ad.close(); }
     await ae.flush(); ae.close();
   }
-  const total = Math.round(P.rencana.dur * fps), A = P.paket.adegan;
+  const total = Math.round(P.rencana.dur * fps) + nSampul, A = P.paket.adegan;
   try {
     for (let f = 0; f < total; f++) {
       if (galat) throw galat; if (batal()) throw new Error('dibatalkan');
-      const t = f / fps; gambarBingkai(c, P, t);
+      const t = Math.max(0, f - nSampul) / fps;
+      if (f < nSampul) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sampul, 0, 0, W, H); }
+      else { c.setTransform(sk, 0, 0, sk, 0, 0); gambarBingkai(c, P, t, sk !== 1 ? { skala: sk } : {}); c.setTransform(1, 0, 0, 1, 0, 0); }
       const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) });
       ve.encode(vf, { keyFrame: f % (fps * 2) === 0 }); vf.close();
       if (f % 10 === 0) {
@@ -438,7 +448,7 @@ export async function renderMp4(P, { epId, ukuran = '9:16', fps = 30, setelan, k
     await ve.flush(); if (galat) throw galat;
   } finally { try { ve.close(); } catch { } }
   mux.finalize();
-  return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), dirender: A.length, dilewati: 0, tanpaSuara: !acfg };
+  return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), dirender: A.length, dilewati: 0, tanpaSuara: !acfg, W, H };
 }
 /* cadangan untuk browser tanpa WebCodecs: rekam waktu nyata ke WebM */
 export async function rekamWebm(P, { setelan, kabar = () => { } }) {

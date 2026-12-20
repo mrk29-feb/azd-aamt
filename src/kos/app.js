@@ -1,14 +1,16 @@
 /* Studio Kos v1.1 · satu naskah → Shorts 2D bergerak + teks semua platform + komik. Tanpa AI di dalam dasbor. */
-import { FORMAT, NADA_LAMA, NADA_BARU, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=10';
+import { FORMAT, NADA_LAMA, NADA_BARU, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=11';
 import { idb, hapus, hapusAwalan, bmp, lupakan, semuaKunci } from './simpan.js';
-import * as AS from './aset.js?v=10';
-import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson, promptJuriPenonton, promptCocokInti, promptRevisiPenonton, teksTontonan } from './prompt.js?v=10';
-import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju, periksaPenonton, periksaCocok, nilaiPenonton } from './validasi.js?v=10';
-import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=10';
-import * as TTS from './tts.js?v=2';
-import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, pilihSisipanOtomatis, tinggiRelatif } from './produksi.js?v=10';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=10';
-import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=10';
+import * as AS from './aset.js?v=11';
+import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson, promptJuriPenonton, promptCocokInti, promptRevisiPenonton, teksTontonan } from './prompt.js?v=11';
+import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju, periksaPenonton, periksaCocok, nilaiPenonton } from './validasi.js?v=11';
+import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, cariJeda, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=11';
+import * as SEL from './selaras.js?v=11';
+import * as TTS from './tts.js?v=3';
+import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, KUALITAS, pilihSisipanOtomatis, tinggiRelatif } from './produksi.js?v=11';
+import * as SAMPUL from './sampul.js?v=11';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=11';
+import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=11';
 import { kirimKeStudioEpisode, ideKomik } from './komik.js';
 import { eksporStudio, imporStudio } from './cadangan.js';
 import { promptRisetViral, periksaRiset, viralSegar } from '../episode/riset.js?v=2';
@@ -598,12 +600,38 @@ async function prosesSuara(mode) {
     EP.audio = { mode, potong, dur: S.dur, awal: S.awal, durBlok: S.durBlok, blok: sb.blok.length }; PROD = null; TURUNAN = null; hitungLaju();
     await simpan.eps(); epBar(); msg('Suara jadi dan terpotong otomatis. Cek garis potong di bawah.'); naskahUI();
   } catch (e) { console.error(e); msg(e.message); throw e; }
+  if (EP.paket?.inti) await selaraskanSuara().catch(() => { }); // episode baru: teks langsung diselaraskan dengan suara
+}
+/* 🎯 awal tiap baris dari kata yang benar-benar terdengar (Whisper di browser), lalu ditempel ke jeda terdekat */
+let SELARAS_JALAN = false;
+async function selaraskanSuara(kabar = t => { msg(t); const el2 = $('infoSelaras'); if (el2) el2.textContent = t; }) {
+  if (SELARAS_JALAN || !EP.audio?.potong) return; SELARAS_JALAN = true; const epId = EP.id;
+  try {
+    const sb = susunMode(EP.audio.mode || modeSuara()), S = await muatSuara(sb);
+    kabar('Menyiapkan pengenal suara…');
+    const asr = await SEL.siapkanPengenal(kabar), perBlok = [];
+    for (let bi = 0; bi < sb.blok.length; bi++) {
+      const t0 = S.awal[bi], d = S.durBlok[bi], a = Math.round(t0 * SR), seg = S.data.subarray(a, Math.min(S.data.length, a + Math.round(d * SR)));
+      kabar(`Mendengarkan suara adegan ${bi + 1} dari ${sb.blok.length}…`);
+      const kata = await SEL.kenali(asr, SEL.ke16k(seg, SR)), idx = sb.blok[bi].baris;
+      perBlok.push({ idx, t0, h: SEL.cocokkan(kata, idx.map(i => sb.baris[i].teks)), jeda: cariJeda(S.env, t0, t0 + d, 100, 0.08) });
+    }
+    if (EP.id !== epId) return;
+    const r = SEL.terapkan(EP.audio.potong, perBlok), kuning = r.yakin.filter(x => !x).length;
+    EP.audio.potong = r.potong; EP.audio.selaras = { yakin: r.yakin, tgl: tgl() }; PROD = null; TURUNAN = null; hitungLaju();
+    await simpan.eps(); kabar(kuning ? `Teks sudah diselaraskan dengan suara. ${kuning} baris berlatar kuning perlu dicek dengan ▶ (atau mode ketuk).` : 'Teks sudah diselaraskan dengan suara di semua baris.');
+    if (location.hash.includes('naskah')) naskahUI();
+  } catch (e) { console.error(e); kabar(`Penyelarasan belum bisa jalan (${e.message || e}). Potongan lama tetap dipakai; coba lagi saat internet stabil, atau pakai mode ketuk.`); }
+  finally { SELARAS_JALAN = false; }
 }
 function editorPotong(w, sb) {
   const k = el('div', { className: 'kartu' }, w); el('h4', { textContent: '✂️ Garis potong per baris' }, k);
   el('p', { className: 'ket', textContent: 'Garis oranye = awal adegan, garis hijau = awal baris. Baris berlatar kuning durasinya tidak cocok dengan panjang teksnya: dengarkan dengan ▶, lalu geser garisnya (tarik di gambar gelombang, atau tombol −0,1 / +0,1 detik).' }, k);
   const ctl = el('div', { className: 'bar' }, k), geser = el('input', { type: 'range', min: 0, max: Math.max(1, EP.audio.dur - 20), step: 0.1, value: 0, style: 'flex:1' }, ctl), lbl = el('span', { className: 'ket' }, ctl);
   const cv = el('canvas', { width: 1060, height: 140, style: 'width:100%;background:#0D1526;border-radius:8px;touch-action:none' }, k), c = cv.getContext('2d');
+  const ks = el('div', { className: 'bar' }, k);
+  btn('🎯 Selaraskan teks dengan suara', () => selaraskanSuara(), ks, 'utama');
+  el('span', { className: 'ket', id: 'infoSelaras', textContent: EP.audio.selaras ? `Diselaraskan ${EP.audio.selaras.tgl}.` : 'Studio mendengarkan suara di laptop ini dan mencocokkan kata dengan naskah, lalu menaruh awal tiap baris tepat di awal kalimatnya. Sekali unduh ±75 MB, setelah itu tersimpan di browser. Suara tidak dikirim ke mana pun.' }, ks);
   const tabel = el('table', { className: 't' }, k), JEND = 20;
   let S = null;
   const gambar = () => {
@@ -620,11 +648,12 @@ function editorPotong(w, sb) {
   let tarik = -1;
   cv.onpointerdown = e => { const r = cv.getBoundingClientRect(), t = +geser.value + (e.clientX - r.left) / r.width * JEND; let best = -1, bd = 0.4; EP.audio.potong.forEach(([a], i) => { if (i && Math.abs(a - t) < bd) { bd = Math.abs(a - t); best = i; } }); tarik = best; if (best > 0) cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = e => { if (tarik < 1) return; const r = cv.getBoundingClientRect(), t = +geser.value + (e.clientX - r.left) / r.width * JEND, P = EP.audio.potong; const lo = P[tarik - 1][0] + 0.2, hi = P[tarik][1] - 0.2; const v = Math.max(lo, Math.min(hi, t)); P[tarik][0] = v; P[tarik - 1][1] = Math.min(P[tarik - 1][1], v - 0.03); if (P[tarik - 1][1] < v - 1.6) P[tarik - 1][1] = v - 0.05; gambar(); };
-  cv.onpointerup = async () => { if (tarik > 0) { PROD = null; await simpan.eps(); isiTabel(); } tarik = -1; };
+  cv.onpointerup = async () => { if (tarik > 0) { if (EP.audio.selaras) EP.audio.selaras.yakin[tarik] = true; PROD = null; await simpan.eps(); isiTabel(); } tarik = -1; };
   let ac = null;
   const putar = async (a, b) => { if (!S) return; ac?.close(); ac = new AudioContext(); const buf = ac.createBuffer(1, S.data.length, SR); buf.copyToChannel(S.data, 0); const s = ac.createBufferSource(); s.buffer = buf; s.connect(ac.destination); s.start(0, a, b - a); };
   const isiTabel = () => {
-    tabel.textContent = ''; const cek = cekPotong(sb, EP.audio.potong), P = EP.audio.potong;
+    tabel.textContent = ''; const cek = cekPotong(sb, EP.audio.potong), P = EP.audio.potong, yk = EP.audio.selaras?.yakin;
+    if (yk) cek.forEach((c2, i) => { if (yk[i] === true) c2.aneh = false; else if (yk[i] === false) { c2.aneh = true; c2.selaras = true; } });
     const kepala = el('tr', {}, tabel); ['#', 'adegan', 'penutur', 'mulai', '', 'teks'].forEach(x => el('th', { textContent: x }, kepala));
     sb.baris.forEach((x, i) => {
       const [a, b] = P[i], r = el('tr', { style: cek[i].aneh ? 'background:#FFF3CD' : '' }, tabel);
@@ -632,8 +661,8 @@ function editorPotong(w, sb) {
       el('td', { textContent: `${a.toFixed(1)} s`, title: `${a.toFixed(2)}–${b.toFixed(2)}` }, r);
       const td = el('td', { style: 'white-space:nowrap' }, r);
       btn('▶', () => { geser.value = Math.max(0, a - 3); gambar(); putar(a, b); }, td, 'kecil');
-      if (i > 0) { const dorong = async d => { const lo = P[i - 1][0] + 0.2, hi = P[i][1] - 0.2, v = Math.max(lo, Math.min(hi, P[i][0] + d)); P[i][0] = v; P[i - 1][1] = Math.min(Math.max(P[i - 1][1], v - 0.05), v - 0.02); PROD = null; await simpan.eps(); isiTabel(); gambar(); }; btn('−0,1', () => dorong(-0.1), td, 'kecil'); btn('+0,1', () => dorong(0.1), td, 'kecil'); }
-      el('td', { innerHTML: esc(x.teks) + (cek[i].aneh ? ` <span class="kuning">· durasi tidak cocok dengan panjang teks (${Math.round(cek[i].rasio * 100)}%), cek dengan ▶</span>` : '') }, r);
+      if (i > 0) { const dorong = async d => { const lo = P[i - 1][0] + 0.2, hi = P[i][1] - 0.2, v = Math.max(lo, Math.min(hi, P[i][0] + d)); P[i][0] = v; P[i - 1][1] = Math.min(Math.max(P[i - 1][1], v - 0.05), v - 0.02); if (EP.audio.selaras) EP.audio.selaras.yakin[i] = true; PROD = null; await simpan.eps(); isiTabel(); gambar(); }; btn('−0,1', () => dorong(-0.1), td, 'kecil'); btn('+0,1', () => dorong(0.1), td, 'kecil'); }
+      el('td', { innerHTML: esc(x.teks) + (cek[i].aneh ? ` <span class="kuning">· ${cek[i].selaras ? 'awal kalimat tidak terdengar jelas oleh pengenal suara' : `durasi tidak cocok dengan panjang teks (${Math.round(cek[i].rasio * 100)}%)`}, cek dengan ▶</span>` : '') }, r);
     });
   };
   // 👆 ketuk saat kalimat mulai
@@ -657,7 +686,7 @@ function editorPotong(w, sb) {
   const ketuk = () => {
     bKetuk.blur(); if (!K) return; const i = K.daftar[K.ke]; if (i == null) return;
     const P = EP.audio.potong, t = Math.max(0, sekarang() - LATENSI);
-    P[i][0] = t; if (i > 0) P[i - 1][1] = Math.max(P[i - 1][0] + 0.2, t - 0.05); if (P[i][1] < t + 0.3) P[i][1] = t + 0.3;
+    P[i][0] = t; if (i > 0) P[i - 1][1] = Math.max(P[i - 1][0] + 0.2, t - 0.05); if (P[i][1] < t + 0.3) P[i][1] = t + 0.3; if (EP.audio.selaras) EP.audio.selaras.yakin[i] = true;
     K.ke++; tampil(); gambar();
   };
   const hentiKetuk = async simpanKah => {
@@ -694,23 +723,30 @@ async function produksiUI() {
   sl.oninput = () => { hentikan(bp); gambarPratinjau(+sl.value); };
   const ek = el('div', { className: 'kartu' }, w); el('h4', { textContent: 'Render final' }, ek);
   el('p', { className: 'ket', textContent: 'Video dirender utuh dalam satu kali jalan (kira-kira 1–2 kali durasi videonya). Biarkan tab ini tetap terbuka dan di depan selama render. Paling andal di Chrome/Edge laptop. Waktu teks, mulut, dan suara di pratinjau sama persis dengan hasil render; pratinjau hanya bisa melewatkan bingkai kalau laptop sibuk.' }, ek);
+  const bq = el('div', { className: 'bar' }, ek), lq = el('label', {}, bq); lq.append('Ukuran file: ');
+  const sq = el('select', {}, lq); Object.entries(KUALITAS).forEach(([k2, q]) => el('option', { value: k2, textContent: `${q.nama} · ${q.ket}`, selected: (SET.kualitas || 'hemat') === k2 }, sq));
+  sq.onchange = () => { SET.kualitas = sq.value; simpan.set(); };
+  if (EP.sampul?.awal) el('span', { className: 'chip', textContent: `🖼️ Sampul ${SAMPUL.VARIAN[EP.sampul.varian || 0]} di 0,5 detik pertama` }, bq);
   const be = el('div', { className: 'bar' }, ek), pr = el('div', { className: 'progres' }, be), pri = el('i', {}, pr), info = el('span', { className: 'ket' }, be);
   let batal = false;
   btn('🎞️ Render MP4', async () => {
     try {
       if (!PROD) await siapkanPratinjau(); if (h.kurang.length && !confirm('Masih ada aset yang belum ada. Tetap render?')) return;
       batal = false; document.body.style.cursor = 'progress';
-      const r = await renderMp4(PROD, { epId: EP.id, ukuran: ukuranEp(), fps: SET.fps, setelan: SET, batal: () => batal, kabar: k => { if (k.siapkanSuara) info.textContent = 'Menyiapkan suara dan musik…'; else { pri.style.width = Math.round(k.persen * 100) + '%'; info.textContent = `Adegan ${k.ai + 1} · ${Math.round(k.persen * 100)}%`; } } });
+      const kual = SET.kualitas || 'hemat', skq = KUALITAS[kual]?.skala || 1;
+      let sampulAwal = null; if (EP.sampul?.awal) { info.textContent = 'Menyiapkan sampul…'; sampulAwal = await buatSampulKanvas(Math.round(PROD.W * skq / 2) * 2, Math.round(PROD.H * skq / 2) * 2, EP.sampul.varian || 0); }
+      const r = await renderMp4(PROD, { epId: EP.id, ukuran: ukuranEp(), fps: SET.fps, setelan: SET, kualitas: kual, sampul: sampulAwal, batal: () => batal, kabar: k => { if (k.siapkanSuara) info.textContent = 'Menyiapkan suara dan musik…'; else { pri.style.width = Math.round(k.persen * 100) + '%'; info.textContent = `Adegan ${k.ai + 1} · ${Math.round(k.persen * 100)}%`; } } });
       let blob, ext = 'mp4';
       if (r.gagalCodec) { if (!confirm('Browser ini tidak bisa membuat MP4 cepat. Rekam waktu nyata (WebM, sepanjang durasi video)?')) return; const x = await rekamWebm(PROD, { setelan: SET, kabar: k => { pri.style.width = Math.round(k.persen * 100) + '%'; } }); blob = x.blob; ext = x.ext; }
       else { blob = r.blob; info.textContent = `Selesai${r.tanpaSuara ? ' (tanpa suara: browser tidak mendukung AAC)' : ''}.`; }
-      unduh(blob, `KTT-E${String(EP.no).padStart(2, '0')}-${slug(EP.paket.judul)}${PROD.W > PROD.H ? '-16x9' : ''}.${ext}`);
+      if (!r.gagalCodec) info.textContent += ` Ukuran file ${(blob.size / 1048576).toFixed(0)} MB (${r.W}×${r.H}).`;
+      unduh(blob, `KTT-E${String(EP.no).padStart(2, '0')}-${slug(EP.paket.judul)}${PROD.W > PROD.H ? '-16x9' : ''}${kual === '720' ? '-720p' : ''}.${ext}`);
       EP.video = tgl(); await simpan.eps(); epBar();
     } catch (e) { console.error(e); info.textContent = 'Gagal: ' + (e.message || e); }
     finally { document.body.style.cursor = ''; }
   }, be, 'utama');
   btn('Batalkan', () => { batal = true; }, be);
-  btn('🖼️ Unduh sampul (frame pertama)', async () => { if (!PROD) await siapkanPratinjau(); const c = document.createElement('canvas'); c.width = PROD.W; c.height = PROD.H; gambarBingkai(c.getContext('2d'), PROD, 0.6); c.toBlob(b2 => unduh(b2, `KTT-E${String(EP.no).padStart(2, '0')}-sampul.png`), 'image/png'); }, be);
+  sampulUI(w);
   // musik & efek
   const km = el('div', { className: 'kartu' }, w); el('h4', { textContent: '🎵 Musik dan efek (bebas royalti)' }, km);
   el('p', { className: 'ket', textContent: 'Unduh dari YouTube Audio Library (filter "Attribution not required"). Satu file per suasana musik; efek dipanggil dari kolom sfx naskah. Musik otomatis turun saat ada ucapan.' }, km);
@@ -806,6 +842,46 @@ async function siapkanPratinjau() {
   const pd = $('peringatanDur'); if (pd) { pd.textContent = ''; if (PROD.H > PROD.W && PROD.rencana.dur > 180) el('div', { className: 'pesan m', textContent: `Video ${detik(PROD.rencana.dur)} detik: lebih dari 3 menit, YouTube tidak menganggapnya Shorts. Rapatkan suara atau lewati adegan di kotak Durasi video, atau pilih format video panjang.` }, pd); }
   const sl = $('waktu'); if (sl) { sl.max = PROD.rencana.dur; gambarPratinjau(0.6); }
   msg(`Pratinjau siap · ${PROD.rencana.dur.toFixed(1)} detik.`);
+}
+/* 🖼️ sampul: tiga variasi dari aset Pustaka (wajah besar, benda petunjuk, teks 3–5 kata dengan kata kunci kuning) */
+let BAHAN_SAMPUL = null;
+async function bahanSampul() {
+  const kunci = EP.id + JSON.stringify(EP.paket.judul) + JSON.stringify(EP.sisipanPilih || null);
+  if (BAHAN_SAMPUL?.kunci !== kunci) { try { await document.fonts.load('96px "Lilita One"'); } catch { } BAHAN_SAMPUL = { kunci, b: await SAMPUL.siapkanBahan({ paket: EP.paket, kitab: KITAB, ASET, sisipanPilih: EP.sisipanPilih }) }; }
+  return BAHAN_SAMPUL.b;
+}
+function opsiSampul() { const t = SAMPUL.teksSampul(EP.paket), sp = EP.sampul || {}; return { teks: sp.teks || t.teks, kunci: sp.kunci ?? t.kunci, episode: sp.lencana === false ? '' : `EP ${EP.no}` }; }
+async function buatSampulKanvas(W, H, varian) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; SAMPUL.gambarSampul(c.getContext('2d'), W, H, await bahanSampul(), { varian, ...opsiSampul() }); return c;
+}
+function sampulUI(w) {
+  const k = el('div', { className: 'kartu' }, w); el('h4', { textContent: '🖼️ Sampul (thumbnail)' }, k);
+  const lebar = ukuranEp() === '16:9', [SW, SH] = lebar ? [1280, 720] : [1080, 1920];
+  el('p', { className: 'ket', textContent: `Tiga variasi ${SW}×${SH}: wajah tokoh utama dengan ekspresi kuat, benda petunjuk, dan teks besar dengan satu kata kunci kuning. Teks bisa diubah. ${lebar ? 'Untuk video panjang, unggah sampul ini di YouTube sebagai thumbnail.' : 'Untuk Shorts, YouTube di HP biasanya hanya membolehkan memilih gambar dari dalam video, jadi centang "pakai di 0,5 detik pertama" lalu pilih bingkai itu saat mengunggah.'}` }, k);
+  const o = opsiSampul(), f = el('div', { className: 'bar' }, k);
+  const lt = el('label', { style: 'flex:1' }, f); lt.append('Teks: '); const it = el('input', { value: o.teks, style: 'width:70%' }, lt);
+  const lk = el('label', {}, f); lk.append('Kata kuning: '); const ik = el('input', { value: o.kunci, style: 'width:120px' }, lk);
+  const ll = el('label', {}, f), cl = el('input', { type: 'checkbox', checked: EP.sampul?.lencana !== false }, ll); ll.append(` Lencana EP ${EP.no}`);
+  const grid = el('div', { style: `display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px` }, k), info = el('div', { className: 'ket' }, k);
+  const simpanOpsi = async () => { EP.sampul = Object.assign(EP.sampul || {}, { teks: it.value.trim(), kunci: ik.value.trim(), lencana: cl.checked }); await simpan.eps(); };
+  const gambarSemua = async () => {
+    grid.textContent = ''; info.textContent = 'Menyiapkan sampul…';
+    try {
+      for (let v = 0; v < 3; v++) {
+        const c = await buatSampulKanvas(SW, SH, v), d = el('div', { style: 'text-align:center' }, grid);
+        c.style.cssText = 'width:100%;border-radius:8px;border:3px solid ' + ((EP.sampul?.varian || 0) === v && EP.sampul?.awal ? '#06D6A0' : '#dbe3ee'); d.appendChild(c);
+        el('div', { className: 'ket', textContent: SAMPUL.VARIAN[v] }, d);
+        const b = el('div', { className: 'bar', style: 'justify-content:center' }, d);
+        btn('⬇ Unduh', () => c.toBlob(b2 => unduh(b2, `KTT-E${String(EP.no).padStart(2, '0')}-sampul-${v + 1}.png`), 'image/png'), b, 'kecil');
+        const la = el('label', { className: 'ket' }, b), ra = el('input', { type: 'checkbox', checked: !!EP.sampul?.awal && (EP.sampul?.varian || 0) === v }, la); la.append(' pakai di 0,5 detik pertama');
+        ra.onchange = async () => { await simpanOpsi(); EP.sampul.awal = ra.checked; EP.sampul.varian = v; await simpan.eps(); produksiUI(); };
+      }
+      const bh = await bahanSampul();
+      info.textContent = `Tokoh utama: ${KITAB.tokoh[bh.utama]?.nama || '—'}${bh.R1 ? '' : ' (gambar belum ada)'} · benda: ${bh.bendaId ? (KITAB.benda[bh.bendaId]?.nama || bh.bendaId) : 'tidak ada gambar benda petunjuk'}${EP.sampul?.awal ? ' · sampul terpilih ikut di awal video' : ''}.`;
+    } catch (e) { console.error(e); info.textContent = 'Gagal membuat sampul: ' + (e.message || e); }
+  };
+  btn('Buat ulang sampul dengan teks ini', async () => { await simpanOpsi(); gambarSemua(); }, el('div', { className: 'bar' }, k), 'utama');
+  gambarSemua();
 }
 function gambarPratinjau(t) {
   const cv = $('cv'); if (!cv || !PROD) return; const c = cv.getContext('2d');
