@@ -12,7 +12,7 @@ const lerp = (a, b, t) => a + (b - a) * t, jepit = (v, a, b) => Math.max(a, Math
 const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 function acak(seed) { let x = 0; const s = String(seed); for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 8) & 0xffff) / 65536; }; }
 export const UKURAN = { '9:16': [1080, 1920], '16:9': [1920, 1080] };
-export const VERSI_RENDER = 3;
+export const VERSI_RENDER = 4;
 
 /* ---------- rencana waktu ---------- */
 export function rencanaWaktu(paket, kitab, audio) {
@@ -180,14 +180,16 @@ export function gambarBingkai(c, P, t, opsi = {}) {
     // tokoh (urut dari yang paling jauh tidak ada: semua sejajar, urut kiri-kanan)
     const bicara = P.rencana.baris.find(b => b.a === ai && t >= b.t0 && t <= b.t1);
     const amp = ampPada(P, t);
-    if (!kanvasTokoh.c || kanvasTokoh.c.width !== W || kanvasTokoh.c.height !== H) kanvasTokoh.c = kanvas(W, H);
+    // kanvas bantu tokoh seukuran keluaran sebenarnya (pratinjau kecil = kanvas kecil, jauh lebih ringan)
+    const sk = opsi.skala || 1, tw = Math.round(W * sk), th = Math.round(H * sk);
+    if (!kanvasTokoh.c || kanvasTokoh.c.width !== tw || kanvasTokoh.c.height !== th) kanvasTokoh.c = kanvas(tw, th);
     const tc = kanvasTokoh.c, tx = tc.getContext('2d');
     for (const x of tata.daftar) {
       const sx = (x.wx - kam.cx) * kam.z + W / 2, sy = (x.lantai - kam.cy) * kam.z + H / 2, tinggi = x.tinggi * kam.z;
       if (sx < -W * 0.6 || sx > W * 1.6) continue;
       // bayangan di lantai
       c.save(); c.fillStyle = 'rgba(20,15,30,0.22)'; c.beginPath(); c.ellipse(sx, sy, tinggi * (x.kucing ? 0.32 : 0.16), tinggi * 0.025, 0, 0, Math.PI * 2); c.fill(); c.restore();
-      tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, W, H);
+      tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, tw, th); tx.setTransform(sk, 0, 0, sk, 0, 0);
       const sedangBicara = bicara && bicara.oleh === x.id;
       let wajah = sedangBicara && bicara.ekspresi ? bicara.ekspresi : x.ekspresi;
       if (!x.kucing) {
@@ -212,7 +214,7 @@ export function gambarBingkai(c, P, t, opsi = {}) {
       if (tint) { tx.globalCompositeOperation = 'source-atop'; tx.globalAlpha = tint; tx.fillStyle = PALET[palet].w[2]; tx.fillRect(0, 0, W, H);
         const g = tx.createLinearGradient(sx - tinggi * 0.3, 0, sx + tinggi * 0.3, 0); g.addColorStop(0, hexA(PALET[palet].w[3], 0.9)); g.addColorStop(0.35, hexA(PALET[palet].w[3], 0)); tx.globalAlpha = tint * 1.2; tx.fillStyle = g; tx.fillRect(0, 0, W, H);
         tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over'; }
-      c.drawImage(tc, 0, 0);
+      tx.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(tc, 0, 0, tw, th, 0, 0, W, H);
     }
     // lapisan depan: vinyet gelap bergerak lebih cepat dari latar (rasa kedalaman)
     const off = ((kam.cx * 1.35) % W + W) % W;
@@ -302,59 +304,50 @@ export async function campurAudio(P, setelan) {
   return await oc.startRendering();
 }
 
-/* ---------- render MP4 per potongan adegan (bisa dilanjutkan) ---------- */
-async function tandaPotongan(P, ai, ukuran, fps) {
-  const a = P.paket.adegan[ai], br = P.rencana.baris.filter(b => b.a === ai).map(b => [b.oleh, b.teks, +b.t0.toFixed(3), +b.t1.toFixed(3)]);
-  const isi = JSON.stringify([VERSI_RENDER, ukuran, fps, a, br, P.rencana.adegan[ai], ai === 0 ? P.paket.teks_frame_pertama : '', ai === P.paket.adegan.length - 1 ? [P.paket.pertanyaan_penutup, P.rencana.dur] : '', P.kunciAset || '']);
-  const h = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(isi));
-  return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
-}
+/* ---------- render MP4 ----------
+   Satu VideoEncoder untuk seluruh video. (v1.1.1 memakai encoder baru per adegan lalu menyambung potongannya; di sebagian
+   laptop pengaturan H.264 tiap encoder berbeda sehingga video rusak di sambungan adegan. Sekarang tidak lagi.) */
 export async function cariCodec(W, H, fps) {
   if (!window.VideoEncoder || !window.Mp4Muxer) return null;
-  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640032', 'avc1.640033']) { try { const c = { codec, width: W, height: H, bitrate: W * H >= 2e6 ? 9e6 : 5e6, framerate: fps }; if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch { } }
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640032', 'avc1.640033']) { try { const c = { codec, width: W, height: H, bitrate: W * H >= 2e6 ? 9e6 : 5e6, framerate: fps, latencyMode: 'quality' }; if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch { } }
   return null;
 }
 export async function renderMp4(P, { epId, ukuran = '9:16', fps = 30, setelan, kabar = () => { }, batal = () => false }) {
   const W = P.W, H = P.H, cfg = await cariCodec(W, H, fps);
-  const cv = kanvas(W, H), c = cv.getContext('2d');
   if (!cfg) return { gagalCodec: true };
-  const A = P.paket.adegan, total = Math.round(P.rencana.dur * fps); let dirender = 0, dilewati = 0;
-  for (let ai = 0; ai < A.length; ai++) {
-    if (batal()) throw new Error('dibatalkan');
-    const f0 = Math.round(P.rencana.adegan[ai].a * fps), f1 = ai === A.length - 1 ? total : Math.round(P.rencana.adegan[ai].b * fps);
-    const tanda = await tandaPotongan(P, ai, ukuran, fps), kunci = `seg__${epId}__${ai}`, lama = await idb(kunci);
-    if (lama && lama.tanda === tanda && lama.f0 === f0 && lama.f1 === f1 && lama.codec === cfg.codec) { dilewati++; kabar({ ai, persen: f1 / total, lewat: true }); continue; }
-    const chunks = []; let galat = null, desc = null;
-    const ve = new VideoEncoder({ output: (ch, m) => { const b = new ArrayBuffer(ch.byteLength); ch.copyTo(b); chunks.push({ t: ch.timestamp, d: ch.duration, key: ch.type === 'key', b }); if (m?.decoderConfig?.description && !desc) { const ds = m.decoderConfig.description; desc = ds instanceof ArrayBuffer ? ds.slice(0) : ds.buffer.slice(ds.byteOffset, ds.byteOffset + ds.byteLength); } }, error: e => galat = e });
-    ve.configure({ ...cfg, avc: { format: 'avc' } });
-    for (let f = f0; f < f1; f++) {
-      if (galat) throw galat; if (batal()) { ve.close(); throw new Error('dibatalkan'); }
-      gambarBingkai(c, P, f / fps);
-      const vf = new VideoFrame(cv, { timestamp: Math.round((f - f0) * 1e6 / fps), duration: Math.round(1e6 / fps) });
-      ve.encode(vf, { keyFrame: (f - f0) % 60 === 0 }); vf.close();
-      if ((f - f0) % 10 === 0) { kabar({ ai, persen: f / total }); await new Promise(r => setTimeout(r, ve.encodeQueueSize > 8 ? 25 : 0)); }
-    }
-    await ve.flush(); ve.close(); if (galat) throw galat;
-    await idb(kunci, { tanda, f0, f1, codec: cfg.codec, w: W, h: H, desc, chunks }); dirender++;
-  }
-  // satukan + audio
-  kabar({ satukan: true });
+  if (epId) { try { const { hapusAwalan } = await import('./simpan.js'); await hapusAwalan(`seg__${epId}__`); } catch { } } // sisa potongan versi lama
+  const cv = kanvas(W, H), c = cv.getContext('2d');
+  kabar({ siapkanSuara: true });
   const audio = await campurAudio(P, setelan);
   let acfg = null; if (window.AudioEncoder) { try { const x = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 160000 }; if ((await AudioEncoder.isConfigSupported(x)).supported) acfg = x; } catch { } }
-  const mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: fps }, ...(acfg ? { audio: { codec: 'aac', numberOfChannels: 2, sampleRate: SR } } : {}), fastStart: 'in-memory' });
-  let pertama = true;
-  for (let ai = 0; ai < A.length; ai++) {
-    const s = await idb(`seg__${epId}__${ai}`), off = Math.round(s.f0 * 1e6 / fps);
-    for (const ch of s.chunks) { mux.addVideoChunkRaw(new Uint8Array(ch.b), ch.key ? 'key' : 'delta', off + ch.t, ch.d, pertama ? { decoderConfig: { codec: s.codec, codedWidth: s.w, codedHeight: s.h, description: s.desc } } : undefined); pertama = false; }
-  }
+  const mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: fps }, ...(acfg ? { audio: { codec: 'aac', numberOfChannels: 2, sampleRate: SR } } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+  let galat = null;
+  const ve = new VideoEncoder({ output: (ch, m) => mux.addVideoChunk(ch, m), error: e => galat = e });
+  ve.configure({ ...cfg, avc: { format: 'avc' } });
   if (acfg) {
-    let galat = null; const ae = new AudioEncoder({ output: (ch, m) => mux.addAudioChunk(ch, m), error: e => galat = e }); ae.configure(acfg);
+    const ae = new AudioEncoder({ output: (ch, m) => mux.addAudioChunk(ch, m), error: e => galat = e }); ae.configure(acfg);
     const L = audio.getChannelData(0), Rr = audio.getChannelData(1), N = 1024;
     for (let i = 0; i < audio.length; i += N) { const n = Math.min(N, audio.length - i), data = new Float32Array(n * 2); data.set(L.subarray(i, i + n), 0); data.set(Rr.subarray(i, i + n), n); const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i / SR * 1e6), data }); ae.encode(ad); ad.close(); }
-    await ae.flush(); if (galat) throw galat;
+    await ae.flush(); ae.close();
   }
+  const total = Math.round(P.rencana.dur * fps), A = P.paket.adegan;
+  try {
+    for (let f = 0; f < total; f++) {
+      if (galat) throw galat; if (batal()) throw new Error('dibatalkan');
+      const t = f / fps; gambarBingkai(c, P, t);
+      const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      ve.encode(vf, { keyFrame: f % (fps * 2) === 0 }); vf.close();
+      if (f % 10 === 0) {
+        const ai = Math.max(0, P.rencana.adegan.findIndex(x => t >= x.a && t < x.b));
+        kabar({ ai, persen: f / total });
+        while (ve.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 10));
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+    await ve.flush(); if (galat) throw galat;
+  } finally { try { ve.close(); } catch { } }
   mux.finalize();
-  return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), dirender, dilewati, tanpaSuara: !acfg };
+  return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), dirender: A.length, dilewati: 0, tanpaSuara: !acfg };
 }
 /* cadangan untuk browser tanpa WebCodecs: rekam waktu nyata ke WebM */
 export async function rekamWebm(P, { setelan, kabar = () => { } }) {

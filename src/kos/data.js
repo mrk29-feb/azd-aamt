@@ -1,6 +1,6 @@
 /* Studio Kos v1.1 · data bawaan: Kitab dunia Kos Tanggal Tua (konsep baru 20 Des 2026), suara terkunci,
    kitab warna, lokasi, benda sisipan, dan spesifikasi paket aset. Semua bisa diubah di tab Kitab. */
-export const VERSI = '1.1.1';
+export const VERSI = '1.1.2';
 
 /* 5 palet dari kitab-warna-v1: langit, latar utama, bayangan, aksen cahaya, warna tokoh yang menonjol */
 export const PALET = {

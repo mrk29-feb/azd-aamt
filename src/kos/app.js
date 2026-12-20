@@ -6,7 +6,7 @@ import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPake
 import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi } from './validasi.js';
 import { susunBlok, susunPerAdegan, kartuBlok, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR } from './audio.js?v=2';
 import * as TTS from './tts.js?v=2';
-import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN } from './produksi.js';
+import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN } from './produksi.js?v=3';
 import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js';
 import { PLATFORM, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js';
 import { kirimKeStudioEpisode, ideKomik } from './komik.js';
@@ -495,17 +495,17 @@ async function produksiUI() {
   const bp = btn('▶ Putar', () => putarPratinjau(bp), kontrol); const sl = el('input', { type: 'range', id: 'waktu', min: 0, step: 0.01, value: 0, style: 'flex:1' }, kontrol); const tv = el('span', { className: 'ket', id: 'tv' }, kontrol);
   sl.oninput = () => { hentikan(bp); gambarPratinjau(+sl.value); };
   const ek = el('div', { className: 'kartu' }, w); el('h4', { textContent: 'Render final' }, ek);
-  el('p', { className: 'ket', textContent: 'Render dibagi per adegan dan disimpan di browser. Kalau terputus atau ada yang diubah, render ulang hanya mengerjakan adegan yang berubah. Paling andal di Chrome/Edge laptop.' }, ek);
+  el('p', { className: 'ket', textContent: 'Video dirender utuh dalam satu kali jalan (sekitar 2–5 menit untuk video 2–3 menit). Biarkan tab ini tetap terbuka dan di depan selama render. Paling andal di Chrome/Edge laptop. Waktu teks, mulut, dan suara di pratinjau sama persis dengan hasil render; pratinjau hanya bisa melewatkan bingkai kalau laptop sibuk.' }, ek);
   const be = el('div', { className: 'bar' }, ek), pr = el('div', { className: 'progres' }, be), pri = el('i', {}, pr), info = el('span', { className: 'ket' }, be);
   let batal = false;
   btn('🎞️ Render MP4', async () => {
     try {
       if (!PROD) await siapkanPratinjau(); if (h.kurang.length && !confirm('Masih ada aset yang belum ada. Tetap render?')) return;
       batal = false; document.body.style.cursor = 'progress';
-      const r = await renderMp4(PROD, { epId: EP.id, ukuran: '9:16', fps: SET.fps, setelan: SET, batal: () => batal, kabar: k => { if (k.satukan) info.textContent = 'Menyatukan potongan dan suara…'; else { pri.style.width = Math.round(k.persen * 100) + '%'; info.textContent = `Adegan ${k.ai + 1}${k.lewat ? ' (tidak berubah, dilewati)' : ''} · ${Math.round(k.persen * 100)}%`; } } });
+      const r = await renderMp4(PROD, { epId: EP.id, ukuran: '9:16', fps: SET.fps, setelan: SET, batal: () => batal, kabar: k => { if (k.siapkanSuara) info.textContent = 'Menyiapkan suara dan musik…'; else { pri.style.width = Math.round(k.persen * 100) + '%'; info.textContent = `Adegan ${k.ai + 1} · ${Math.round(k.persen * 100)}%`; } } });
       let blob, ext = 'mp4';
       if (r.gagalCodec) { if (!confirm('Browser ini tidak bisa membuat MP4 cepat. Rekam waktu nyata (WebM, sepanjang durasi video)?')) return; const x = await rekamWebm(PROD, { setelan: SET, kabar: k => { pri.style.width = Math.round(k.persen * 100) + '%'; } }); blob = x.blob; ext = x.ext; }
-      else { blob = r.blob; info.textContent = `Selesai: ${r.dirender} adegan dirender, ${r.dilewati} dilewati${r.tanpaSuara ? ' (tanpa suara: browser tidak mendukung AAC)' : ''}.`; }
+      else { blob = r.blob; info.textContent = `Selesai${r.tanpaSuara ? ' (tanpa suara: browser tidak mendukung AAC)' : ''}.`; }
       unduh(blob, `KTT-E${String(EP.no).padStart(2, '0')}-${slug(EP.paket.judul)}.${ext}`);
       EP.video = tgl(); await simpan.eps(); epBar();
     } catch (e) { console.error(e); info.textContent = 'Gagal: ' + (e.message || e); }
@@ -513,7 +513,6 @@ async function produksiUI() {
   }, be, 'utama');
   btn('Batalkan', () => { batal = true; }, be);
   btn('🖼️ Unduh sampul (frame pertama)', async () => { if (!PROD) await siapkanPratinjau(); const c = document.createElement('canvas'); c.width = PROD.W; c.height = PROD.H; gambarBingkai(c.getContext('2d'), PROD, 0.6); c.toBlob(b2 => unduh(b2, `KTT-E${String(EP.no).padStart(2, '0')}-sampul.png`), 'image/png'); }, be);
-  btn('🗑️ Hapus potongan render episode ini', async () => { await hapusAwalan(`seg__${EP.id}__`); msg('Potongan render dihapus.'); }, be, 'kecil');
   // musik & efek
   const km = el('div', { className: 'kartu' }, w); el('h4', { textContent: '🎵 Musik dan efek (bebas royalti)' }, km);
   el('p', { className: 'ket', textContent: 'Unduh dari YouTube Audio Library (filter "Attribution not required"). Satu file per suasana musik; efek dipanggil dari kolom sfx naskah. Musik otomatis turun saat ada ucapan.' }, km);
@@ -539,7 +538,7 @@ async function siapkanPratinjau() {
 }
 function gambarPratinjau(t) {
   const cv = $('cv'); if (!cv || !PROD) return; const c = cv.getContext('2d');
-  c.setTransform(cv.width / PROD.W, 0, 0, cv.height / PROD.H, 0, 0); gambarBingkai(c, PROD, t); c.setTransform(1, 0, 0, 1, 0, 0);
+  c.setTransform(cv.width / PROD.W, 0, 0, cv.height / PROD.H, 0, 0); gambarBingkai(c, PROD, t, { skala: cv.width / PROD.W }); c.setTransform(1, 0, 0, 1, 0, 0);
   const tv = $('tv'); if (tv) tv.textContent = `${t.toFixed(1)} / ${PROD.rencana.dur.toFixed(1)} s`;
 }
 function hentikan(bp) { if (putarStatus) { cancelAnimationFrame(putarStatus.raf); putarStatus.src?.stop(); putarStatus.ac?.close(); putarStatus = null; } if (bp) bp.textContent = '▶ Putar'; }
