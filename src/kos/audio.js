@@ -225,3 +225,78 @@ export function keWav(data, sr = SR) {
   for (let i = 0; i < data.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
   return new Blob([buf], { type: 'audio/wav' });
 }
+
+/* ---------- rapatkan suara & lewati adegan (tidak merusak: suara asli tetap tersimpan, hasil dihitung ulang tiap kali) ----------
+   rencanaRapat menghitung bagian yang dibuang (adegan yang dilewati, jeda panjang yang dipendekkan) pada garis waktu asli;
+   terapkanRapat menyusun suara baru, memetakan ulang garis potong (teks layar ikut), lalu bila diminta mempercepat
+   tanpa mengubah nada (WSOLA). */
+export const RAPAT = { jedaDalam: 0.5, jedaDalamJadi: 0.45, jedaAdegan: 0.8, awal: 0.25, akhir: 0.4 };
+export function rencanaRapat({ env, dur, potong, baris, opsi = {} }) {
+  const hz = 100, lewati = new Set(opsi.lewati || []), buang = [];
+  const awalAdegan = new Map(); baris.forEach((b, i) => { if (!awalAdegan.has(b.a)) awalAdegan.set(b.a, i); });
+  const urutA = [...awalAdegan.keys()].sort((x, y) => x - y);
+  // 1) adegan dilewati: dari awal baris pertamanya sampai awal adegan berikutnya
+  urutA.forEach((ai, k) => {
+    if (!lewati.has(ai)) return;
+    const a = k === 0 ? 0 : potong[awalAdegan.get(ai)][0], b = k < urutA.length - 1 ? potong[awalAdegan.get(urutA[k + 1])][0] : dur;
+    buang.push([a, b]);
+  });
+  // 2) jeda panjang dipendekkan (hanya di bagian yang tidak dibuang)
+  if (opsi.jeda) {
+    const urut = Array.from(env).sort((x, y) => x - y), p95 = urut[Math.floor(urut.length * 0.95)] || 0.3, amb = Math.max(0.012, p95 * 0.08);
+    const batasAdegan = urutA.slice(1).map(ai => potong[awalAdegan.get(ai)][0]);
+    const kosong = []; let m = -1;
+    for (let k = 0; k <= env.length; k++) { const diam = k < env.length && env[k] < amb; if (diam && m < 0) m = k; if (!diam && m >= 0) { kosong.push([m / hz, k / hz]); m = -1; } }
+    for (const [a, b] of kosong) {
+      const d = b - a; if (d < RAPAT.jedaDalam) continue;
+      if (a <= 0.01) { if (d > RAPAT.awal) buang.push([0, b - RAPAT.awal]); continue; }
+      if (b >= dur - 0.02) { if (d > RAPAT.akhir) buang.push([a + RAPAT.akhir, dur]); continue; }
+      const antar = batasAdegan.some(t => t >= a - 0.05 && t <= b + 0.35), target = antar ? RAPAT.jedaAdegan : RAPAT.jedaDalamJadi;
+      if (d > target + 0.05) buang.push([a + target / 2, b - target / 2]);
+    }
+  }
+  // gabung & rapikan
+  buang.sort((x, y) => x[0] - y[0]); const g = [];
+  for (const [a, b] of buang) { const a2 = Math.max(0, a), b2 = Math.min(dur, b); if (b2 - a2 < 0.01) continue; if (g.length && a2 <= g[g.length - 1][1]) g[g.length - 1][1] = Math.max(g[g.length - 1][1], b2); else g.push([a2, b2]); }
+  const simpan = []; let t = 0; for (const [a, b] of g) { if (a > t) simpan.push([t, a]); t = b; } if (t < dur) simpan.push([t, dur]);
+  const cepat = opsi.cepat > 1 ? opsi.cepat : 1;
+  const panjang = simpan.reduce((x, [a, b]) => x + b - a, 0);
+  const peta = tt => { let o = 0; for (const [a, b] of simpan) { if (tt < a) return o / cepat; if (tt <= b) return (o + tt - a) / cepat; o += b - a; } return o / cepat; };
+  const barisSimpan = baris.map((b, i) => i).filter(i => !lewati.has(baris[i].a));
+  return { simpan, dibuang: g, dur: panjang / cepat, cepat, peta, barisSimpan, potong: barisSimpan.map(i => [peta(potong[i][0]), peta(potong[i][1])]) };
+}
+export function terapkanRapat(data, r) {
+  const seg = r.simpan.map(([a, b]) => [Math.round(a * SR), Math.min(data.length, Math.round(b * SR))]);
+  const n = seg.reduce((x, [a, b]) => x + Math.max(0, b - a), 0), out = new Float32Array(n), F = 96; let o = 0;
+  for (const [a, b] of seg) {
+    if (b <= a) continue; out.set(data.subarray(a, b), o);
+    const m = Math.min(F, (b - a) >> 1); for (let i = 0; i < m; i++) { const g = i / m; out[o + i] *= g; out[o + (b - a) - 1 - i] *= g; } // sambungan halus (di dalam jeda)
+    o += b - a;
+  }
+  return r.cepat > 1 ? percepat(out, r.cepat) : out;
+}
+/* WSOLA: percepat tanpa mengubah nada. Bingkai 40 ms, tumpang 50%, cari sambungan paling mirip ±7 ms. */
+export function percepat(x, f) {
+  if (!(f > 1)) return x;
+  const N = Math.round(SR * 0.04) & ~1, Hs = N / 2, Ha = Hs * f, tol = Math.round(SR * 0.007), win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const outLen = Math.floor((x.length - N) / Ha) * Hs + N, out = new Float32Array(Math.max(N, outLen));
+  const L = Math.round(SR * 0.012), langkahK = 3, langkahD = 4; // panjang pembanding, jarang-sampel untuk kecepatan
+  let prev = 0;
+  for (let k = 0; ; k++) {
+    const nom = Math.round(k * Ha); if (nom + N + tol >= x.length) break;
+    let pos = nom;
+    if (k > 0) {
+      const acuan = prev + Hs; let e = 0; for (let i = 0; i < L; i += langkahK * 2) e += Math.abs(x[acuan + i] || 0);
+      if (e > 1e-3 * L / (langkahK * 2)) {
+        let best = -Infinity, bd = 0;
+        const cari = (d0, d1, st) => { for (let d = d0; d <= d1; d += st) { const p = nom + d; if (p < 0) continue; let c = 0; for (let i = 0; i < L; i += langkahK) c += x[p + i] * x[acuan + i]; if (c > best) { best = c; bd = d; } } };
+        cari(-tol, tol, langkahD); const kasar = bd; cari(kasar - langkahD + 1, kasar + langkahD - 1, 1);
+        pos = nom + bd;
+      }
+    }
+    const o = k * Hs; for (let i = 0; i < N; i++) out[o + i] += (x[pos + i] || 0) * win[i];
+    prev = pos;
+  }
+  return out;
+}

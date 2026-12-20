@@ -1,14 +1,41 @@
 /* Studio Kos · pemeriksa paket episode. Merah memblokir, kuning disarankan, biru info. Aset yang belum ada ditandai sebelum produksi. */
-import { AKSI, SUASANA, MUSIK, SFX, PALET, NILAI_MIN, KRITERIA_PAKET, KRITERIA_IDE } from './data.js';
+import { AKSI, SUASANA, MUSIK, SFX, PALET, NILAI_MIN, KRITERIA_PAKET, KRITERIA_IDE, FORMAT, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG } from './data.js?v=6';
 const s = v => String(v ?? '').trim();
 const kata = t => s(t).split(/\s+/).filter(Boolean).length;
-export const KPS = 2.6; // kata per detik bacaan AI Studio (perkiraan)
+export const KPS = 1.95; // cadangan: kata per detik suara Gemini dengan arahan gaya (termasuk jeda di dalam kalimat)
 const EKSPRESI = ['biasa', 'kaget', 'curiga', 'senang', 'santai', 'sinis', 'setengah', 'lebar', 'merem'];
 const BEAT = ['pertanyaan', 'eskalasi', 'twist1', 'twist2', 'twist3', 'penutup'];
+const SUASANA_KOSONG = ['kosong', 'tanpa', 'tidak ada', 'none', '-'];
+export const fmt = f => FORMAT[f] || FORMAT.shorts;
 
-export function perkiraanDurasi(p) {
-  let d = 0; for (const a of p.adegan || []) { d += 1.5; for (const b of a.baris || []) d += kata(b.teks) / KPS + 0.35; }
+/* laju bicara yang dipelajari dari episode yang sudah bersuara (per penutur), dipakai semua perkiraan durasi */
+let LAJU = { umum: KPS, per: {}, jedaAdegan: 1.5, n: 0 };
+export function aturLaju(l) { LAJU = Object.assign({ umum: KPS, per: {}, jedaAdegan: 1.5, n: 0 }, l || {}); }
+export const ambilLaju = () => LAJU;
+/* pelajari dari daftar { paket, potong, dur }: potong = [t0,t1] per baris berurutan */
+export function pelajariLaju(daftar) {
+  const per = {}; let kataAll = 0, durAll = 0, sisa = 0, nAdegan = 0, n = 0;
+  for (const { paket, potong, dur } of daftar) {
+    const br = []; (paket?.adegan || []).forEach((a, ai) => (a.baris || []).forEach(b => br.push({ a: ai, oleh: b.oleh, n: kata(b.teks) })));
+    if (!potong || potong.length !== br.length || !br.length) continue;
+    let jumlahBaris = 0; n++;
+    br.forEach((b, i) => { const d = Math.max(0.2, potong[i][1] - potong[i][0]); const x = per[b.oleh] || (per[b.oleh] = { kata: 0, dur: 0 }); x.kata += b.n; x.dur += d; kataAll += b.n; durAll += d; jumlahBaris += d; });
+    const na = new Set(br.map(b => b.a)).size; sisa += Math.max(0, (dur || potong[potong.length - 1][1]) - jumlahBaris); nAdegan += na;
+  }
+  if (!n || durAll < 10) return null;
+  const out = { umum: kataAll / durAll, per: {}, jedaAdegan: nAdegan ? Math.min(3, sisa / nAdegan) : 1.5, n };
+  for (const [id, x] of Object.entries(per)) if (x.kata >= 20) out.per[id] = x.kata / x.dur;
+  return out;
+}
+export function perkiraanDurasi(p, laju = LAJU) {
+  let d = 0; for (const a of p.adegan || []) { d += laju.jedaAdegan; for (const b of a.baris || []) d += kata(b.teks) / (laju.per[b.oleh] || laju.umum); }
   return d;
+}
+/* jumlah kata ucapan yang pas untuk target durasi format (memakai laju yang dipelajari) */
+export function targetKata(f, kitab) {
+  const F = fmt(f), L = LAJU, nar = kitab?.narator, k = (nar && L.per[nar]) || L.umum, nA = (F.adegan[0] + F.adegan[1]) / 2;
+  const a = Math.max(60, Math.round((F.target[0] - nA * L.jedaAdegan) * k / 10) * 10), b = Math.max(a + 30, Math.round((F.target[1] - nA * L.jedaAdegan) * k / 10) * 10);
+  return [a, b];
 }
 export function cekJudul(j) {
   const t = s(j); const out = [];
@@ -16,15 +43,16 @@ export function cekJudul(j) {
   if (!t.endsWith('?')) out.push('Judul harus diakhiri tanda tanya.');
   return out;
 }
-export function periksaPaket(p, kitab, aset) {
+export function periksaPaket(p, kitab, aset, format = 'shorts') {
+  const F = fmt(format);
   const merah = [], kuning = [], biru = [], kurang = new Set();
   if (!p || typeof p !== 'object') return { merah: ['Bukan objek JSON.'], kuning, biru, kurang: [] };
   if (p.format !== 'paket-kos') merah.push('Kolom "format" harus "paket-kos".');
   cekJudul(p.judul).forEach(x => merah.push(x));
-  if (s(p.judul).length > 90) kuning.push('Judul lebih dari 90 karakter; YouTube memotong judul Shorts yang panjang.');
+  if (s(p.judul).length > 90) kuning.push('Judul lebih dari 90 karakter; YouTube memotong judul yang panjang.');
   if (!s(p.teks_frame_pertama)) merah.push('"teks_frame_pertama" kosong.'); else if (kata(p.teks_frame_pertama) > 6) merah.push(`"teks_frame_pertama" ${kata(p.teks_frame_pertama)} kata (maks 6).`);
   const ad = Array.isArray(p.adegan) ? p.adegan : [];
-  if (ad.length < 6) merah.push(`Adegan hanya ${ad.length} (minimal 6, ideal 8–14).`); else if (ad.length > 16) kuning.push(`Adegan ${ad.length}, terlalu banyak untuk 2–3 menit.`);
+  if (ad.length < F.adeganMin) merah.push(`Adegan hanya ${ad.length} (minimal ${F.adeganMin}, ideal ${F.adegan[0]}–${F.adegan[1]} untuk ${F.nama}).`); else if (ad.length > F.adeganMaks) kuning.push(`Adegan ${ad.length}, terlalu banyak untuk ${F.durTeks}.`);
   const tokohAda = new Set(Object.keys(kitab.tokoh)), narator = kitab.narator;
   const tamuBaru = new Set((p.label?.tamu_baru || []).map(t => t.id));
   const penutur = new Set(), paletDipakai = new Set();
@@ -34,7 +62,7 @@ export function periksaPaket(p, kitab, aset) {
     if (!kitab.lokasi[a.lokasi]) merah.push(`${n}: lokasi "${s(a.lokasi)}" tidak ada di Kitab.`);
     else { const w = a.waktu === 'malam' ? 'malam' : 'siang'; if (!aset[`l:${a.lokasi}:${w}`]) { const lain = aset[`l:${a.lokasi}:${w === 'siang' ? 'malam' : 'siang'}`]; if (lain) kuning.push(`${n}: gambar ${kitab.lokasi[a.lokasi].nama} versi ${w} belum ada, dipakai versi lainnya.`); else kurang.add(`Lokasi ${kitab.lokasi[a.lokasi].nama} (${w})`); } }
     if (a.palet && !PALET[a.palet]) merah.push(`${n}: palet "${a.palet}" tidak dikenal.`); else if (a.palet) paletDipakai.add(a.palet);
-    if (a.suasana && !(a.suasana in SUASANA)) kuning.push(`${n}: suasana "${a.suasana}" tidak dikenal, diabaikan.`);
+    if (a.suasana && !SUASANA_KOSONG.includes(s(a.suasana).toLowerCase()) && !(a.suasana in SUASANA)) kuning.push(`${n}: suasana "${a.suasana}" tidak dikenal, diabaikan.`);
     if (a.musik && !MUSIK.includes(a.musik)) kuning.push(`${n}: musik "${a.musik}" tidak dikenal.`);
     (a.sfx || []).forEach(x => { if (!SFX.includes(x)) kuning.push(`${n}: sfx "${x}" tidak dikenal.`); });
     if (a.beat && !BEAT.includes(a.beat)) kuning.push(`${n}: beat "${a.beat}" tidak dikenal.`);
@@ -89,24 +117,29 @@ export function periksaPaket(p, kitab, aset) {
   if (!s(p.youtube?.deskripsi)) kuning.push('youtube.deskripsi kosong.');
   ['ig', 'tiktok', 'fb'].forEach(k => { if (!s(p.caption?.[k])) kuning.push(`caption.${k} kosong.`); });
   if (!p.komik || !Array.isArray(p.komik.beat) || p.komik.beat.length < 5) kuning.push('komik.beat kurang dari 5 halaman; adaptor komik akan meminta AI melengkapinya.');
+  if (F.bab) { const nb = ad.filter(a => s(a.bab)).length; if (nb < 3) kuning.push(`Hanya ${nb} bab (video panjang idealnya ${F.bab[0]}–${F.bab[1]} bab, tulis "bab" di adegan pertama tiap bab).`); }
   const d = perkiraanDurasi(p);
-  if (d < 100) kuning.push(`Perkiraan durasi ${Math.round(d)} detik (target 120–180).`); else if (d > 190) kuning.push(`Perkiraan durasi ${Math.round(d)} detik, lewat 3 menit.`);
-  biru.push(`Perkiraan durasi ${Math.round(d)} detik · ${ad.length} adegan · penutur: ${[...penutur].map(x => kitab.tokoh[x]?.nama || x).join(', ')}.`);
+  if (d > F.merah) merah.push(`Perkiraan durasi ${Math.round(d)} detik, lewat batas ${F.merah} detik untuk ${F.nama} (target ${F.target[0]}–${F.target[1]}). Pangkas adegan atau kalimat.`);
+  else if (d > F.target[1]) kuning.push(`Perkiraan durasi ${Math.round(d)} detik, di atas target ${F.target[0]}–${F.target[1]} detik.`);
+  else if (d < F.target[0] - 10) kuning.push(`Perkiraan durasi ${Math.round(d)} detik, di bawah target ${F.target[0]}–${F.target[1]} detik.`);
+  biru.push(`Perkiraan durasi ${Math.round(d)} detik${LAJU.n ? ` (belajar dari ${LAJU.n} episode bersuara)` : ''} · ${ad.length} adegan · penutur: ${[...penutur].map(x => kitab.tokoh[x]?.nama || x).join(', ')}.`);
   return { merah, kuning, biru, kurang: [...kurang] };
 }
 
-export function periksaNilaiIde(d, n) {
+export function periksaNilaiIde(d, n, format = 'shorts') {
+  const KR = format === 'panjang' ? KRITERIA_IDE_PANJANG : KRITERIA_IDE;
   const arr = Array.isArray(d?.nilai) ? d.nilai : [];
   if (!arr.length) throw new Error('JSON tidak berisi "nilai".');
   return arr.map(x => {
-    const kr = x.kriteria || {}, vals = Object.keys(KRITERIA_IDE).map(k => +kr[k]).filter(v => !isNaN(v));
+    const kr = x.kriteria || {}, vals = Object.keys(KR).map(k => +kr[k]).filter(v => !isNaN(v));
     const min = vals.length ? Math.min(...vals) : 0, rata = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
     return { no: +x.no, kriteria: kr, min, rata: Math.round(rata * 10) / 10, lolos: min >= NILAI_MIN, alasan: s(x.alasan), perbaikan: s(x.perbaikan) };
   }).filter(x => x.no >= 1 && x.no <= n);
 }
-export function periksaNilaiPaket(d) {
+export function periksaNilaiPaket(d, format = 'shorts') {
+  const KR = format === 'panjang' ? KRITERIA_PAKET_PANJANG : KRITERIA_PAKET;
   if (d?.format !== 'nilai-paket' && !d?.kriteria) throw new Error('Bukan jawaban nilai paket.');
-  const kr = d.kriteria || {}, vals = Object.keys(KRITERIA_PAKET).map(k => +kr[k]).filter(v => !isNaN(v));
+  const kr = d.kriteria || {}, vals = Object.keys(KR).map(k => +kr[k]).filter(v => !isNaN(v));
   const min = vals.length ? Math.min(...vals) : 0, rata = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
   return { kriteria: kr, min, rata: Math.round(rata * 10) / 10, lolos: min >= NILAI_MIN && d.uji_3_detik !== false, uji3: d.uji_3_detik !== false, adegan: d.adegan || [], perbaikan: d.perbaikan || [] };
 }

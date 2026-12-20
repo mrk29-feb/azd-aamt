@@ -1,6 +1,6 @@
 /* Studio Kos · Pustaka aset: daftar slot dari Kitab, prompt Gemini per gelombang (maks 10 gambar), pemrosesan
    (latar hijau dihapus, ukuran disamakan, posisi kepala dicek), rangka sendi otomatis, dan ZIP aset bernama rapi. */
-import { WAJAH, KIT_KUCING, WAKTU, GAYA_GAMBAR, GAYA_LATAR, LARANGAN_LATAR } from './data.js';
+import { WAJAH, KIT_KUCING, WAKTU, GAYA_GAMBAR, GAYA_LATAR, LARANGAN_LATAR } from './data.js?v=6';
 import { idb, bmp, lupakan } from './simpan.js';
 
 export const MAKS_GELOMBANG = 10;
@@ -231,4 +231,15 @@ export async function imporZipAset(file, ASET, kitab, kabar = () => {}) {
   }
   for (const [id, r] of Object.entries(rig)) if (kitab.tokoh[id]) kitab.tokoh[id].rig = r;
   return n;
+}
+/* latar lama yang masih tegak: minta Gemini memperluas gambar yang sama ke kiri dan kanan jadi 16:9 (gambar lama dilampirkan) */
+export function latarTegak(aset, kitab) {
+  return Object.keys(kitab.lokasi).flatMap(id => Object.keys(WAKTU).map(w => `l:${id}:${w}`)).filter(k => aset[k] && aset[k].w && aset[k].h && aset[k].w < aset[k].h);
+}
+export function promptPerlebar(slot, kitab) {
+  const [, id, w] = slot.split(':'), l = kitab.lokasi[id] || { nama: id, isi: '' };
+  return `I attached a tall background illustration from the 2D cartoon series "Kos Tanggal Tua" (${l.nama}, ${WAKTU[w] || w}). Extend this SAME image to the left and to the right into a WIDE HORIZONTAL 16:9 landscape image (outpainting), at least 2048 px wide.
+Keep everything that is already in the picture exactly as it is: same objects, same positions, same camera angle, same eye level, same lines, same colors, same light. Only add new matching scenery on the left and right sides (continue the walls, floor, ground, sky, plants and small everyday objects that belong to this place: ${l.isi || l.nama}). The floor must continue across the full width so characters can stand anywhere. You may crop a little from the top and bottom so the result is exactly 16:9.
+Style: ${GAYA_LATAR}. Empty scene: no people, no animals, no readable text.
+Avoid: ${LARANGAN_LATAR}.`;
 }

@@ -2,11 +2,11 @@
    bergerak dengan kecepatan berbeda), kamera otomatis (lebar/sedang/dekat dengan latar buram, sisipan benda), suasana
    (kabut, partikel, kedip, hujan), kitab warna, teks besar kata per kata, musik dan efek, lalu render MP4 per potongan
    adegan yang bisa dilanjutkan (potongan yang tidak berubah tidak dirender ulang). */
-import { PALET } from './data.js';
+import { PALET } from './data.js?v=6';
 import { idb, bmp } from './simpan.js';
 import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js';
-import { barisRata, waktuKata, SR } from './audio.js';
-import { KPS } from './validasi.js';
+import { barisRata, waktuKata, SR } from './audio.js?v=6';
+import { ambilLaju } from './validasi.js?v=6';
 
 const lerp = (a, b, t) => a + (b - a) * t, jepit = (v, a, b) => Math.max(a, Math.min(b, v));
 const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -20,7 +20,7 @@ export function rencanaWaktu(paket, kitab, audio) {
   let potong = audio?.potong && audio.potong.length === br.length ? audio.potong : null, dur;
   if (!potong) { // perkiraan tanpa suara
     potong = []; let t = 0.6, a0 = -1;
-    br.forEach(b => { if (b.a !== a0 && a0 >= 0) t += 1.2; a0 = b.a; const d = Math.max(0.8, b.teks.split(/\s+/).length / KPS); potong.push([t, t + d]); t += d + 0.3; });
+    const L = ambilLaju(); br.forEach(b => { if (b.a !== a0 && a0 >= 0) t += L.jedaAdegan; a0 = b.a; const d = Math.max(0.8, b.teks.split(/\s+/).length / (L.per[b.oleh] || L.umum)); potong.push([t, t + d]); t += d; });
     dur = t + 1.2;
   } else dur = (audio.dur || potong[potong.length - 1][1]) + 1.2;
   const mulai = A.map((_, ai) => { const i = br.findIndex(b => b.a === ai); return i < 0 ? null : potong[i][0]; });
@@ -63,10 +63,15 @@ function shotAdegan(a, ai, waktu, baris, narator) {
 }
 
 /* ---------- persiapan aset untuk render ---------- */
+/* latar diskalakan supaya menutup layar dan masih ada ruang geser kamera ±4%. Latar tegak di video 16:9 otomatis
+   dipotong tengah lalu diperbesar (atas dan bawah terpotong); pusat potongan sedikit di bawah tengah, karena lantai
+   tempat tokoh berdiri ada di bagian bawah gambar. Latar lebar langsung dipakai utuh. */
 async function siapkanLatar(im, H, W) {
-  const s = H / im.height, w = Math.round(im.width * s), tajam = kanvas(w, H); tajam.getContext('2d').drawImage(im, 0, 0, w, H);
-  const buram = f => { const k = kanvas(w / f, H / f); k.getContext('2d').drawImage(tajam, 0, 0, k.width, k.height); const o = kanvas(w, H), c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(k, 0, 0, w, H); return o; };
-  return { tajam, sedang: buram(5), kuat: buram(14), w, h: H, sempit: w < W * 1.02 };
+  const s = Math.max(H / im.height, W * 1.08 / im.width), w = Math.round(im.width * s), h = Math.round(im.height * s), tajam = kanvas(w, h);
+  const cx = tajam.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, w, h);
+  const buram = f => { const k = kanvas(w / f, h / f); k.getContext('2d').drawImage(tajam, 0, 0, k.width, k.height); const o = kanvas(w, h), c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(k, 0, 0, w, h); return o; };
+  const pusat = h > H * 1.15 ? 0.6 : 0.5, y0 = jepit(H / 2 - pusat * h, H - h, 0);
+  return { tajam, sedang: buram(5), kuat: buram(14), w, h, y0, potongTegak: im.height > im.width && W > H, sempit: w < W * 1.02 };
 }
 export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:16', kabar = () => { } }) {
   const [W, H] = UKURAN[ukuran];
@@ -86,7 +91,7 @@ export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:1
 const POS = { kiri: -0.27, tengah: 0, kanan: 0.27 };
 function tataTokoh(P, ai, t) {
   const a = P.paket.adegan[ai], { a: s0, b: s1 } = P.rencana.adegan[ai], W = P.W, H = P.H;
-  const lantai = H * 0.885, tinggi = H * 0.5, n = (a.tokoh || []).length;
+  const lantai = H * (W > H ? 0.86 : 0.885), tinggi = H * (W > H ? 0.54 : 0.5), n = (a.tokoh || []).length;
   const bersama = (a.tokoh || []).some(x => x.aksi === 'jalan_bersama');
   const out = [];
   (a.tokoh || []).forEach((x, i) => {
@@ -172,7 +177,7 @@ export function gambarBingkai(c, P, t, opsi = {}) {
     gambarLatar(c, P, Lt, { z: 1.4, cx: kam.cx, cy: H / 2 }, 'kuat', tata);
     c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, 0, W, H);
     const im = P.benda[kam.sh.benda];
-    if (im) { const s = Math.min(W * 0.72 / im.width, H * 0.42 / im.height) * (1 + 0.06 * kam.u), w = im.width * s, h = im.height * s; c.save(); c.translate(W / 2, H * 0.47); c.rotate(Math.sin(t * 2) * 0.03); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 30; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
+    if (im) { const s = Math.min(W * (W > H ? 0.5 : 0.72) / im.width, H * (W > H ? 0.62 : 0.42) / im.height) * (1 + 0.06 * kam.u), w = im.width * s, h = im.height * s; c.save(); c.translate(W / 2, H * 0.47); c.rotate(Math.sin(t * 2) * 0.03); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 30; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
     else { c.fillStyle = '#fff'; c.font = '70px "Lilita One"'; c.textAlign = 'center'; c.fillText(P.kitab.benda[kam.sh.benda]?.nama || kam.sh.benda, W / 2, H * 0.47); }
   } else {
     const kab = kam.sh?.jenis === 'dekat' ? 'kuat' : kam.sh?.jenis === 'sedang' ? 'sedang' : 'tajam';
@@ -227,10 +232,10 @@ export function gambarBingkai(c, P, t, opsi = {}) {
   // teks kata per kata (area aman: tengah, di atas antarmuka bawah)
   const b = P.rencana.baris.find(x => t >= x.t0 - 0.05 && t <= x.t1 + 0.25);
   if (b && opsi.teks !== false) {
-    const grup = potongKata(b.kata), gi = grup.findIndex(g => t < g[g.length - 1].b + 0.02), gg = grup[gi < 0 ? grup.length - 1 : gi];
+    const grup = W > H ? potongKata(b.kata, 5, 32) : potongKata(b.kata), gi = grup.findIndex(g => t < g[g.length - 1].b + 0.02), gg = grup[gi < 0 ? grup.length - 1 : gi];
     const idx = gg.findIndex(k => t >= k.a && t < k.b);
     const pop = 1 + 0.08 * Math.max(0, 1 - (t - gg[0].a) / 0.12);
-    teksBesar(c, W, H, gg, idx, H * (W > H ? 0.8 : 0.67), Math.round((W > H ? 70 : 96) * pop));
+    teksBesar(c, W, H, gg, idx, H * (W > H ? 0.86 : 0.67), Math.round((W > H ? 76 : 96) * pop));
   }
   // teks frame pertama (2 detik pertama)
   if (t < 2.2 && P.paket.teks_frame_pertama) {
@@ -240,10 +245,10 @@ export function gambarBingkai(c, P, t, opsi = {}) {
   // pertanyaan penutup (3,5 detik terakhir)
   if (t > P.rencana.dur - 3.8 && P.paket.pertanyaan_penutup) {
     const al = jepit((t - (P.rencana.dur - 3.8)) / 0.3, 0, 1); c.save(); c.globalAlpha = al;
-    c.fillStyle = 'rgba(255,255,255,0.94)'; c.strokeStyle = '#2E1C24'; c.lineWidth = 8; const bw = W * 0.86, bh = H * 0.17, bx = (W - bw) / 2, by = H * 0.13;
+    c.fillStyle = 'rgba(255,255,255,0.94)'; c.strokeStyle = '#2E1C24'; c.lineWidth = 8; const lebar = W > H, bw = W * (lebar ? 0.66 : 0.86), bh = H * (lebar ? 0.34 : 0.17), bx = (W - bw) / 2, by = H * (lebar ? 0.08 : 0.13);
     c.beginPath(); c.roundRect(bx, by, bw, bh, 40); c.fill(); c.stroke();
-    c.fillStyle = '#E63946'; c.font = `${W > H ? 40 : 52}px "Lilita One"`; c.textAlign = 'center'; c.fillText('TULIS DI KOMENTAR 👇', W / 2, by + bh * 0.28);
-    c.fillStyle = '#2E1C24'; c.font = `${W > H ? 36 : 48}px "Patrick Hand", sans-serif`; bungkus(c, P.paket.pertanyaan_penutup, W / 2, by + bh * 0.56, bw * 0.9, W > H ? 42 : 54);
+    c.fillStyle = '#E63946'; c.font = `${lebar ? 50 : 52}px "Lilita One"`; c.textAlign = 'center'; c.fillText('TULIS DI KOMENTAR 👇', W / 2, by + bh * (lebar ? 0.25 : 0.28));
+    c.fillStyle = '#2E1C24'; c.font = `${lebar ? 46 : 48}px "Patrick Hand", sans-serif`; bungkus(c, P.paket.pertanyaan_penutup, W / 2, by + bh * (lebar ? 0.5 : 0.56), bw * 0.9, lebar ? 54 : 54);
     c.restore();
   }
   if (opsi.tanda) { c.save(); c.globalAlpha = 0.6; c.fillStyle = '#fff'; c.font = '34px "Lilita One"'; c.textAlign = 'right'; c.fillText(opsi.tanda, W - 40, 70); c.restore(); }
@@ -283,14 +288,16 @@ function gambarLatar(c, P, Lt, kam, kab, tata) {
   const W = P.W, H = P.H;
   if (!Lt) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#7CC8F2'); g.addColorStop(0.6, '#F4EBD0'); g.addColorStop(1, '#C9B79C'); c.fillStyle = g; c.fillRect(0, 0, W, H); return; }
   const im = Lt[kab] || Lt.tajam, zb = 1 + (kam.z - 1) * 0.78, par = 0.78; // latar bergerak lebih lambat dari tokoh
-  // dunia: x=0 di tengah latar; latar diulang bercermin supaya kamera bebas bergeser
+  // dunia: x=0 di tengah latar, y latar dari Lt.y0 sampai Lt.y0+Lt.h; latar diulang bercermin supaya kamera bebas bergeser
+  const y0 = Lt.y0 ?? 0, lh = Lt.h ?? H;
   let cx = kam.cx * par, cy = H / 2 + (kam.cy - H / 2) * par;
-  const tampakSetengahH = H / 2 / zb; cy = jepit(cy, tampakSetengahH, H - tampakSetengahH);
+  const tampakSetengahH = H / 2 / zb; cy = jepit(cy, y0 + tampakSetengahH, y0 + lh - tampakSetengahH);
   c.save(); c.translate(W / 2, H / 2); c.scale(zb, zb); c.translate(-cx, -cy);
-  const w = Lt.w, x0 = -w / 2, kiri = cx - W / 2 / zb, kanan = cx + W / 2 / zb;
+  const w = Lt.w, setengah = W / 2 / zb; if (w / 2 > setengah) cx = jepit(cx, -w / 2 + setengah, w / 2 - setengah); // tetap di dalam gambar, tidak memperlihatkan sambungan cermin
+  const x0 = -w / 2, kiri = cx - setengah, kanan = cx + setengah;
   for (let i = Math.floor((kiri - x0) / w) - 1; i <= Math.floor((kanan - x0) / w) + 1; i++) {
     const x = x0 + i * w; if (x + w < kiri - 2 || x > kanan + 2) continue;
-    if (Math.abs(i) % 2 === 1) { c.save(); c.translate(x + w, 0); c.scale(-1, 1); c.drawImage(im, 0, 0, w, H); c.restore(); } else c.drawImage(im, x, 0, w, H);
+    if (Math.abs(i) % 2 === 1) { c.save(); c.translate(x + w, 0); c.scale(-1, 1); c.drawImage(im, 0, y0, w, lh); c.restore(); } else c.drawImage(im, x, y0, w, lh);
   }
   c.restore();
 }

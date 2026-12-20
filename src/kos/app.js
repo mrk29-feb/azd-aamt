@@ -1,14 +1,14 @@
 /* Studio Kos v1.1 · satu naskah → Shorts 2D bergerak + teks semua platform + komik. Tanpa AI di dalam dasbor. */
-import { VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js';
+import { FORMAT, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL } from './data.js?v=6';
 import { idb, hapus, hapusAwalan, bmp, lupakan, semuaKunci } from './simpan.js';
-import * as AS from './aset.js';
-import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson } from './prompt.js?v=5';
-import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi } from './validasi.js?v=5';
-import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR } from './audio.js?v=5';
+import * as AS from './aset.js?v=6';
+import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, ambilJson } from './prompt.js?v=6';
+import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju } from './validasi.js?v=6';
+import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=6';
 import * as TTS from './tts.js?v=2';
-import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN } from './produksi.js?v=5';
+import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN } from './produksi.js?v=6';
 import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js';
-import { PLATFORM, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js';
+import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=6';
 import { kirimKeStudioEpisode, ideKomik } from './komik.js';
 import { eksporStudio, imporStudio } from './cadangan.js';
 import { promptRisetViral, periksaRiset, viralSegar } from '../episode/riset.js?v=2';
@@ -42,6 +42,25 @@ const simpan = {
   viral: () => idb('viral', VIRAL), log: () => idb('kirim', LOG), aktif: () => idb('aktif', EP?.id || null)
 };
 let tunda; const simpanNanti = fn => { clearTimeout(tunda); tunda = setTimeout(fn, 500); };
+/* format episode (Shorts 9:16 atau video panjang 16:9) dan laju bicara yang dipelajari dari suara asli */
+const formatEp = () => EP?.format === 'panjang' ? 'panjang' : 'shorts';
+const F_ = () => FORMAT[formatEp()];
+const ukuranEp = () => EP?.ukuran || F_().ukuran;
+function hitungLaju() { aturLaju(pelajariLaju(EPS.filter(e => e.audio?.potong && e.paket).map(e => ({ paket: e.paket, potong: e.audio.potong, dur: e.audio.dur })))); }
+hitungLaju();
+const detik = v => (Math.round(v * 10) / 10).toLocaleString('id-ID');
+function pilihFormatUI(w, ulang) {
+  const fb = el('div', { className: 'bar' }, w); el('b', { textContent: 'Format:' }, fb);
+  Object.values(FORMAT).forEach(F => {
+    const c = el('span', { className: 'chip' + (formatEp() === F.id ? ' on' : ''), textContent: `${F.ikon} ${F.nama} · ${F.durTeks}` }, fb);
+    c.onclick = async () => {
+      if (formatEp() === F.id) return;
+      if (EP.paket && !confirm(`Ganti format episode ini jadi ${F.nama}?\n\nNaskah dan suara tidak berubah. Yang ikut berganti: ukuran video, target durasi, prompt juri, dan teks unggah.`)) return;
+      EP.format = F.id; EP.ukuran = null; SET.formatTerakhir = F.id; PROD = null; await simpan.eps(); await simpan.set(); epBar(); ulang();
+    };
+  });
+  return fb;
+}
 
 /* ======================= tab ======================= */
 const TAB = ['kitab', 'aset', 'ide', 'naskah', 'produksi', 'kirim', 'komik', 'cadangan'];
@@ -58,14 +77,14 @@ function epBar() {
   const s = $('epPilih'); s.textContent = '';
   if (!EPS.length) el('option', { textContent: '(belum ada episode)', value: '' }, s);
   EPS.forEach(e => el('option', { value: e.id, textContent: `E${String(e.no).padStart(2, '0')} · ${e.paket?.judul || e.ideDipilih?.judul || 'tanpa judul'}`, selected: e === EP }, s));
-  const st = EP ? [EP.ideDipilih ? '💡' : '', EP.paket ? '📝' : '', EP.nilai ? `⭐${EP.nilai.rata}` : '', EP.audio?.potong ? '🎙️' : '', EP.video ? '🎬' : '', EP.komik ? '📚' : ''].filter(Boolean).join(' ') : '';
+  const st = EP ? [FORMAT[formatEp()].ikon, EP.ideDipilih ? '💡' : '', EP.paket ? '📝' : '', EP.nilai ? `⭐${EP.nilai.rata}` : '', EP.audio?.potong ? '🎙️' : '', EP.video ? '🎬' : '', EP.komik ? '📚' : ''].filter(Boolean).join(' ') : '';
   $('epStatus').textContent = st + (EP?.label?.sumber_ide ? ` · ${EP.label.sumber_ide}` : '');
 }
-$('epPilih').onchange = async () => { EP = EPS.find(e => e.id === $('epPilih').value) || null; SUARA = null; PROD = null; await simpan.aktif(); epBar(); bukaTab(tabAktif); };
+$('epPilih').onchange = async () => { EP = EPS.find(e => e.id === $('epPilih').value) || null; SUARA = null; PROD = null; TURUNAN = null; await simpan.aktif(); epBar(); bukaTab(tabAktif); };
 $('epBaru').onclick = async () => {
   const no = Math.max(0, ...EPS.map(e => e.no)) + 1;
-  EP = { id: uid('k'), no, dibuat: tgl(), sumber: 'keresahan', masukan: '', catatan: '', ide: [], nilaiIde: [], ideDipilih: null, uji3: false, paket: null, periksa: null, nilai: null, label: null, audio: null, kirim: {} };
-  EPS.push(EP); await simpan.eps(); await simpan.aktif(); SUARA = null; PROD = null; epBar(); bukaTab('ide'); msg(`Episode ${no} dibuat.`);
+  EP = { id: uid('k'), no, dibuat: tgl(), format: SET.formatTerakhir === 'panjang' ? 'panjang' : 'shorts', sumber: 'keresahan', masukan: '', catatan: '', ide: [], nilaiIde: [], ideDipilih: null, uji3: false, paket: null, periksa: null, nilai: null, label: null, audio: null, kirim: {} };
+  EPS.push(EP); await simpan.eps(); await simpan.aktif(); SUARA = null; PROD = null; epBar(); bukaTab('ide'); msg(`Episode ${no} dibuat. Pilih format dulu: Shorts atau video panjang.`);
 };
 $('epHapus').onclick = async () => {
   if (!EP || !confirm(`Hapus episode ${EP.no} beserta suara dan potongan rendernya?`)) return;
@@ -187,6 +206,18 @@ async function asetUI() {
   el('h3', { textContent: 'Lokasi (16:9, siang dan malam)' }, w);
   const kl = el('div', { className: 'kisi' }, w);
   for (const s of AS.semuaSlot(KITAB).filter(x => x.jenis === 'lokasi')) await kotakSlot(kl, s, 'lokasi');
+  const tegak = AS.latarTegak(ASET, KITAB);
+  if (tegak.length) {
+    const kp = el('div', { className: 'kartu' }, w); el('h4', { textContent: `↔️ Perlebar latar tegak ke 16:9 (${tegak.length} gambar)` }, kp);
+    el('p', { className: 'ket', innerHTML: 'Latar ini masih tegak. Di video lebar studio otomatis memotong bagian tengahnya lalu memperbesarnya, jadi tetap bisa dipakai. Untuk hasil tajam, minta Gemini memperluas gambar yang sama ke kiri dan kanan: <b>unduh gambar lama</b>, buka percakapan Gemini baru, lampirkan gambarnya, tempel <b>prompt</b>, lalu unggah hasilnya lewat tombol <b>ganti</b> di kotak latar yang sama di atas. Studio langsung memakai versi lebar, juga untuk Shorts.' }, kp);
+    const tp = el('table', { className: 't' }, kp);
+    for (const sl of tegak) {
+      const [, id, wk] = sl.split(':'), r = el('tr', {}, tp); el('td', { textContent: `${KITAB.lokasi[id]?.nama || id} · ${wk}` }, r);
+      const td = el('td', {}, r);
+      btn('⬇️ Unduh gambar lama', async () => { const bl = await idb(ASET[sl].k); if (bl) unduh(bl, `latar-${id}-${wk}-tegak.${(bl.type || '').includes('png') ? 'png' : 'jpg'}`); }, td, 'kecil');
+      btn('📋 Salin prompt perlebar', () => salin(AS.promptPerlebar(sl, KITAB)), td, 'kecil');
+    }
+  }
   el('h3', { textContent: 'Benda sisipan' }, w);
   const kb = el('div', { className: 'kisi' }, w);
   for (const s of AS.semuaSlot(KITAB).filter(x => x.jenis === 'benda')) await kotakSlot(kb, s);
@@ -264,6 +295,7 @@ async function lihatGerak(id, wadah) {
 /* ======================= 💡 IDE ======================= */
 function ideUI() {
   const w = $('ide'); w.textContent = ''; el('h2', { textContent: '💡 Ide episode' }, w); if (perluEp(w)) return;
+  pilihFormatUI(w, ideUI); el('p', { className: 'ket', textContent: formatEp() === 'panjang' ? 'Video panjang 16:9: ide, naskah, dan juri disetel untuk 4–8 menit dengan beberapa bab; teks unggah YouTube memuat daftar bab.' : 'Shorts 9:16: ide, naskah, dan juri disetel untuk 90–150 detik (batas Shorts 3 menit).' }, w);
   const pilihan = el('div', { className: 'bar' }, w); el('b', { textContent: 'Sumber ide:' }, pilihan);
   [['keresahan', '😩 Keresahan sehari-hari (utama)'], ['tren', '🔥 Tren viral'], ['tema', '📚 Tema volume']].forEach(([v, n]) => { const c = el('span', { className: 'chip' + (EP.sumber === v ? ' on' : ''), textContent: n }, pilihan); c.onclick = async () => { EP.sumber = v; await simpan.eps(); ideUI(); }; });
   const k = el('div', { className: 'kartu' }, w);
@@ -285,21 +317,21 @@ function ideUI() {
   const cat = el('input', { value: EP.catatan || '', placeholder: 'catatan untuk AI (opsional)', style: 'width:100%;box-sizing:border-box;margin-top:6px' }, k); cat.oninput = () => { EP.catatan = cat.value; simpanNanti(simpan.eps); };
   const arsip = EPS.filter(e => e !== EP && e.paket).map(e => `${e.paket.judul} (twist: ${(e.paket.twist || []).slice(-1)[0] || ''})`);
   const b = el('div', { className: 'bar' }, w);
-  btn('1. Salin prompt ide (ChatGPT)', () => salin(promptIde({ kitab: KITAB, sumber: EP.sumber, masukan: EP.masukan, viral: VIRAL.filter(v => (EP.viralDipilih || []).includes(v.id)), arsip, catatan: EP.catatan })), b, 'utama');
+  btn('1. Salin prompt ide (ChatGPT)', () => salin(promptIde({ kitab: KITAB, sumber: EP.sumber, masukan: EP.masukan, viral: VIRAL.filter(v => (EP.viralDipilih || []).includes(v.id)), arsip, catatan: EP.catatan, format: formatEp() })), b, 'utama');
   const ta = el('textarea', { rows: 4, placeholder: '2. Tempel jawaban ide dari ChatGPT' }, w), b2 = el('div', { className: 'bar' }, w);
   btn('Masukkan ide', async () => { try { EP.ide = periksaIde(ambilJson(ta.value)); EP.nilaiIde = []; await simpan.eps(); ideUI(); } catch (e) { msg(e.message); } }, b2);
   if (EP.ide.length) {
     const b3 = el('div', { className: 'bar' }, w);
-    btn('3. Salin prompt juri ide (Gemini)', () => salin(promptJuriIde({ ideList: EP.ide })), b3, 'utama');
+    btn('3. Salin prompt juri ide (Gemini)', () => salin(promptJuriIde({ ideList: EP.ide, format: formatEp() })), b3, 'utama');
     const tj = el('textarea', { rows: 3, placeholder: '4. Tempel jawaban nilai dari Gemini' }, w), b4 = el('div', { className: 'bar' }, w);
-    btn('Masukkan nilai', async () => { try { EP.nilaiIde = periksaNilaiIde(ambilJson(tj.value), EP.ide.length); await simpan.eps(); ideUI(); } catch (e) { msg(e.message); } }, b4);
+    btn('Masukkan nilai', async () => { try { EP.nilaiIde = periksaNilaiIde(ambilJson(tj.value), EP.ide.length, formatEp()); await simpan.eps(); ideUI(); } catch (e) { msg(e.message); } }, b4);
     EP.ide.forEach((x, i) => {
       const n = EP.nilaiIde.find(v => v.no === i + 1), kk = el('div', { className: 'kartu', style: EP.ideDipilih === x || EP.ideDipilih?.judul === x.judul ? 'border-color:#FFD166;background:#FFFBEA' : '' }, w);
       const h = el('div', { className: 'bar' }, kk); el('b', { textContent: `${i + 1}. ${x.judul}` }, h);
       if (n) el('span', { className: 'skor ' + skorKelas(n.min), textContent: `min ${n.min} · rata ${n.rata}` }, h);
       if (x.tolak) el('span', { className: 'err', textContent: 'ditolak' }, h);
       el('div', { className: 'ket', innerHTML: `${esc(x.pertanyaan)}<br>Beat: ${esc((x.beat || []).join(' → '))}<br>Twist: ${esc((x.twist || []).join(' → '))}<br>Frame pertama: "<b>${esc(x.teks_frame_pertama)}</b>" · Penutup: ${esc(x.pertanyaan_penutup)}${x.tren ? `<br>Tren: ${esc(x.tren)} · jembatan: ${esc(x.jembatan_perilaku)}` : ''}${x.catatan?.length ? `<br><span class="kuning">${esc(x.catatan.join('; '))}</span>` : ''}` }, kk);
-      if (n) el('div', { className: 'ket', innerHTML: Object.keys(KRITERIA_IDE).map(k2 => `${k2} <span class="skor ${skorKelas(+n.kriteria[k2])}">${n.kriteria[k2] ?? '-'}</span>`).join(' ') + (n.perbaikan ? `<br>Perbaikan: ${esc(n.perbaikan)}` : '') }, kk);
+      if (n) el('div', { className: 'ket', innerHTML: Object.keys({ ...KRITERIA_IDE, ...n.kriteria }).map(k2 => `${k2} <span class="skor ${skorKelas(+n.kriteria[k2])}">${n.kriteria[k2] ?? '-'}</span>`).join(' ') + (n.perbaikan ? `<br>Perbaikan: ${esc(n.perbaikan)}` : '') }, kk);
       btn(EP.ideDipilih?.judul === x.judul ? '✓ Terpilih' : 'Pilih ide ini', async () => { if (x.tolak && !confirm('Ide ini ditolak pemeriksa. Tetap pilih?')) return; if (n && !n.lolos && !confirm(`Nilai minimal ${n.min} (< ${NILAI_MIN}). Tetap pilih?`)) return; EP.ideDipilih = x; EP.uji3 = false; await simpan.eps(); epBar(); ideUI(); }, el('div', { className: 'bar' }, kk), 'kecil');
     });
   }
@@ -319,15 +351,16 @@ function ideUI() {
 let SUARA = null; // { epId, data, env, awal, dur }
 function naskahUI() {
   const w = $('naskah'); w.textContent = ''; el('h2', { textContent: '📝 Naskah & suara' }, w); if (perluEp(w)) return;
+  pilihFormatUI(w, naskahUI);
   if (!EP.ideDipilih) { el('p', { className: 'ket', textContent: 'Pilih ide dulu di tab 💡 Ide.' }, w); }
   else el('div', { className: 'kartu', innerHTML: `<b>Ide:</b> ${esc(EP.ideDipilih.judul)}<br><span class="ket">${esc(EP.ideDipilih.pertanyaan)}</span>${EP.uji3 ? '' : '<br><span class="kuning">Uji 3 detik belum dicentang.</span>'}` }, w);
   const b = el('div', { className: 'bar' }, w);
-  btn('1. Salin prompt naskah (ChatGPT)', () => { if (!EP.ideDipilih) return msg('Pilih ide dulu.'); salin(promptNaskah({ kitab: KITAB, aset: ASET, ide: EP.ideDipilih, catatan: EP.catatan })); }, b, 'utama');
+  btn('1. Salin prompt naskah (ChatGPT)', () => { if (!EP.ideDipilih) return msg('Pilih ide dulu.'); salin(promptNaskah({ kitab: KITAB, aset: ASET, ide: EP.ideDipilih, catatan: EP.catatan, format: formatEp() })); }, b, 'utama');
   el('span', { className: 'ket', textContent: 'Prompt memuat Kitab, daftar aset yang sudah ada (naskah hanya boleh memakai itu), aturan suara, dan format paket JSON.' }, b);
   const ta = el('textarea', { rows: 6, placeholder: '2. Tempel paket JSON dari ChatGPT' }, w), b2 = el('div', { className: 'bar' }, w);
   btn('Periksa & simpan paket', async () => {
     let p; try { p = ambilJson(ta.value); } catch (e) { return msg(e.message); }
-    const hasil = periksaPaket(p, KITAB, ASET); EP.periksa = hasil;
+    const hasil = periksaPaket(p, KITAB, ASET, formatEp()); EP.periksa = hasil;
     if (!hasil.merah.length) {
       const lamaJson = JSON.stringify(EP.paket?.adegan || null), baruJson = JSON.stringify(p.adegan);
       if (EP.paket && lamaJson !== baruJson && EP.audio) { if (!confirm('Paket baru mengubah adegan. Potongan suara lama akan direset. Lanjut?')) return; EP.audio = null; EP.tts = []; SUARA = null; await hapusAwalan(`au__${EP.id}__`); await hapusAwalan(`tts__${EP.id}__`); }
@@ -346,14 +379,15 @@ function naskahUI() {
   if (!EP.paket) return;
   const p = EP.paket;
   el('h3', { textContent: `Paket: ${p.judul}` }, w);
-  el('p', { className: 'ket', textContent: `${p.adegan.length} adegan · perkiraan ${Math.round(perkiraanDurasi(p))} detik · palet ${(p.palet || []).join(' + ')} · sumber ${p.label?.sumber_ide || '-'}` }, w);
+  el('p', { className: 'ket', textContent: `${p.adegan.length} adegan · perkiraan ${Math.round(perkiraanDurasi(p))} detik${EP.audio?.dur ? ` · suara asli ${detik(EP.audio.dur)} detik` : ''} · target ${F_().target[0]}–${F_().target[1]} detik · palet ${(p.palet || []).join(' + ')} · sumber ${p.label?.sumber_ide || '-'}` }, w);
+  { const L = ambilLaju(); if (L.n) el('p', { className: 'ket', textContent: `Perkiraan memakai kecepatan bicara asli dari ${L.n} episode bersuara: ${Object.entries(L.per).map(([id, v]) => `${KITAB.tokoh[id]?.nama || id} ${detik(v)} kata/detik`).join(', ') || detik(L.umum) + ' kata/detik'}, jeda antar adegan ${detik(L.jedaAdegan)} detik.` }, w); }
   // juri Gemini
   const kj = el('div', { className: 'kartu' }, w); el('h4', { textContent: '⭐ Juri Gemini (sekali jalan)' }, kj);
-  const bj = el('div', { className: 'bar' }, kj); btn('3. Salin prompt juri paket (Gemini)', () => salin(promptJuriPaket({ paket: p, kitab: KITAB })), bj, 'utama');
+  const bj = el('div', { className: 'bar' }, kj); btn('3. Salin prompt juri paket (Gemini)', () => salin(promptJuriPaket({ paket: p, kitab: KITAB, format: formatEp() })), bj, 'utama');
   const tj = el('textarea', { rows: 3, placeholder: '4. Tempel jawaban nilai dari Gemini' }, kj);
-  btn('Masukkan nilai', async () => { try { EP.nilai = periksaNilaiPaket(ambilJson(tj.value)); await simpan.eps(); epBar(); naskahUI(); } catch (e) { msg(e.message); } }, el('div', { className: 'bar' }, kj));
+  btn('Masukkan nilai', async () => { try { EP.nilai = periksaNilaiPaket(ambilJson(tj.value), formatEp()); await simpan.eps(); epBar(); naskahUI(); } catch (e) { msg(e.message); } }, el('div', { className: 'bar' }, kj));
   if (EP.nilai) {
-    const n = EP.nilai; el('div', { innerHTML: `${n.lolos ? '<b class="ok">Lolos</b>' : '<b class="err">Belum lolos</b>'} · min <span class="skor ${skorKelas(n.min)}">${n.min}</span> · rata ${n.rata} · uji 3 detik ${n.uji3 ? '✓' : '✗'}<br>` + Object.keys(KRITERIA_PAKET).map(k2 => `${k2} <span class="skor ${skorKelas(+n.kriteria[k2])}">${n.kriteria[k2] ?? '-'}</span>`).join(' ') }, kj);
+    const n = EP.nilai; el('div', { innerHTML: `${n.lolos ? '<b class="ok">Lolos</b>' : '<b class="err">Belum lolos</b>'} · min <span class="skor ${skorKelas(n.min)}">${n.min}</span> · rata ${n.rata} · uji 3 detik ${n.uji3 ? '✓' : '✗'}<br>` + Object.keys({ ...KRITERIA_PAKET, ...n.kriteria }).map(k2 => `${k2} <span class="skor ${skorKelas(+n.kriteria[k2])}">${n.kriteria[k2] ?? '-'}</span>`).join(' ') }, kj);
     if (!n.lolos) btn('Salin prompt revisi (ChatGPT)', () => salin(promptRevisi(n)), el('div', { className: 'bar' }, kj));
   }
   // ringkasan adegan
@@ -375,7 +409,8 @@ function sesuaikanUI(w) {
   const ta = el('textarea', { rows: 4, placeholder: '2. Tempel paket hasil penyesuaian' }, k), b = el('div', { className: 'bar' }, k), info = el('div', {}, k);
   btn('Periksa & terapkan', async () => {
     let baru; try { baru = ambilJson(ta.value); } catch (e) { return msg(e.message); }
-    const h = periksaPaket(baru, KITAB, ASET); info.textContent = '';
+    const h = periksaPaket(baru, KITAB, ASET, formatEp()); info.textContent = '';
+    h.merah.filter(x => x.startsWith('Perkiraan durasi')).forEach(x => h.kuning.unshift(x)); h.merah = h.merah.filter(x => !x.startsWith('Perkiraan durasi'));
     if ((baru.adegan || []).length !== p.adegan.length) h.merah.unshift(`Jumlah adegan berubah (${p.adegan.length} → ${(baru.adegan || []).length}).`);
     const ubahLokasi = p.adegan.filter((a, i) => baru.adegan?.[i] && (a.lokasi !== baru.adegan[i].lokasi || JSON.stringify((a.tokoh || []).map(t => t.id)) !== JSON.stringify((baru.adegan[i].tokoh || []).map(t => t.id)))).length;
     if (ubahLokasi) h.kuning.unshift(`${ubahLokasi} adegan berubah lokasi atau tokohnya; seharusnya hanya ucapan yang berubah.`);
@@ -497,7 +532,7 @@ async function prosesSuara(mode) {
   try {
     msg('Memproses suara…'); SUARA = null; const sb = susunMode(mode), S = await muatSuara(sb);
     const potong = potongOtomatis(S.env, sb, S.awal, S.durBlok);
-    EP.audio = { mode, potong, dur: S.dur, awal: S.awal, durBlok: S.durBlok, blok: sb.blok.length }; PROD = null;
+    EP.audio = { mode, potong, dur: S.dur, awal: S.awal, durBlok: S.durBlok, blok: sb.blok.length }; PROD = null; TURUNAN = null; hitungLaju();
     await simpan.eps(); epBar(); msg('Suara jadi dan terpotong otomatis. Cek garis potong di bawah.'); naskahUI();
   } catch (e) { console.error(e); msg(e.message); throw e; }
 }
@@ -573,33 +608,39 @@ function editorPotong(w, sb) {
 }
 
 /* ======================= 🎬 PRODUKSI ======================= */
-let PROD = null, putarStatus = null;
+let PROD = null, putarStatus = null, TURUNAN = null;
 async function produksiUI() {
   const w = $('produksi'); w.textContent = ''; el('h2', { textContent: '🎬 Produksi video' }, w); if (perluEp(w)) return;
   if (!EP.paket) { el('p', { className: 'ket', textContent: 'Simpan paket naskah dulu di tab 📝.' }, w); return; }
-  const h = periksaPaket(EP.paket, KITAB, ASET);
+  pilihFormatUI(w, produksiUI);
+  const h = periksaPaket(EP.paket, KITAB, ASET, formatEp());
   if (h.kurang.length) el('div', { className: 'pesan m', innerHTML: `<b>Aset belum ada:</b> ${esc(h.kurang.join(', '))}. Video tetap bisa dipratinjau dengan pengganti, tapi lengkapi dulu sebelum render final.` }, w);
   if (!EP.audio?.potong) el('div', { className: 'pesan k', textContent: 'Suara belum diproses: pratinjau memakai waktu perkiraan tanpa suara.' }, w);
+  durasiUI(w);
   const b = el('div', { className: 'bar' }, w);
-  const uk = el('select', {}, b); el('option', { value: '9:16', textContent: 'Shorts 9:16 · 1080×1920', selected: true }, uk); el('option', { value: '16:9', textContent: 'Video panjang 16:9 (dibuka setelah 1.000 subscriber atau 1 Shorts 50 ribu tayangan)', disabled: true }, uk);
+  const uk = el('select', {}, b); el('option', { value: '9:16', textContent: 'Tegak 9:16 · 1080×1920 (Shorts, Reels, TikTok)', selected: ukuranEp() === '9:16' }, uk); el('option', { value: '16:9', textContent: 'Lebar 16:9 · 1920×1080 (YouTube biasa)', selected: ukuranEp() === '16:9' }, uk);
+  uk.onchange = async () => { EP.ukuran = uk.value; PROD = null; await simpan.eps(); produksiUI(); };
   btn('Siapkan pratinjau', siapkanPratinjau, b, 'utama');
-  const cv = el('canvas', { id: 'cv', width: 432, height: 768 }, w);
+  el('div', { id: 'peringatanDur' }, w);
+  const lebar = ukuranEp() === '16:9';
+  if (lebar && AS.latarTegak(ASET, KITAB).some(k => (EP.paket.adegan || []).some(a => k.startsWith(`l:${a.lokasi}:`)))) el('div', { className: 'pesan b', textContent: 'Sebagian latar episode ini masih tegak. Di video lebar studio memotong bagian tengahnya lalu memperbesarnya, jadi gambarnya sedikit lebih lembut. Versi lebar bisa dibuat di 🧩 Pustaka aset → Perlebar latar tegak; begitu diunggah, studio langsung memakainya.' }, w);
+  const cv = el('canvas', { id: 'cv', width: lebar ? 768 : 432, height: lebar ? 432 : 768, style: lebar ? 'max-width:100%' : '' }, w);
   const kontrol = el('div', { className: 'bar' }, w);
   const bp = btn('▶ Putar', () => putarPratinjau(bp), kontrol); const sl = el('input', { type: 'range', id: 'waktu', min: 0, step: 0.01, value: 0, style: 'flex:1' }, kontrol); const tv = el('span', { className: 'ket', id: 'tv' }, kontrol);
   sl.oninput = () => { hentikan(bp); gambarPratinjau(+sl.value); };
   const ek = el('div', { className: 'kartu' }, w); el('h4', { textContent: 'Render final' }, ek);
-  el('p', { className: 'ket', textContent: 'Video dirender utuh dalam satu kali jalan (sekitar 2–5 menit untuk video 2–3 menit). Biarkan tab ini tetap terbuka dan di depan selama render. Paling andal di Chrome/Edge laptop. Waktu teks, mulut, dan suara di pratinjau sama persis dengan hasil render; pratinjau hanya bisa melewatkan bingkai kalau laptop sibuk.' }, ek);
+  el('p', { className: 'ket', textContent: 'Video dirender utuh dalam satu kali jalan (kira-kira 1–2 kali durasi videonya). Biarkan tab ini tetap terbuka dan di depan selama render. Paling andal di Chrome/Edge laptop. Waktu teks, mulut, dan suara di pratinjau sama persis dengan hasil render; pratinjau hanya bisa melewatkan bingkai kalau laptop sibuk.' }, ek);
   const be = el('div', { className: 'bar' }, ek), pr = el('div', { className: 'progres' }, be), pri = el('i', {}, pr), info = el('span', { className: 'ket' }, be);
   let batal = false;
   btn('🎞️ Render MP4', async () => {
     try {
       if (!PROD) await siapkanPratinjau(); if (h.kurang.length && !confirm('Masih ada aset yang belum ada. Tetap render?')) return;
       batal = false; document.body.style.cursor = 'progress';
-      const r = await renderMp4(PROD, { epId: EP.id, ukuran: '9:16', fps: SET.fps, setelan: SET, batal: () => batal, kabar: k => { if (k.siapkanSuara) info.textContent = 'Menyiapkan suara dan musik…'; else { pri.style.width = Math.round(k.persen * 100) + '%'; info.textContent = `Adegan ${k.ai + 1} · ${Math.round(k.persen * 100)}%`; } } });
+      const r = await renderMp4(PROD, { epId: EP.id, ukuran: ukuranEp(), fps: SET.fps, setelan: SET, batal: () => batal, kabar: k => { if (k.siapkanSuara) info.textContent = 'Menyiapkan suara dan musik…'; else { pri.style.width = Math.round(k.persen * 100) + '%'; info.textContent = `Adegan ${k.ai + 1} · ${Math.round(k.persen * 100)}%`; } } });
       let blob, ext = 'mp4';
       if (r.gagalCodec) { if (!confirm('Browser ini tidak bisa membuat MP4 cepat. Rekam waktu nyata (WebM, sepanjang durasi video)?')) return; const x = await rekamWebm(PROD, { setelan: SET, kabar: k => { pri.style.width = Math.round(k.persen * 100) + '%'; } }); blob = x.blob; ext = x.ext; }
       else { blob = r.blob; info.textContent = `Selesai${r.tanpaSuara ? ' (tanpa suara: browser tidak mendukung AAC)' : ''}.`; }
-      unduh(blob, `KTT-E${String(EP.no).padStart(2, '0')}-${slug(EP.paket.judul)}.${ext}`);
+      unduh(blob, `KTT-E${String(EP.no).padStart(2, '0')}-${slug(EP.paket.judul)}${PROD.W > PROD.H ? '-16x9' : ''}.${ext}`);
       EP.video = tgl(); await simpan.eps(); epBar();
     } catch (e) { console.error(e); info.textContent = 'Gagal: ' + (e.message || e); }
     finally { document.body.style.cursor = ''; }
@@ -619,13 +660,64 @@ async function produksiUI() {
   [['volMusik', 'Volume musik', 0, 1, 0.02], ['volSfx', 'Volume efek', 0, 1.5, 0.05]].forEach(([k, n, a, z, s]) => { const l = el('label', {}, vb); l.append(n + ' '); const i = el('input', { type: 'number', min: a, max: z, step: s, value: SET[k], style: 'width:70px' }, l); i.onchange = () => { SET[k] = +i.value; simpan.set(); }; });
   if (PROD) { sl.max = PROD.rencana.dur; gambarPratinjau(+sl.value || 0.6); }
 }
+/* suara untuk produksi: suara asli, atau hasil rapatkan / lewati adegan (dihitung ulang dari suara asli, tidak merusak) */
+const rapatAktif = () => !!(EP.rapat && (EP.rapat.jeda || EP.rapat.cepat > 1 || (EP.rapat.lewati || []).length));
+async function suaraProduksi() {
+  if (!EP.audio?.potong) return null;
+  const S = await muatSuara(susunMode(modeSuara()));
+  if (!rapatAktif()) return { data: S.data, env: S.env, potong: EP.audio.potong, dur: S.dur, paket: EP.paket, p95: S.p95 };
+  const kunci = EP.id + JSON.stringify(EP.rapat) + S.dur + JSON.stringify(EP.audio.potong);
+  if (TURUNAN?.kunci === kunci) return TURUNAN;
+  const rr = rencanaRapat({ env: S.env, dur: S.dur, potong: EP.audio.potong, baris: barisRata(EP.paket), opsi: EP.rapat });
+  const data = terapkanRapat(S.data, rr), env = amplop(data), urut = Array.from(env).sort((a, b) => a - b), lew = new Set(EP.rapat.lewati || []);
+  TURUNAN = { kunci, data, env, potong: rr.potong, dur: data.length / SR, p95: urut[Math.floor(urut.length * 0.95)] || 0.3, paket: { ...EP.paket, adegan: EP.paket.adegan.filter((_, i) => !lew.has(i)) } };
+  return TURUNAN;
+}
+/* ⏱️ rapatkan suara dan lewati adegan */
+function durasiUI(w) {
+  if (!EP.audio?.potong) return;
+  const R = EP.rapat || (EP.rapat = { jeda: false, cepat: 1, lewati: [] }); R.lewati = R.lewati || [];
+  const F = F_(), k = el('div', { className: 'kartu' }, w); el('h4', { textContent: '⏱️ Durasi video (memakai suara yang sudah ada, tanpa membuat suara baru)' }, k);
+  const info = el('div', { innerHTML: 'Menghitung…' }, k);
+  const b1 = el('div', { className: 'bar' }, k), l1 = el('label', {}, b1), c1 = el('input', { type: 'checkbox', checked: !!R.jeda }, l1);
+  l1.append(' Rapatkan jeda (jeda lebih dari 0,5 detik di dalam adegan jadi 0,45 detik, antar adegan jadi 0,8 detik)');
+  const l2 = el('label', {}, b1); l2.append('Kecepatan '); const c2 = el('select', {}, l2);
+  [[1, '1× (asli)'], [1.05, '1,05×'], [1.1, '1,1× (nada tetap)']].forEach(([v, n]) => el('option', { value: v, textContent: n, selected: (R.cepat || 1) === v }, c2));
+  const det = el('details', { open: R.lewati.length > 0 }, k); el('summary', { textContent: `Lewati adegan${R.lewati.length ? ` (${R.lewati.length} dilewati)` : ''}` }, det);
+  el('p', { className: 'ket', textContent: 'Adegan yang dilewati dibuang beserta suara dan teksnya; naskah dan suara asli tetap tersimpan, jadi bisa dinyalakan lagi kapan saja. Hati-hati dengan adegan di tengah cerita: petunjuk atau alasan twist bisa ikut hilang. Dengarkan dulu dengan ▶.' }, det);
+  const tb = el('table', { className: 't' }, det);
+  const br = barisRata(EP.paket), awalA = new Map(); br.forEach((x, i) => { if (!awalA.has(x.a)) awalA.set(x.a, i); });
+  const urutA = [...awalA.keys()], rentang = ai => { const k2 = urutA.indexOf(ai); return [EP.audio.potong[awalA.get(ai)][0], k2 < urutA.length - 1 ? EP.audio.potong[awalA.get(urutA[k2 + 1])][0] : EP.audio.dur]; };
+  let pemutar = null;
+  EP.paket.adegan.forEach((a, ai) => {
+    if (!awalA.has(ai)) return; const [t0, t1] = rentang(ai), r = el('tr', {}, tb);
+    const cb = el('input', { type: 'checkbox', checked: R.lewati.includes(ai) }, el('td', {}, r));
+    el('td', { innerHTML: `<b>Adegan ${ai + 1}</b> <span class="ket">${esc(a.beat || '')} · ${esc(KITAB.lokasi[a.lokasi]?.nama || a.lokasi)} · ${detik(t1 - t0)} dtk</span>` }, r);
+    el('td', { textContent: br[awalA.get(ai)].teks.slice(0, 70) }, r);
+    btn('▶', async () => { try { pemutar?.stop(); const S = await muatSuara(susunMode(modeSuara())), ac = new AudioContext(), bf = ac.createBuffer(1, S.data.length, SR); bf.copyToChannel(S.data, 0); const src = ac.createBufferSource(); src.buffer = bf; src.connect(ac.destination); src.start(0, t0, t1 - t0); pemutar = src; } catch (e) { msg(e.message); } }, el('td', {}, r), 'kecil');
+    cb.onchange = () => { R.lewati = cb.checked ? [...new Set(R.lewati.concat(ai))].sort((x, y) => x - y) : R.lewati.filter(x => x !== ai); ubah(); };
+  });
+  const hitung = async () => {
+    try {
+      const S = await muatSuara(susunMode(modeSuara())), rr = rencanaRapat({ env: S.env, dur: S.dur, potong: EP.audio.potong, baris: br, opsi: R }), hasil = rr.dur + 1.2;
+      const batas = F.batas, kelas = batas && hasil > batas ? 'err' : hasil > F.target[1] ? 'kuning' : 'ok';
+      info.innerHTML = `Suara asli <b>${detik(S.dur)} detik</b> → video <b class="${kelas}">± ${detik(hasil)} detik</b> · target ${F.nama} ${F.target[0]}–${F.target[1]} detik${batas ? `, batas ${batas} detik` : ''}.${batas && hasil > batas ? ' Masih lewat batas Shorts: nyalakan kecepatan 1,1× atau lewati 1–2 adegan.' : ''}`;
+    } catch (e) { info.textContent = e.message; }
+  };
+  const ubah = async () => { R.jeda = c1.checked; R.cepat = +c2.value; PROD = null; TURUNAN = null; await simpan.eps(); det.querySelector('summary').textContent = `Lewati adegan${R.lewati.length ? ` (${R.lewati.length} dilewati)` : ''}`; hitung(); };
+  c1.onchange = ubah; c2.onchange = ubah; hitung();
+}
 async function siapkanPratinjau() {
   msg('Menyiapkan aset…');
   try { await document.fonts.load('96px "Lilita One"'); await document.fonts.load('48px "Patrick Hand"'); } catch { }
-  let audio = null;
-  if (EP.audio?.potong) { const sb = susunMode(modeSuara()); const S = await muatSuara(sb); audio = { data: S.data, env: S.env, potong: EP.audio.potong, dur: S.dur }; }
-  PROD = await siapkanProduksi({ paket: EP.paket, kitab: KITAB, ASET, audio, ukuran: '9:16' });
-  PROD.envP95 = SUARA?.p95 || 0.3; PROD.kunciAset = JSON.stringify(Object.values(ASET).map(a => a.k + a.waktu)).length + ':' + Object.keys(ASET).length;
+  if (rapatAktif()) msg('Merapatkan suara…');
+  const audio = await suaraProduksi();
+  PROD = await siapkanProduksi({ paket: audio?.paket || EP.paket, kitab: KITAB, ASET, audio, ukuran: ukuranEp() });
+  PROD.envP95 = audio?.p95 || 0.3; PROD.kunciAset = JSON.stringify(Object.values(ASET).map(a => a.k + a.waktu)).length + ':' + Object.keys(ASET).length;
+  // waktu bab untuk deskripsi YouTube video panjang
+  const bab = PROD.paket.adegan.map((a, i) => a.bab ? { t: PROD.rencana.adegan[i].a, judul: String(a.bab) } : null).filter(Boolean);
+  if (JSON.stringify(bab) !== JSON.stringify(EP.waktuBab || [])) { EP.waktuBab = bab; await simpan.eps(); }
+  const pd = $('peringatanDur'); if (pd) { pd.textContent = ''; if (PROD.H > PROD.W && PROD.rencana.dur > 180) el('div', { className: 'pesan m', textContent: `Video ${detik(PROD.rencana.dur)} detik: lebih dari 3 menit, YouTube tidak menganggapnya Shorts. Rapatkan suara atau lewati adegan di kotak Durasi video, atau pilih format video panjang.` }, pd); }
   const sl = $('waktu'); if (sl) { sl.max = PROD.rencana.dur; gambarPratinjau(0.6); }
   msg(`Pratinjau siap · ${PROD.rencana.dur.toFixed(1)} detik.`);
 }
@@ -653,14 +745,16 @@ function kirimUI() {
   if (!EP.paket) { el('p', { className: 'ket', textContent: 'Simpan paket naskah dulu.' }, w); return; }
   el('p', { className: 'ket', innerHTML: 'Kuota promosi dihitung otomatis dari unggahan sebelumnya: <b>produk digital hanya di IG, maksimal 1 dari 5</b>; <b>game/komik maksimal 1 dari 3</b> di tiap platform; selebihnya cerita murni dengan ajakan ke YouTube. Tandai sudah diunggah supaya kuota terhitung.' }, w);
   EP.kirim = EP.kirim || {};
-  for (const [pf, nama] of Object.entries(PLATFORM)) {
+  const panjang = formatEp() === 'panjang';
+  if (panjang) el('p', { className: 'pesan b', textContent: EP.waktuBab?.length >= 3 ? 'Video panjang: deskripsi YouTube memuat daftar bab dengan waktunya. Instagram Reels paling panjang 3 menit, jadi unggah cuplikan atau potongan bab pertama di sana.' : 'Video panjang: daftar bab di deskripsi YouTube muncul setelah pratinjau disiapkan di 🎬 Produksi (butuh minimal 3 bab). Instagram Reels paling panjang 3 menit, jadi unggah cuplikan di sana.' }, w);
+  for (const [pf, nama] of Object.entries(panjang ? PLATFORM_PANJANG : PLATFORM)) {
     const st = EP.kirim[pf] || (EP.kirim[pf] = { mau: 'otomatis' }), log = LOG.filter(x => x.ep !== EP.id);
     const promo = st.diunggah ? st.promo : pilihPromo(log, pf, st.mau, SET);
     const k = el('div', { className: 'kartu' }, w), h = el('div', { className: 'bar' }, k); el('b', { textContent: nama }, h);
     const s = el('select', { disabled: !!st.diunggah }, h); [['otomatis', 'Ajakan otomatis'], ...Object.entries(JENIS_PROMO)].forEach(([v, n]) => el('option', { value: v, textContent: n + (v !== 'otomatis' && v !== 'cerita' && !bolehPromo(log, pf, v) ? ' (kuota habis)' : ''), selected: st.mau === v }, s));
     s.onchange = async () => { st.mau = s.value; await simpan.eps(); kirimUI(); };
     el('span', { className: 'ket', textContent: `dipakai: ${JENIS_PROMO[promo]}` }, h);
-    const teks = teksPlatform(EP.paket, pf, promo, SET);
+    const teks = teksPlatform(EP.paket, pf, promo, SET, { format: formatEp(), bab: EP.waktuBab });
     for (const [lbl, v] of Object.entries(teks)) { const bb = el('div', { className: 'bar' }, k); el('b', { textContent: lbl }, bb); btn('📋 Salin', () => salin(v), bb, 'kecil'); el('pre', { className: 'salin', textContent: v }, k); }
     const bt = el('div', { className: 'bar' }, k);
     btn(st.diunggah ? `✓ Diunggah ${st.diunggah}` : 'Tandai sudah diunggah', async () => {

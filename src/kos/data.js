@@ -1,6 +1,6 @@
 /* Studio Kos v1.1 · data bawaan: Kitab dunia Kos Tanggal Tua (konsep baru 20 Des 2026), suara terkunci,
    kitab warna, lokasi, benda sisipan, dan spesifikasi paket aset. Semua bisa diubah di tab Kitab. */
-export const VERSI = '1.1.4';
+export const VERSI = '1.1.5';
 
 /* 5 palet dari kitab-warna-v1: langit, latar utama, bayangan, aksen cahaya, warna tokoh yang menonjol */
 export const PALET = {
@@ -127,6 +127,16 @@ export const KRITERIA_PAKET = {
   aman: 'tidak menyentuh SARA, politik, tragedi, atau karya orang lain'
 };
 export const NILAI_MIN = 8;
+
+/* format episode: dipilih di awal; ide, naskah, juri, durasi, ukuran video, dan teks unggah ikut menyesuaikan */
+export const FORMAT = {
+  shorts: { id: 'shorts', nama: 'Shorts 9:16', ikon: '📱', ukuran: '9:16', target: [90, 150], merah: 170, batas: 180, adegan: [8, 12], adeganMin: 6, adeganMaks: 16, durAdegan: '6–14 detik',
+    jenis: 'Shorts animasi vertikal', platform: 'YouTube Shorts, Instagram Reels, TikTok, Facebook Reels', durTeks: '90–150 detik' },
+  panjang: { id: 'panjang', nama: 'Video panjang 16:9', ikon: '🖥️', ukuran: '16:9', target: [240, 480], merah: 600, batas: null, adegan: [18, 36], adeganMin: 12, adeganMaks: 48, durAdegan: '8–20 detik', bab: [4, 6],
+    jenis: 'video animasi horizontal (YouTube biasa)', platform: 'YouTube (video biasa) dan Facebook', durTeks: '4–8 menit' }
+};
+export const KRITERIA_IDE_PANJANG = Object.assign({}, KRITERIA_IDE, { napas_panjang: 'cerita cukup kaya untuk 4–8 menit: ada lapisan petunjuk dan subplot kecil, bukan Shorts yang dipanjangkan' });
+export const KRITERIA_PAKET_PANJANG = Object.assign({}, KRITERIA_PAKET, { hook: 'detik 0–30: kalimat pertama ≤ 8 kata langsung pada kejanggalan, dan 30 detik pertama menjanjikan jawaban yang layak ditunggu', retensi: 'tiap bab ditutup pancingan ke bab berikut, tidak ada bagian yang bertele-tele' });
 
 /* bank keresahan sehari-hari (sumber ide utama) */
 export const BANK_KERESAHAN = [
