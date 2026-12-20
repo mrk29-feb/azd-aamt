@@ -1,0 +1,34 @@
+/* Studio Kos · teks unggah semua platform dengan kuota promosi otomatis.
+   Aturan: produk digital hanya di IG, maksimal 1 dari 5 unggahan IG; game/komik maksimal 1 dari 3 unggahan di tiap platform;
+   selebihnya murni cerita dengan ajakan menonton di YouTube. */
+const s = v => String(v ?? '').trim();
+export const PLATFORM = { yt: 'YouTube Shorts', ig: 'Instagram Reels', tt: 'TikTok', fb: 'Facebook Reels' };
+export const JENIS_PROMO = { cerita: 'Cerita saja', game: 'Game / komik', produk: 'Produk digital' };
+
+export function bolehPromo(log, platform, jenis) {
+  const riwayat = log.filter(x => x.platform === platform).sort((a, b) => (a.waktu < b.waktu ? 1 : -1));
+  if (jenis === 'produk') return platform === 'ig' && !riwayat.slice(0, 4).some(x => x.promo === 'produk');
+  if (jenis === 'game') return !riwayat.slice(0, 2).some(x => x.promo === 'game');
+  return true;
+}
+export function pilihPromo(log, platform, mau, set) {
+  if (mau && mau !== 'otomatis') return bolehPromo(log, platform, mau) ? mau : 'cerita';
+  if ((set.tautanGame || set.tautanKomik) && bolehPromo(log, platform, 'game')) return 'game';
+  if (platform === 'ig' && s(set.produk) && bolehPromo(log, platform, 'produk')) return 'produk';
+  return 'cerita';
+}
+const tagar = (p, ekstra = []) => ['#kostanggaltua', '#anakkos', '#ceritapendek', '#animasiindonesia'].concat((p.youtube?.tagar || []).map(t => '#' + String(t).replace(/^#/, '').replace(/\s+/g, ''))).concat(ekstra).filter((x, i, a) => x.length > 1 && a.indexOf(x) === i);
+export function teksPlatform(p, platform, promo, set) {
+  const ajakYT = set.namaKanal ? `Episode lain ada di YouTube "${set.namaKanal}".` : 'Episode lain ada di YouTube, cari "Kos Tanggal Tua".';
+  const ctaPromo = promo === 'game' ? (set.tautanGame ? `🎮 Main game "Bertahan Sampai Gajian" gratis: link di profil.` : `📖 Baca komiknya: link di profil.`) : promo === 'produk' ? `🛍️ ${s(set.produk).split('\n')[0]}: link di profil.` : '';
+  if (platform === 'yt') {
+    const judul = s(p.youtube?.judul || p.judul).slice(0, 100);
+    const desk = `${s(p.youtube?.deskripsi)}\n\n${s(p.pertanyaan_penutup)} Tulis jawabanmu di komentar 👇\n\n${promo === 'game' ? ctaPromo + '\n\n' : ''}${tagar(p, ['#shorts']).slice(0, 8).join(' ')}`;
+    return { 'Judul': judul, 'Deskripsi': desk, 'Komentar sematan': s(p.youtube?.komentar_sematan || p.pertanyaan_penutup), 'Teks frame pertama': s(p.teks_frame_pertama) };
+  }
+  const isi = s(platform === 'ig' ? p.caption?.ig : platform === 'tt' ? p.caption?.tiktok : p.caption?.fb);
+  const ajak = promo === 'cerita' ? ajakYT : ctaPromo;
+  const tg = tagar(p, platform === 'tt' ? ['#fyp', '#komedi'] : platform === 'ig' ? ['#reels'] : []).slice(0, platform === 'tt' ? 6 : 8).join(' ');
+  const kaki = platform === 'fb' ? '\n\nIkuti Halaman ini, episode baru tiap hari.' : '';
+  return { 'Caption': `${isi}\n\n${ajak}${kaki}\n\n${tg}`, 'Teks frame pertama': s(p.teks_frame_pertama) };
+}

@@ -1,0 +1,119 @@
+/* Studio Kos · pemeriksa paket episode. Merah memblokir, kuning disarankan, biru info. Aset yang belum ada ditandai sebelum produksi. */
+import { AKSI, SUASANA, MUSIK, SFX, PALET, NILAI_MIN, KRITERIA_PAKET, KRITERIA_IDE } from './data.js';
+const s = v => String(v ?? '').trim();
+const kata = t => s(t).split(/\s+/).filter(Boolean).length;
+export const KPS = 2.6; // kata per detik bacaan AI Studio (perkiraan)
+const EKSPRESI = ['biasa', 'kaget', 'curiga', 'senang', 'santai', 'sinis', 'setengah', 'lebar', 'merem'];
+const BEAT = ['pertanyaan', 'eskalasi', 'twist1', 'twist2', 'twist3', 'penutup'];
+
+export function perkiraanDurasi(p) {
+  let d = 0; for (const a of p.adegan || []) { d += 1.5; for (const b of a.baris || []) d += kata(b.teks) / KPS + 0.35; }
+  return d;
+}
+export function cekJudul(j) {
+  const t = s(j); const out = [];
+  if (!/,\s*kok\s+/i.test(t)) out.push('Judul belum memakai pola "[tokoh] [fakta], kok [kejanggalan]?" (tidak ada ", kok").');
+  if (!t.endsWith('?')) out.push('Judul harus diakhiri tanda tanya.');
+  return out;
+}
+export function periksaPaket(p, kitab, aset) {
+  const merah = [], kuning = [], biru = [], kurang = new Set();
+  if (!p || typeof p !== 'object') return { merah: ['Bukan objek JSON.'], kuning, biru, kurang: [] };
+  if (p.format !== 'paket-kos') merah.push('Kolom "format" harus "paket-kos".');
+  cekJudul(p.judul).forEach(x => merah.push(x));
+  if (s(p.judul).length > 90) kuning.push('Judul lebih dari 90 karakter; YouTube memotong judul Shorts yang panjang.');
+  if (!s(p.teks_frame_pertama)) merah.push('"teks_frame_pertama" kosong.'); else if (kata(p.teks_frame_pertama) > 6) merah.push(`"teks_frame_pertama" ${kata(p.teks_frame_pertama)} kata (maks 6).`);
+  const ad = Array.isArray(p.adegan) ? p.adegan : [];
+  if (ad.length < 6) merah.push(`Adegan hanya ${ad.length} (minimal 6, ideal 8–14).`); else if (ad.length > 16) kuning.push(`Adegan ${ad.length}, terlalu banyak untuk 2–3 menit.`);
+  const tokohAda = new Set(Object.keys(kitab.tokoh)), narator = kitab.narator;
+  const tamuBaru = new Set((p.label?.tamu_baru || []).map(t => t.id));
+  const penutur = new Set(), paletDipakai = new Set();
+  let pertama = true;
+  ad.forEach((a, i) => {
+    const n = `Adegan ${a.no ?? i + 1}`;
+    if (!kitab.lokasi[a.lokasi]) merah.push(`${n}: lokasi "${s(a.lokasi)}" tidak ada di Kitab.`);
+    else { const w = a.waktu === 'malam' ? 'malam' : 'siang'; if (!aset[`l:${a.lokasi}:${w}`]) { const lain = aset[`l:${a.lokasi}:${w === 'siang' ? 'malam' : 'siang'}`]; if (lain) kuning.push(`${n}: gambar ${kitab.lokasi[a.lokasi].nama} versi ${w} belum ada, dipakai versi lainnya.`); else kurang.add(`Lokasi ${kitab.lokasi[a.lokasi].nama} (${w})`); } }
+    if (a.palet && !PALET[a.palet]) merah.push(`${n}: palet "${a.palet}" tidak dikenal.`); else if (a.palet) paletDipakai.add(a.palet);
+    if (a.suasana && !(a.suasana in SUASANA)) kuning.push(`${n}: suasana "${a.suasana}" tidak dikenal, diabaikan.`);
+    if (a.musik && !MUSIK.includes(a.musik)) kuning.push(`${n}: musik "${a.musik}" tidak dikenal.`);
+    (a.sfx || []).forEach(x => { if (!SFX.includes(x)) kuning.push(`${n}: sfx "${x}" tidak dikenal.`); });
+    if (a.beat && !BEAT.includes(a.beat)) kuning.push(`${n}: beat "${a.beat}" tidak dikenal.`);
+    const tk = Array.isArray(a.tokoh) ? a.tokoh : [];
+    if (tk.length > 3) merah.push(`${n}: ${tk.length} tokoh di layar (maks 3).`);
+    tk.forEach(t => {
+      if (!tokohAda.has(t.id)) merah.push(`${n}: tokoh "${s(t.id)}" tidak ada di Kitab.`);
+      else {
+        const tt = kitab.tokoh[t.id], utama = tt.jenis === 'kucing' ? 'duduk' : 'pose';
+        if (tt.aktif === false && !tamuBaru.has(t.id)) kuning.push(`${n}: ${tt.nama} belum aktif di Kitab.`);
+        if (!aset[`t:${t.id}:${utama}`]) kurang.add(`Tokoh ${tt.nama} (paket gambar)`);
+      }
+      if (t.aksi && !(t.aksi in AKSI)) kuning.push(`${n}: aksi "${t.aksi}" tidak dikenal, dipakai "diam".`);
+      if (t.ekspresi && !EKSPRESI.includes(t.ekspresi)) kuning.push(`${n}: ekspresi "${t.ekspresi}" tidak dikenal.`);
+      if (t.posisi && !['kiri', 'tengah', 'kanan'].includes(t.posisi)) kuning.push(`${n}: posisi "${t.posisi}" tidak dikenal.`);
+    });
+    (a.sisipan || []).forEach(b => { if (!kitab.benda[b]) merah.push(`${n}: benda "${b}" tidak ada di Kitab.`); else if (!aset[`b:${b}`]) kurang.add(`Benda ${kitab.benda[b].nama}`); });
+    const br = Array.isArray(a.baris) ? a.baris : [];
+    if (!br.length) kuning.push(`${n}: tanpa ucapan.`);
+    const pAdegan = new Set();
+    br.forEach((b, j) => {
+      if (!tokohAda.has(b.oleh)) merah.push(`${n} baris ${j + 1}: penutur "${s(b.oleh)}" tidak ada di Kitab.`);
+      pAdegan.add(b.oleh); penutur.add(b.oleh);
+      if (!s(b.teks)) merah.push(`${n} baris ${j + 1}: teks kosong.`);
+      if (kata(b.teks) > 25) kuning.push(`${n} baris ${j + 1}: ${kata(b.teks)} kata (maks 25).`);
+      if (!s(b.gaya)) kuning.push(`${n} baris ${j + 1}: tanpa arahan gaya suara.`);
+      if (pertama) { pertama = false; if (b.oleh !== narator) kuning.push('Baris pertama sebaiknya oleh narator.'); if (kata(b.teks) > 8) merah.push(`Kalimat pertama ${kata(b.teks)} kata (maks 8).`); }
+      if (b.oleh !== narator && b.oleh && !tk.some(t => t.id === b.oleh)) biru.push(`${n}: ${kitab.tokoh[b.oleh]?.nama || b.oleh} bicara tapi tidak tampil di layar (suara dari luar).`);
+    });
+    if (pAdegan.size > 2) kuning.push(`${n}: ${pAdegan.size} penutur dalam satu adegan; AI Studio perlu rekaman tambahan.`);
+  });
+  if (paletDipakai.size > 2) merah.push(`Palet yang dipakai ${[...paletDipakai].join(', ')} (maks 2 per episode).`);
+  const lain = [...penutur].filter(x => x !== narator);
+  if (lain.length > 1) kuning.push(`Selain narator ada ${lain.length} penutur (${lain.map(x => kitab.tokoh[x]?.nama || x).join(', ')}): rekaman AI Studio jadi lebih dari satu blok. Masih bisa, dashboard menggabungkan otomatis.`);
+  const tw = Array.isArray(p.twist) ? p.twist.filter(s) : [];
+  if (tw.length < 3) merah.push(`Twist hanya ${tw.length} lapis (wajib 3).`);
+  if (!s(p.pertanyaan_penutup).endsWith('?')) merah.push('"pertanyaan_penutup" harus berupa pertanyaan (diakhiri "?").');
+  const esk = ad.filter(a => a.beat === 'eskalasi').length; if (ad.length && esk < 3) kuning.push(`Beat eskalasi ${esk} (ideal 3–4).`);
+  const lb = p.label || {};
+  if (!['keresahan', 'tren', 'tema'].includes(lb.sumber_ide)) merah.push('label.sumber_ide harus keresahan, tren, atau tema.');
+  if (lb.sumber_ide === 'tren' && !s(lb.jembatan_perilaku)) merah.push('Ide dari tren wajib punya label.jembatan_perilaku.');
+  const terlarang = s(kitab.kata_terlarang).split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  const semuaTeks = JSON.stringify(p).toLowerCase();
+  terlarang.forEach(k => { if (new RegExp(`\\b${k}\\b`).test(semuaTeks)) merah.push(`Kata terlarang "${k}" muncul.`); });
+  if (/marvel|avengers|spider-?man|naruto|one piece|doraemon|pokemon|upin|ipin/i.test(semuaTeks)) merah.push('Ada nama karya orang lain (Marvel, anime, kartun). Hapus.');
+  if (!s(p.youtube?.judul)) merah.push('youtube.judul kosong.');
+  if (!s(p.youtube?.deskripsi)) kuning.push('youtube.deskripsi kosong.');
+  ['ig', 'tiktok', 'fb'].forEach(k => { if (!s(p.caption?.[k])) kuning.push(`caption.${k} kosong.`); });
+  if (!p.komik || !Array.isArray(p.komik.beat) || p.komik.beat.length < 5) kuning.push('komik.beat kurang dari 5 halaman; adaptor komik akan meminta AI melengkapinya.');
+  const d = perkiraanDurasi(p);
+  if (d < 100) kuning.push(`Perkiraan durasi ${Math.round(d)} detik (target 120–180).`); else if (d > 190) kuning.push(`Perkiraan durasi ${Math.round(d)} detik, lewat 3 menit.`);
+  biru.push(`Perkiraan durasi ${Math.round(d)} detik · ${ad.length} adegan · penutur: ${[...penutur].map(x => kitab.tokoh[x]?.nama || x).join(', ')}.`);
+  return { merah, kuning, biru, kurang: [...kurang] };
+}
+
+export function periksaNilaiIde(d, n) {
+  const arr = Array.isArray(d?.nilai) ? d.nilai : [];
+  if (!arr.length) throw new Error('JSON tidak berisi "nilai".');
+  return arr.map(x => {
+    const kr = x.kriteria || {}, vals = Object.keys(KRITERIA_IDE).map(k => +kr[k]).filter(v => !isNaN(v));
+    const min = vals.length ? Math.min(...vals) : 0, rata = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+    return { no: +x.no, kriteria: kr, min, rata: Math.round(rata * 10) / 10, lolos: min >= NILAI_MIN, alasan: s(x.alasan), perbaikan: s(x.perbaikan) };
+  }).filter(x => x.no >= 1 && x.no <= n);
+}
+export function periksaNilaiPaket(d) {
+  if (d?.format !== 'nilai-paket' && !d?.kriteria) throw new Error('Bukan jawaban nilai paket.');
+  const kr = d.kriteria || {}, vals = Object.keys(KRITERIA_PAKET).map(k => +kr[k]).filter(v => !isNaN(v));
+  const min = vals.length ? Math.min(...vals) : 0, rata = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+  return { kriteria: kr, min, rata: Math.round(rata * 10) / 10, lolos: min >= NILAI_MIN && d.uji_3_detik !== false, uji3: d.uji_3_detik !== false, adegan: d.adegan || [], perbaikan: d.perbaikan || [] };
+}
+export function periksaIde(d) {
+  const arr = Array.isArray(d?.ide) ? d.ide : [];
+  if (!arr.length) throw new Error('JSON tidak berisi daftar "ide".');
+  return arr.map((x, i) => {
+    const catat = [];
+    if (!/,\s*kok\s+/i.test(s(x.judul)) || !s(x.judul).endsWith('?')) catat.push('judul belum memakai pola kejanggalan');
+    if (x.sumber_ide === 'tren' && (!s(x.jembatan_perilaku) || x.tanpa_tren_tetap_jalan === false)) catat.push('ide tren tanpa jembatan perilaku atau tidak jalan tanpa tren: ditolak');
+    if (kata(x.teks_frame_pertama) > 6) catat.push('frame pertama > 6 kata');
+    if (kata(x.kalimat_pertama) > 8) catat.push('kalimat pertama > 8 kata');
+    return { ...x, no: i + 1, catatan: catat, tolak: catat.some(c => c.includes('ditolak')) };
+  });
+}

@@ -1,0 +1,63 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio Kos · Kos Tanggal Tua</title>
+<style>
+@font-face { font-family: "Patrick Hand"; src: url("fonts/PatrickHand.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne.woff2") format("woff2"); font-display: block; }
+body{margin:0;font:14px system-ui;background:#F4F7FB;color:#22202E}
+nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:#1B2A4A;color:#EAF2FF;position:sticky;top:0;z-index:5}
+nav b.judul{font-family:"Lilita One",sans-serif;font-size:20px;font-weight:400;margin-right:8px}
+nav button{background:#2E4A6B;color:#EAF2FF;border:1px solid #46658a}nav button.on{background:#FFD166;color:#1B2A4A;border-color:#FFD166}
+nav a{color:#EAF2FF;font-size:13px;text-decoration:none;margin-left:6px}
+#epBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:#E3ECF7;border-bottom:1px solid #cfdbea}
+#epBar select{min-width:300px}#msg{margin-left:auto;font-size:13px;color:#7a3d00;font-weight:600}
+.panel{margin:12px auto;max-width:1120px;background:#fff;border:1px solid #dbe3ee;border-radius:12px;padding:14px 16px}
+.panel h2{margin:0 0 6px}.panel h3{margin:14px 0 6px}
+button,input,select,textarea{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid #c4cfdd;background:#fff}button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.utama{background:#2E7D8C;border-color:#2E7D8C;color:#fff;font-weight:600}button.bahaya{color:#9C1C1C}
+button.kecil{padding:2px 8px;font-size:12.5px}
+textarea{width:100%;box-sizing:border-box}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+label.blok{display:block;margin:6px 0}label.blok input,label.blok textarea,label.blok select{width:100%;box-sizing:border-box;margin-top:2px}
+.kartu{border:1px solid #dbe3ee;border-radius:10px;padding:10px 12px;margin:8px 0;background:#fff}.kartu h4{margin:0 0 6px}
+.ket{color:#62708a;font-size:12.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(max-width:800px){.grid2,.grid3{grid-template-columns:1fr}}
+.err{color:#9C1C1C}.ok{color:#2c6e2f}.kuning{color:#8a5a00}
+.pesan{border-radius:8px;padding:6px 10px;margin:4px 0;font-size:13px}.pesan.m{background:#FDE3E1;color:#8c1b1b}.pesan.k{background:#FFF3CD}.pesan.b{background:#E6F0FB}
+.kisi{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.slot{border:2px solid #dbe3ee;border-radius:10px;padding:4px;text-align:center;font-size:11.5px;background:#fafcff;position:relative}
+.slot.ada{border-color:#7cc68b}.slot.kosong{border-color:#f0b4b4;background:#fff8f8}.slot.kuning{border-color:#f2cf6a}
+.slot .gb{height:120px;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(#eef2f7 0 25%,#fff 0 50%) 50%/16px 16px;border-radius:6px;overflow:hidden}
+.slot .gb img{max-width:100%;max-height:120px}.slot.lokasi .gb{height:70px}.slot.lokasi .gb img{max-height:70px}
+.slot .nm{margin-top:3px;font-weight:600;word-break:break-word}
+.slot[draggable=true]{cursor:grab}.slot.seret{outline:3px dashed #2E7D8C}
+.zona{border:2px dashed #9fb3cc;border-radius:12px;padding:16px;text-align:center;color:#62708a;margin:8px 0;background:#f7fafe}.zona.atas{background:#e7f3ff;border-color:#2E7D8C}
+.chip{display:inline-flex;gap:4px;align-items:center;background:#EAF0FA;border-radius:99px;padding:2px 10px;margin:2px;font-size:12.5px;cursor:pointer;border:1px solid #d4def0}
+.chip.on{background:#FFD166;border-color:#e7b64a}
+.skor{display:inline-block;min-width:22px;padding:1px 5px;border-radius:6px;font-weight:600;text-align:center}.skor.b{background:#E3F2DA}.skor.s{background:#FFF3CD}.skor.r{background:#FDE3E1;color:#9C1C1C}
+table.t{border-collapse:collapse;font-size:12.5px;width:100%}table.t th,table.t td{padding:4px 6px;border-bottom:1px solid #eef1f5;text-align:left;vertical-align:top}
+canvas#cv{display:block;max-width:100%;max-height:72vh;margin:auto;background:#000;border-radius:8px}
+.progres{height:8px;background:#e7edf5;border-radius:99px;overflow:hidden;width:260px}.progres i{display:block;height:100%;background:#2E7D8C;width:0}
+.palet{display:flex;gap:4px;align-items:center;margin:3px 0}.palet span{width:44px;height:26px;border-radius:6px;border:1px solid #0001;display:inline-block}
+.uji3{background:#1B2A4A;color:#fff;border-radius:12px;padding:18px;text-align:center}.uji3 .j{font-family:"Lilita One";font-size:26px}.uji3 .f{font-family:"Lilita One";font-size:34px;color:#FFD166;margin:10px 0}
+.blokSuara{border-left:5px solid #2E7D8C;background:#f8fbff;border-radius:8px;padding:8px 10px;margin:8px 0}
+pre.salin{white-space:pre-wrap;background:#f3f6fa;border-radius:8px;padding:6px 8px;margin:4px 0;max-height:180px;overflow:auto;font:12.5px/1.45 ui-monospace,monospace}
+.sendi{position:relative;display:inline-block}.sendi img{max-height:520px;display:block}.sendi i{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#E63946;border:2px solid #fff;box-shadow:0 0 0 1px #000;cursor:move;font-style:normal;font-size:10px}
+.sendi i b{position:absolute;left:18px;top:-2px;white-space:nowrap;color:#1B2A4A;background:#fffd;padding:0 3px;border-radius:4px;font-weight:600}
+</style></head><body>
+<nav><b class="judul">🏠 Studio Kos</b>
+  <button data-tab="kitab">📖 Kitab</button><button data-tab="aset">🧩 Pustaka aset</button><button data-tab="ide">💡 Ide</button><button data-tab="naskah">📝 Naskah & suara</button><button data-tab="produksi">🎬 Produksi</button><button data-tab="kirim">⬆️ Kirim</button><button data-tab="komik">📚 Komik</button><button data-tab="cadangan">🗂️ Cadangan</button>
+  <span id="versi" class="ket" style="color:#9fb3cc"></span> <a href="index.html">Studio Komik →</a> <a href="episode.html">Studio Episode →</a> <a href="animasi.html">Studio Animasi (arsip) →</a></nav>
+<div id="epBar"><b>Episode</b><select id="epPilih"></select><button id="epBaru" class="kecil">+ Episode baru</button><button id="epHapus" class="kecil bahaya">Hapus</button><span id="epStatus" class="ket"></span><b id="msg"></b></div>
+<section id="kitab" class="panel"></section>
+<section id="aset" class="panel"></section>
+<section id="ide" class="panel"></section>
+<section id="naskah" class="panel"></section>
+<section id="produksi" class="panel"></section>
+<section id="kirim" class="panel"></section>
+<section id="komik" class="panel"></section>
+<section id="cadangan" class="panel"></section>
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/mp4-muxer.js"></script>
+<script src="src/cadangan_semua.js"></script>
+<script type="module" src="src/kos/app.js?v=1"></script>
+</body></html>
