@@ -1,7 +1,7 @@
 /* Studio Episode · pembangun prompt terkunci untuk Gemini / ChatGPT (salin-tempel, tanpa API).
    Tahap 1: 3 ide episode. Tahap 2: naskah lengkap JSON. Perbaikan: daftar masalah dari pemeriksa.
    Gambar: satu prompt pembuka (kunci gaya + tokoh) lalu satu prompt per halaman tanpa teks. */
-import { GENRE, ATURAN_BETAH, PERAN, TATA, TATA_AWAL, SHOT, HAL_AI, MAKS_KATA_DIALOG, MAKS_BALON_PANEL, MAKS_KATA_KET, MAKS_KATA_HOOK, JENIS_BALON, ALUR_WAJIB, KRITERIA_EDITOR, SKOR_MIN } from './data.js?v=2';
+import { GENRE, ATURAN_BETAH, PERAN, TATA, TATA_AWAL, SHOT, HAL_AI, MAKS_KATA_DIALOG, MAKS_BALON_PANEL, MAKS_KATA_KET, MAKS_KATA_HOOK, JENIS_BALON, ALUR_WAJIB, KRITERIA_EDITOR, SKOR_MIN } from './data.js?v=3';
 import { BLOK_JSON, teksKombinasi } from './riset.js?v=2';
 
 const s = v => String(v ?? '').trim();
@@ -271,7 +271,7 @@ ${LARANGAN_TEKS}`;
   const kodeT = TATA[h.tata] ? h.tata : TATA_AWAL[(h.panel || []).length] || '1-penuh', t = TATA[kodeT];
   const panel = (h.panel || []).map((p, i) => {
     const bicara = (p.dialog || []).length;
-    return `Panel ${i + 1} · shot ${s(p.shot) || 'medium'} (${SHOT[p.shot] || ''}): ${s(p.aksi)}${(p.tokoh || []).length ? '\n  Tokoh: ' + teksTokohPanel(seri, n, p.tokoh) : ''}${bicara ? `\n  Sisakan ruang kosong polos sekitar 30% tinggi panel di bagian atas untuk ${bicara} balon dialog; kepala tokoh di bawahnya.` : ''}${s(p.sfx) ? `\n  Tunjukkan bunyi "${s(p.sfx)}" lewat gerak, garis aksi, atau benda (tanpa tulisan).` : ''}`;
+    return `Panel ${i + 1} · shot ${s(p.shot) || 'medium'} (${SHOT[p.shot] || ''}): ${s(p.aksi)}${(p.tokoh || []).length ? '\n  Tokoh: ' + teksTokohPanel(seri, n, p.tokoh) : ''}${bicara ? `\n  RUANG BALON: sisakan pita polos selebar panel di 30% bagian atas panel (dinding, langit, atau latar kosong tanpa benda, tanpa wajah, tanpa tangan) untuk ${bicara} balon dialog. Puncak kepala semua tokoh berada di bawah pita itu dan tidak terpotong tepi panel.` : (p.keterangan ? '\n  Sisakan sudut kiri atas panel polos untuk kotak keterangan.' : '')}${s(p.sfx) ? `\n  Tunjukkan bunyi "${s(p.sfx)}" lewat gerak, garis aksi, atau benda (tanpa tulisan).` : ''}`;
   }).join('\n');
   return `HALAMAN ${no} dari ${HAL_AI} · "${s(n.judul)}"
 Tata panel: ${t.gemini}.

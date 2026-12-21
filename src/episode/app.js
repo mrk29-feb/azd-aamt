@@ -2,13 +2,13 @@
    Seri → Volume (satu genre) → Episode (12 slide, tuntas). Alur: ide (3 pilihan) → naskah JSON terkunci & diperiksa
    → prompt gambar per halaman tanpa teks → unggah → balon ditempel dasbor → ekspor JPG + caption → kompilasi volume PDF.
    Tanpa AI di dalam dasbor: semua prompt disalin ke Gemini / ChatGPT. Data di IndexedDB "kos-episode" (ikut Cadangan semua). */
-import { VERSI, W, H, HAL_AI, PERAN, TATA, GENRE, kitabKtt, kitabBebas, CTA_KTT, CTA_BEBAS, TEMA } from './data.js?v=2';
-import { promptIde, promptNaskah, promptPerbaikan, promptPembukaGambar, promptHalaman, promptEditor, acuanTokoh, tokohEpisode, genreDari } from './prompt.js?v=2';
+import { VERSI, W, H, HAL_AI, PERAN, TATA, GENRE, kitabKtt, kitabBebas, CTA_KTT, CTA_BEBAS, TEMA } from './data.js?v=3';
+import { promptIde, promptNaskah, promptPerbaikan, promptPembukaGambar, promptHalaman, promptEditor, acuanTokoh, tokohEpisode, genreDari } from './prompt.js?v=3';
 import { promptRisetViral, periksaRiset, viralSegar, undiKombinasi, momenMendatang, selisihHari } from './riset.js?v=2';
 import { bacaJson, periksaIde, periksaNaskah, hitungKata } from './validasi.js?v=2';
-import { bangunItem, gambarHalaman, kenaItem, ukur, itemBaru, totalSlide, lebarPas, minUk, tataHalaman, pasGambar, bacaPeta, cariTempatLain } from './render.js?v=4';
+import { bangunItem, gambarHalaman, kenaItem, ukur, itemBaru, totalSlide, lebarPas, minUk, tataHalaman, pasGambar, bacaPeta, cariTempatLain, warnaKhas } from './render.js?v=5';
 import { CONTOH_NASKAH } from './contoh.js?v=2';
-import { tabFlipbook } from './flipbook.js?v=2';
+import { tabFlipbook, dorongVolume, adaTokenFlipbook } from './flipbook.js?v=3';
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -434,7 +434,9 @@ async function petaUntuk(no) {
   const img = await ambilGambar(kImg(EP, no)); if (!img) return null;
   const c = new OffscreenCanvas(W, H), ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); pasGambar(ctx, img, EP.fit?.[no] || 'penuh');
-  const p = bacaPeta(ctx.getImageData(0, 0, W, H)); PETA.set(k, p); return p;
+  const h = EP.naskah?.halaman?.find(x => +x.no === +no);
+  const ids = new Set([...(h?.tokoh || []).map(t => t.id), ...(h?.panel || []).flatMap(p => (p.tokoh || []).map(t => t.id))].map(String));
+  const p = bacaPeta(ctx.getImageData(0, 0, W, H), warnaKhas(SR, [...ids])); PETA.set(k, p); return p;
 }
 const lupakanPeta = no => { for (const k of [...PETA.keys()]) if (k.startsWith(kImg(EP, no) + '|')) PETA.delete(k); };
 async function pastikanItem(no) {
@@ -656,8 +658,35 @@ function tVolume() {
     ${eps.length ? `<div class="kartu">${eps.map(e => `<label style="display:block"><input type="checkbox" data-e="${e.id}" checked> Episode ${nn(e.no)} · ${esc(e.naskah.judul)} <span class="ket">${Object.values(e.adaGambar || {}).filter(Boolean).length}/${HAL_AI} gambar</span></label>`).join('')}</div>` : '<div class="kartu">Belum ada episode bernaskah di volume ini.</div>'}
     <div class="bar"><label><input type="checkbox" id="vCta"> Sertakan slide ajakan tiap episode</label></div>
     <div class="bar"><button class="utama" id="vPdf"${eps.length ? '' : ' disabled'}>Unduh PDF volume</button><button id="vSampul"${eps.length ? '' : ' disabled'}>Unduh sampul volume (JPG 1600×2000)</button><div class="progres"><i id="barV"></i></div><span id="infoV" class="ket"></span></div>
-    <p class="ket">PDF berisi sampul volume, daftar isi, lalu halaman tiap episode (ukuran halaman 4:5). Proses naskahnya di LARAYA sebelum dijual di lynk.id atau Google Play Books. Sampul volume memakai gambar sampul episode pertama yang dicentang.</p>`;
+    <p class="ket">PDF berisi sampul volume, daftar isi, lalu halaman tiap episode (ukuran halaman 4:5). Proses naskahnya di LARAYA sebelum dijual di lynk.id atau Google Play Books. Sampul volume memakai gambar sampul episode pertama yang dicentang.</p>
+    ${SR.mode === 'ktt' ? `<div class="kartu" id="vRak"><h4>📚 Sampul volume di rak Kasus Kos</h4>
+      <p class="ket">Pembaca melihat rak berisi sampul volume, lalu mengetuk sampul untuk masuk ke daftar episodenya. Unggah sampul yang sudah Bapak punya (tegak, 3:4 atau 4:5). Kalau tidak diunggah, rak memakai sampul episode pertama.</p>
+      <div class="grid2" style="align-items:start">
+        <div><img id="vRakPrev" alt="" style="width:150px;aspect-ratio:3/4;object-fit:cover;border-radius:6px 12px 12px 6px;display:none;box-shadow:0 6px 16px rgba(0,0,0,.25)">
+          <div class="bar"><label class="tombol">🖼️ Sampul volume <input type="file" accept="image/*" id="vRakFile"></label><button class="kecil bahaya" id="vRakHapus" style="display:none">Hapus</button></div></div>
+        <div><label class="blok">Judul volume<input id="vRakJudul" value="${esc(vol.judul)}"></label>
+          <p class="ket">Genre: ${esc(GENRE[vol.genre]?.nama || vol.genre || '-')} (ubah di tab Seri)</p>
+          <label class="blok">Deskripsi singkat untuk pembaca<textarea id="vRakDesk" rows="3" placeholder="Misalnya: Pak RT dan Tata membongkar kasus-kasus kecil yang bikin geger kos di tanggal tua.">${esc(vol.deskripsi || '')}</textarea></label></div></div>
+      <div class="bar"><button class="utama" id="vRakKirim"${adaTokenFlipbook() ? '' : ' disabled'}>📤 Dorong sampul volume</button><span id="vRakInfo" class="ket">${adaTokenFlipbook() ? '' : 'Pasang token GitHub dulu di tab Ekspor → Kirim ke flipbook.'}</span></div></div>` : ''}`;
   $('vPilih').onchange = () => { localStorage.setItem('episode_vol', $('vPilih').value); tVolume(); };
+  if (SR.mode === 'ktt') {
+    const kSampul = 'sampulvol__' + vol.id;
+    const pratinjau = async () => { const u = await urlGambar(kSampul); $('vRakPrev').style.display = u ? '' : 'none'; $('vRakHapus').style.display = u ? '' : 'none'; if (u) $('vRakPrev').src = u; };
+    pratinjau();
+    $('vRakFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; await simpanGambar(kSampul, f, 1600); e.target.value = ''; pratinjau(); $('vRakInfo').textContent = 'Sampul tersimpan di browser ini. Tekan Dorong untuk menampilkannya di rak.'; };
+    $('vRakHapus').onclick = async () => { if (!confirm('Hapus sampul volume dari browser ini? Rak di situs tidak berubah sampai Bapak mendorong lagi.')) return; await idbHapus(kSampul); pratinjau(); };
+    $('vRakJudul').oninput = () => { vol.judul = $('vRakJudul').value; simpanSeri(); };
+    $('vRakDesk').oninput = () => { vol.deskripsi = $('vRakDesk').value; simpanSeri(); };
+    $('vRakKirim').onclick = async () => {
+      $('vRakKirim').disabled = true;
+      try {
+        const blob = await idb(kSampul);
+        const r = await dorongVolume({ no: vol.no, judul: vol.judul, genre: GENRE[vol.genre]?.nama || '', deskripsi: vol.deskripsi }, blob || null, t => { $('vRakInfo').textContent = t; });
+        $('vRakInfo').innerHTML = `✓ Terkirim${blob ? '' : ' (tanpa gambar, rak memakai sampul episode pertama)'}. Tayang dalam 1–2 menit di <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a>${r.adaEpisode ? '' : '. Volume ini baru muncul di rak setelah ada episode yang dikirim ke flipbook.'}`;
+      } catch (er) { $('vRakInfo').textContent = 'Gagal: ' + er.message; }
+      $('vRakKirim').disabled = false;
+    };
+  }
   const dipilih = () => eps.filter(e => w.querySelector(`[data-e="${e.id}"]`)?.checked);
   $('vSampul').onclick = async () => { const d = dipilih(); if (!d.length) return; const c = await sampulVolume(vol, d, 1600, 2000); unduh(await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 }), `sampul-vol${vol.no}-${slug(SR.nama)}.jpg`); };
   $('vPdf').onclick = async () => {

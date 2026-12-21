@@ -1,6 +1,6 @@
 /* Studio Episode v1.1 · riset topik viral (lewat Gemini/ChatGPT yang bisa mencari di internet), undian kombinasi ide,
    dan kalender momen. Dasbor tetap tanpa internet: ia hanya membuat prompt dan memeriksa jawabannya. */
-import { VIRAL_MAKS_HARI, JENIS_KEJUTAN, BANK_LATAR, MOMEN_TAHUNAN, MOMEN_BULANAN, MOMEN_PERKIRAAN } from './data.js?v=2';
+import { VIRAL_MAKS_HARI, JENIS_KEJUTAN, BANK_LATAR, MOMEN_TAHUNAN, MOMEN_BULANAN, MOMEN_PERKIRAAN } from './data.js?v=3';
 
 const s = v => String(v ?? '').trim();
 const hariIni = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };

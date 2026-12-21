@@ -226,3 +226,26 @@ export function tabFlipbook(wadah, D) {
     } catch (er) { info('Gagal: ' + er.message); kunciTombol(false); }
   };
 }
+
+/* 📕 Dorong sampul volume ke rak Kasus Kos.
+   v: { no, judul, genre (nama), deskripsi }. blob: gambar sampul (boleh null = hanya judul/genre/deskripsi;
+   rak lalu memakai sampul otomatis dari episode pertama). */
+export const adaTokenFlipbook = () => !!tokenGH();
+export async function dorongVolume(v, blob, lapor = () => {}) {
+  if (!tokenGH()) throw new Error('Token GitHub flipbook belum dipasang. Pasang dulu di tab Ekspor → Kirim ke flipbook.');
+  const api = buatApi(tokenGH()), repo = await bacaRepo(api, lapor), man = repo.man;
+  let vol = man.volume.find(x => +x.no === +v.no);
+  if (!vol) { vol = { no: +v.no, judul: '', genre: '', deskripsi: '', episode: [] }; man.volume.push(vol); man.volume.sort((a, b) => a.no - b.no); }
+  vol.judul = String(v.judul || '').trim(); if (v.genre) vol.genre = v.genre; vol.deskripsi = String(v.deskripsi || '').trim();
+  const ubah = [], jalur = `komik/vol-${nn(v.no)}/sampul.jpg`;
+  if (blob) {
+    lapor('Menyiapkan gambar sampul…');
+    const u8 = await jpgWeb(blob, 900, 0.86);
+    if (repo.lama[jalur] !== await shaBlob(u8)) ubah.push({ path: jalur, u8 });
+    vol.sampul = `vol-${nn(v.no)}/sampul.jpg`; vol.rev = Date.now().toString(36);
+  }
+  man.diperbarui = new Date().toISOString();
+  ubah.push({ path: MANIFEST, u8: jsonU8(man) });
+  await simpanKomit(api, repo, ubah, [], `Flipbook: sampul dan info Volume ${nn(v.no)} (Studio Episode)`, lapor);
+  return { url: SITUS + '#vol-' + nn(v.no), adaEpisode: (vol.episode || []).length };
+}

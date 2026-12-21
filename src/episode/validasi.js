@@ -1,6 +1,6 @@
 /* Studio Episode · pemeriksa jawaban AI. Merah (error) wajib diperbaiki lewat prompt perbaikan,
    kuning (peringatan) disarankan, biru (info) hanya catatan. Juga menghitung "Uji daya pikat". */
-import { GENRE, PERAN, TATA, TATA_AWAL, SHOT, HAL_AI, MAKS_KATA_DIALOG, MAKS_BALON_PANEL, MAKS_KATA_KET, MAKS_KATA_HOOK, JENIS_BALON, POSISI, KRITERIA_EDITOR, SKOR_MIN } from './data.js?v=2';
+import { GENRE, PERAN, TATA, TATA_AWAL, SHOT, HAL_AI, MAKS_KATA_DIALOG, MAKS_BALON_PANEL, MAKS_KATA_KET, MAKS_KATA_HOOK, JENIS_BALON, POSISI, KRITERIA_EDITOR, SKOR_MIN } from './data.js?v=3';
 
 const s = v => String(v ?? '').trim();
 export const hitungKata = t => s(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;

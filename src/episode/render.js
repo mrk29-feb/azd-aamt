@@ -1,6 +1,6 @@
 /* Studio Episode · penggambar halaman 1080×1350: gambar Gemini + balon, keterangan, SFX, judul sampul,
    banner ajakan, nomor halaman, dan slide ajakan (12). Tata letak balon otomatis dari naskah, lalu bisa digeser. */
-import { W, H, TATA, TATA_AWAL, HAL_AI } from './data.js?v=2';
+import { W, H, TATA, TATA_AWAL, HAL_AI } from './data.js?v=3';
 
 export const FONT = {
   patrick: { keluarga: '"Patrick Hand", "Comic Sans MS", cursive', tebal: '400', uk: 46, min: 38, garis: 1.12 },
@@ -152,22 +152,64 @@ export function gambarItem(ctx, item, seri) {
   return m;
 }
 
+/* ---------- v1.4: warna khas tokoh ----------
+   Wajah dikenali dari warna kulit, tetapi tokoh seperti Pak RT (bulu oranye), Bu Tagih (baju ungu, rol pink),
+   atau Tata (hijab tosca) sering lolos. Warna khas diambil dari kolom "tampilan" tiap tokoh di kitab seri.
+   Rentang hue dalam derajat, s/v minimum 0–1. Bagian bawah badan (celana, sandal, sepatu, rok) diabaikan. */
+const KATA_WARNA = [
+  [/oranye|jingga/, { h0: 14, h1: 40, s: 0.55, v: 0.55 }],
+  [/kuning|mustard/, { h0: 34, h1: 58, s: 0.55, v: 0.6 }],
+  [/ungu|violet|lavender/, { h0: 255, h1: 310, s: 0.25, v: 0.25 }],
+  [/pink|merah muda/, { h0: 315, h1: 350, s: 0.28, v: 0.55 }],
+  [/tosca|toska|teal/, { h0: 160, h1: 196, s: 0.3, v: 0.3 }],
+  [/hijau(?! tosca| toska)/, { h0: 85, h1: 160, s: 0.3, v: 0.3 }],
+  [/biru/, { h0: 196, h1: 250, s: 0.35, v: 0.3 }],
+  [/merah(?! muda)/, { h0: 352, h1: 12, s: 0.55, v: 0.35 }]
+];
+export function warnaKhas(seri, ids) {
+  const out = [], kunci = new Set();
+  for (const id of ids || []) {
+    const t = seri?.kitab?.tokoh?.[id]; if (!t || !t.tampilan) continue;
+    for (const bagian of String(t.tampilan).toLowerCase().split(/[,;]/)) {
+      if (/celana|sandal|sepatu|\brok\b|kaus kaki/.test(bagian)) continue;
+      for (const [re, r] of KATA_WARNA) if (re.test(bagian)) { const k = r.h0 + '-' + r.h1; if (!kunci.has(k)) { kunci.add(k); out.push({ ...r, tokoh: id }); } }
+    }
+  }
+  return out;
+}
+const KULIT = { h0: 14, h1: 32, s: 0.27, smax: 0.52, v: 0.8 };
+const cocokWarna = (r, g, b, w) => {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx / 255, sat = mx ? (mx - mn) / mx : 0;
+  if (v < w.v || sat < w.s || (w.smax && sat > w.smax) || mx === mn) return false;
+  let h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; h *= 60; if (h < 0) h += 360;
+  return w.h0 <= w.h1 ? h >= w.h0 && h <= w.h1 : h >= w.h0 || h <= w.h1;
+};
+
 /* ---------- v1.1: baca gambar untuk tata balon otomatis ----------
    Peta biaya per sel 6 px: kerapatan garis (tepi) + warna kulit (wajah/tangan) + peta gelap untuk mencari garis panel.
    Biaya rendah = area polos (dinding, langit) yang aman ditutup balon. */
 const SEL = 6, GW = W / SEL, GH = H / SEL;
-export function bacaPeta(img) {
+export function bacaPeta(img, khas = []) {
   const d = img.data, lw = img.width, lum = new Float32Array(lw * img.height);
   for (let i = 0, p = 0; i < lum.length; i++, p += 4) lum[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
   const tepi = new Float32Array(GW * GH), kulit = new Float32Array(GW * GH), gelap = new Float32Array(GW * GH), n = new Float32Array(GW * GH);
+  const sel = khas.map(() => new Float32Array(GW * GH)), jumlahKhas = khas.map(() => 0); let sampel = 0;
   for (let y = 1; y < img.height - 1; y += 2) for (let x = 1; x < lw - 1; x += 2) {
     const i = y * lw + x, g = Math.abs(lum[i + 1] - lum[i - 1]) + Math.abs(lum[i + lw] - lum[i - lw]);
     const c = Math.min(GW - 1, (x / SEL) | 0) + Math.min(GH - 1, (y / SEL) | 0) * GW, p = i * 4, r = d[p], gg = d[p + 1], b = d[p + 2];
-    const cb = 128 - 0.168736 * r - 0.331264 * gg + 0.5 * b, cr = 128 + 0.5 * r - 0.418688 * gg - 0.081312 * b;
-    tepi[c] += Math.min(1, g / 90); if (lum[i] > 70 && cr > 136 && cr < 178 && cb > 82 && cb < 128 && r > gg && r > b) kulit[c]++; if (lum[i] < 42) gelap[c]++; n[c]++;
+    // v1.4: kulit kartun = peach terang. Aturan lama (YCbCr) ikut menandai lantai kayu, meja, dan dinding krem,
+    // sehingga 60–90% gambar dianggap "wajah" dan balon tidak lagi bisa membedakan wajah dari latar.
+    tepi[c] += Math.min(1, g / 90); if (cocokWarna(r, gg, b, KULIT)) kulit[c]++; if (lum[i] < 42) gelap[c]++; n[c]++;
+    for (let w = 0; w < khas.length; w++) if (cocokWarna(r, gg, b, khas[w])) { sel[w][c]++; jumlahKhas[w]++; }
+    sampel++;
   }
+  for (let c = 0; c < n.length; c++) { const m = n[c] || 1; for (let w = 0; w < khas.length; w++) sel[w][c] /= m; }
+  // warna khas yang menutupi lebih dari 22% gambar hampir pasti latar (dinding kuning, langit biru): diabaikan
+  const pakai = khas.map((_, w) => jumlahKhas[w] / (sampel || 1) <= 0.22);
+  const khasSel = new Float32Array(GW * GH);
+  for (let c = 0; c < khasSel.length; c++) { let t = 0; for (let w = 0; w < khas.length; w++) if (pakai[w]) t += sel[w][c]; khasSel[c] = Math.min(1, t); }
   const biaya = new Float32Array(GW * GH);
-  for (let c = 0; c < biaya.length; c++) { const m = n[c] || 1; tepi[c] /= m; kulit[c] /= m; gelap[c] /= m; }
+  for (let c = 0; c < biaya.length; c++) { const m = n[c] || 1; tepi[c] /= m; kulit[c] /= m; gelap[c] /= m; if (khasSel[c] > kulit[c]) kulit[c] = khasSel[c]; }
   for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
     let k = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = gx + dx, y = gy + dy; if (x >= 0 && y >= 0 && x < GW && y < GH) k = Math.max(k, kulit[y * GW + x]); }
     const c = gy * GW + gx; biaya[c] = Math.min(1, tepi[c] * 2.2) + (k > 0.25 ? 2.5 : k * 6);
@@ -175,7 +217,7 @@ export function bacaPeta(img) {
   // v1.3: area kepala = kulit diperlebar ke samping dan ke atas (rambut, kerudung, topi di atas wajah)
   const kepala = new Float32Array(GW * GH);
   for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
-    let ada = 0; for (let dy = -2; dy <= 9 && !ada; dy++) for (let dx = -3; dx <= 3; dx++) { const x = gx + dx, y = gy + dy; if (x >= 0 && y >= 0 && x < GW && y < GH && kulit[y * GW + x] > 0.3) { ada = 1; break; } }
+    let ada = 0; for (let dy = -2; dy <= 7 && !ada; dy++) for (let dx = -2; dx <= 2; dx++) { const x = gx + dx, y = gy + dy; if (x >= 0 && y >= 0 && x < GW && y < GH && kulit[y * GW + x] > 0.3) { ada = 1; break; } }
     kepala[gy * GW + gx] = ada;
   }
   const integralDari = arr => { const I = new Float64Array((GW + 1) * (GH + 1)); for (let y = 0; y < GH; y++) { let baris = 0; for (let x = 0; x < GW; x++) { baris += arr[y * GW + x]; I[(y + 1) * (GW + 1) + x + 1] = I[y * (GW + 1) + x + 1] + baris; } } return I; };
@@ -277,18 +319,20 @@ export function bangunItem(ctx, { seri, ep, no, peta, lindung = [] }) {
       // balon teriak berbentuk letusan yang melebar keluar kotak teks: cari tempat untuk kotak luarnya
       const luar = (jenis, w, bh) => jenis === 'teriak' ? [Math.round(w * 0.13 + 16), Math.round(bh * 0.21 + 16)] : [0, 0];
       let pilihan = null; const MIN = minUk(seri);
-      // coba dari huruf terbesar sampai batas terbaca; bila tetap tidak muat, balon dibuat lebih lebar (lebih banyak baris), bukan hurufnya dikecilkan
-      for (const lebar of [maksW, k.w - 24]) {
+      // v1.4: coba semua pasangan ukuran huruf (terbesar sampai batas terbaca di HP) dan lebar balon (sempit-tinggi sampai lebar-pendek),
+      // lalu pilih yang paling sedikit menutupi gambar. Huruf besar tetap diutamakan bila sama-sama aman.
+      const lebarCoba = [...new Set([0.46, 0.58, 0.7, 0.84].map(f => Math.round(clamp(k.w * f, 220, k.w - 24))).concat([Math.round(maksW), k.w - 24]))].sort((a, b) => a - b);
+      for (const lebar of lebarCoba) {
         for (let uk = baseUk; uk >= MIN; uk -= 2) {
           const it = { id: uid(), jenis: d.jenis || 'bicara', teks: d.teks, x: 0, y: 0, w: 300, uk, oleh: d.oleh };
           it.w = Math.min(lebarPas(ctx, it, seri, lebar), k.w - 24); const bh = ukur(ctx, it, seri).h, [ox, oy] = luar(it.jenis, it.w, bh);
+          if (bh + 2 * oy > k.h * 0.7) continue; // balon setinggi panel menutupi semuanya
           const t = cariTempat(k, it.w + 2 * ox, bh + 2 * oy, { peta, halang, prefX, sebelum });
           if (!t) continue;
-          // huruf besar lebih diutamakan: tiap turun 2 px dihitung sedikit lebih mahal
-          const skor = t.skor + 0.08 * (baseUk - uk) / 2 + ((t.y + t.h - k.y) > k.h * 0.62 ? 0.3 : 0);
+          const luasPanel = (it.w + 2 * ox) * (bh + 2 * oy) / (k.w * k.h);
+          const skor = t.skor + 0.08 * (baseUk - uk) / 2 + ((t.y + t.h - k.y) > k.h * 0.62 ? 0.3 : 0) + 0.6 * luasPanel * (t.kosong || 0);
           if (!pilihan || skor < pilihan.skor) pilihan = { it, t: { x: t.x + ox, y: t.y + oy, w: it.w, h: bh, luar: t }, skor };
         }
-        if (pilihan) break;
       }
       let { it, t } = pilihan || {};
       if (!it) { // panel terlalu sempit atau penuh: huruf batas terbaca, selebar panel, ditaruh di bawah balon sebelumnya walau menabrak
