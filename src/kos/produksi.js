@@ -2,11 +2,11 @@
    bergerak dengan kecepatan berbeda), kamera otomatis (lebar/sedang/dekat dengan latar buram, sisipan benda), suasana
    (kabut, partikel, kedip, hujan), kitab warna, teks besar kata per kata, musik dan efek, lalu render MP4 per potongan
    adegan yang bisa dilanjutkan (potongan yang tidak berubah tidak dirender ulang). */
-import { PALET } from './data.js?v=13';
+import { PALET } from './data.js?v=14';
 import { idb, bmp } from './simpan.js';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js?v=13';
-import { barisRata, waktuKata, waktuKataSuara, SR } from './audio.js?v=13';
-import { ambilLaju } from './validasi.js?v=13';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js?v=14';
+import { barisRata, waktuKata, waktuKataSuara, SR } from './audio.js?v=14';
+import { ambilLaju } from './validasi.js?v=14';
 
 const lerp = (a, b, t) => a + (b - a) * t, jepit = (v, a, b) => Math.max(a, Math.min(b, v));
 const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };

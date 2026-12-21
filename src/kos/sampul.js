@@ -3,7 +3,7 @@
    teks besar 3–5 kata dengan satu kata kunci kuning, latar terang dan kontras yang diburamkan. Tiga variasi tata letak,
    ukuran 1080×1920 (Shorts) atau 1280×720 (video panjang). Semua digambar dari aset Pustaka, tanpa layanan luar. */
 import { bmp } from './simpan.js';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=13';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=14';
 
 const s = v => String(v ?? '').trim();
 const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };

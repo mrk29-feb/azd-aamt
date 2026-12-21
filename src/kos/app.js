@@ -1,16 +1,16 @@
 /* Studio Kos v1.1 · satu naskah → Shorts 2D bergerak + teks semua platform + komik. Tanpa AI di dalam dasbor. */
-import { FORMAT, NADA_LAMA, NADA_BARU, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL, KODE_GAME, usulKode } from './data.js?v=13';
+import { FORMAT, NADA_LAMA, NADA_BARU, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL, KODE_GAME, usulKode } from './data.js?v=14';
 import { idb, hapus, hapusAwalan, bmp, lupakan, semuaKunci } from './simpan.js';
-import * as AS from './aset.js?v=13';
-import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, gabungSesuaian, ambilJson, promptJuriPenonton, promptCocokInti, promptRevisiPenonton, teksTontonan } from './prompt.js?v=13';
-import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju, periksaPenonton, periksaCocok, nilaiPenonton } from './validasi.js?v=13';
-import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, cariJeda, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=13';
-import * as SEL from './selaras.js?v=13';
+import * as AS from './aset.js?v=14';
+import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, gabungSesuaian, ambilJson, ambilPaket, kandidatJson, PROMPT_KIRIM_ULANG, promptJuriPenonton, promptCocokInti, promptRevisiPenonton, teksTontonan } from './prompt.js?v=14';
+import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju, periksaPenonton, periksaCocok, nilaiPenonton } from './validasi.js?v=14';
+import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, cariJeda, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=14';
+import * as SEL from './selaras.js?v=14';
 import * as TTS from './tts.js?v=3';
-import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, KUALITAS, pilihSisipanOtomatis, tinggiRelatif, MEREK_BAWAAN, DUR_PENUTUP } from './produksi.js?v=13';
-import * as SAMPUL from './sampul.js?v=13';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=13';
-import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=13';
+import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, KUALITAS, pilihSisipanOtomatis, tinggiRelatif, MEREK_BAWAAN, DUR_PENUTUP } from './produksi.js?v=14';
+import * as SAMPUL from './sampul.js?v=14';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=14';
+import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=14';
 import { kirimKeStudioEpisode, ideKomik } from './komik.js';
 import { eksporStudio, imporStudio } from './cadangan.js';
 import { promptRisetViral, periksaRiset, viralSegar } from '../episode/riset.js?v=2';
@@ -393,7 +393,7 @@ function naskahUI() {
   el('span', { className: 'ket', textContent: 'Prompt memuat Kitab, daftar aset yang sudah ada (naskah hanya boleh memakai itu), aturan suara, dan format paket JSON.' }, b);
   const ta = el('textarea', { rows: 6, placeholder: '2. Tempel paket JSON dari ChatGPT' }, w), b2 = el('div', { className: 'bar' }, w);
   btn('Periksa & simpan paket', async () => {
-    let p; try { p = ambilJson(ta.value); } catch (e) { return msg(e.message); }
+    let p; try { p = ambilPaket(ta.value); } catch (e) { EP.periksa = { tidakTerbaca: e.message, merah: [e.message], kuning: [], biru: [], kurang: [] }; await simpan.eps(); naskahUI(); return msg('Paket tidak terbaca.'); }
     const hasil = periksaPaket(p, KITAB, ASET, formatEp()); EP.periksa = hasil;
     if (!hasil.merah.length) {
       const lamaJson = JSON.stringify(EP.paket?.adegan || null), baruJson = JSON.stringify(p.adegan);
@@ -405,10 +405,16 @@ function naskahUI() {
   }, b2, 'utama');
   const h = EP.periksa;
   if (h) {
-    const k = el('div', { className: 'kartu' }, w); el('h4', { textContent: h.merah.length ? '❌ Paket ditolak' : '✅ Paket diterima' }, k);
+    const k = el('div', { className: 'kartu' }, w);
+    if (h.tidakTerbaca) { // v1.3.2: jawaban tidak berisi paket; jangan tampilkan daftar kolom kosong
+      el('h4', { textContent: '❌ Paket tidak terbaca' }, k); el('div', { className: 'pesan m', textContent: h.tidakTerbaca }, k);
+      btn('Salin permintaan kirim ulang (ChatGPT)', () => salin(PROMPT_KIRIM_ULANG), el('div', { className: 'bar' }, k), 'utama');
+    } else {
+    el('h4', { textContent: h.merah.length ? '❌ Paket ditolak' : '✅ Paket diterima' }, k);
     h.merah.forEach(x => el('div', { className: 'pesan m', textContent: x }, k)); h.kuning.forEach(x => el('div', { className: 'pesan k', textContent: x }, k)); h.biru.forEach(x => el('div', { className: 'pesan b', textContent: x }, k));
     if (h.kurang.length) { el('div', { className: 'pesan m', innerHTML: `<b>Aset belum ada (buat sebelum produksi):</b> ${esc(h.kurang.join(', '))}. Buka 🧩 Pustaka aset.` }, k); }
     if (h.merah.length) btn('Salin prompt perbaikan (ChatGPT)', () => salin(promptPerbaikan(h.merah.concat(h.kuning.filter(x => /kata|tanpa arahan/.test(x))))), el('div', { className: 'bar' }, k), 'utama');
+    }
   }
   if (!EP.paket) return;
   const p = EP.paket;
@@ -477,7 +483,7 @@ function sesuaikanUI(w) {
   fi.onchange = async () => { const f = fi.files[0]; if (!f) return; try { ta.value = await f.text(); msg(`File "${f.name}" dimuat. Klik Periksa & terapkan.`); } catch (e) { msg('File tidak terbaca: ' + (e.message || e)); } fi.value = ''; };
   btn('Periksa & terapkan', async () => { try {
     let baru; info.textContent = '';
-    try { const j = ambilJson(ta.value); baru = j && j.format === 'paket-kos' && Array.isArray(j.adegan) && j.adegan.some(a => a.lokasi) ? j : gabungSesuaian(p, j); }
+    try { let utuh = null; try { utuh = ambilPaket(ta.value); } catch (e0) { } baru = utuh && utuh.adegan.some(a => a.lokasi) ? utuh : gabungSesuaian(p, kandidatJson(ta.value).filter(x => x && (Array.isArray(x.adegan) || Array.isArray(x))).slice(-1)[0] ?? ambilJson(ta.value)); }
     catch (e) { el('div', { className: 'pesan m', textContent: e.message }, info); return msg(e.message); }
     const h = periksaPaket(baru, KITAB, ASET, formatEp());
     // v1.3: penyesuaian hanya mengubah ucapan. Masalah yang sudah ada di naskah lama (judul, label, ketukan, aturan yang

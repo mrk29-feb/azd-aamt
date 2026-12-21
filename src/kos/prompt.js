@@ -1,6 +1,6 @@
 /* Studio Kos · prompt penulis (ChatGPT) dan juri (Gemini). Dasbor tidak memanggil AI: prompt disalin, jawaban JSON ditempel. */
-import { PENONTON, POLA_JUDUL, CONTOH_JUDUL, KRITERIA_IDE, KRITERIA_PAKET, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG, NILAI_MIN, AKSI, SUASANA, MUSIK, SFX, PALET, ATURAN_WARNA } from './data.js?v=13';
-import { fmt, targetKata } from './validasi.js?v=13';
+import { PENONTON, POLA_JUDUL, CONTOH_JUDUL, KRITERIA_IDE, KRITERIA_PAKET, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG, NILAI_MIN, AKSI, SUASANA, MUSIK, SFX, PALET, ATURAN_WARNA } from './data.js?v=14';
+import { fmt, targetKata } from './validasi.js?v=14';
 export const BLOK_JSON = 'Tulis SELURUH jawabanmu di dalam SATU blok kode ```json ... ``` supaya bisa langsung disalin. Jangan menulis apa pun di luar blok kode itu.';
 const s = v => String(v ?? '').trim();
 
@@ -40,7 +40,7 @@ A. SATU MOTIF, terlihat sebelum tengah cerita: alasan manusiawi di balik kejangg
 B. ISTILAH LANGSUNG DIJELASKAN: bila memakai istilah, singkatan, nama tempat, atau benda yang tidak semua orang tahu, jelaskan di kalimat yang sama atau tepat sesudahnya dengan kata sehari-hari (contoh: "uang kas, yaitu iuran bulanan warga").
 C. KALIMAT JEMBATAN SAAT PINDAH TEMPAT: setiap kali lokasi berganti dari adegan sebelumnya, baris pertama adegan baru (oleh narator) menyebut tempat baru itu dan kenapa kita ke sana (contoh: "Malamnya, Dodo nekat ke minimarket buat ngintip."). Penonton tidak boleh menebak sedang di mana.
 D. PENUTUP KEMBALI KE MISTERI PEMBUKA: adegan jawaban/penutup menyebut ulang kejanggalan dari kalimat pertama dengan kata yang mirip, lalu menjawabnya langsung ("Jadi itu sebabnya parkir Dodo nggak pernah ditagih: ..."). Penonton harus merasa lingkarannya tertutup.
-E. CEK MANDIRI DAN SATU REVISI (wajib, sebelum menulis jawaban akhir): bacakan naskahmu dalam kepala sebagai tiga penonton yang menggulir sekali (anak kos, pekerja di angkot, ibu muda). Untuk tiap penonton tanyakan: apakah ia bisa menceritakan ulang inti dalam 2 kalimat, apakah ada baris yang membuatnya bingung siapa/apa/di mana/kenapa, dan apakah momen "oh iya" sampai. Periksa juga A–D satu per satu. Perbaiki SEMUA yang gagal dalam SATU kali revisi, lalu kirim hanya versi hasil revisi. Catat ringkasannya di kolom "cek_mandiri".`;
+E. CEK MANDIRI DAN SATU REVISI (wajib, sebelum menulis jawaban akhir): bacakan naskahmu dalam kepala sebagai tiga penonton yang menggulir sekali (anak kos, pekerja di angkot, ibu muda). Untuk tiap penonton tanyakan: apakah ia bisa menceritakan ulang inti dalam 2 kalimat, apakah ada baris yang membuatnya bingung siapa/apa/di mana/kenapa, dan apakah momen "oh iya" sampai. Periksa juga A–D satu per satu. Perbaiki SEMUA yang gagal dalam SATU kali revisi, lalu kirim hanya versi hasil revisi sebagai SATU paket. Catat ringkasannya di kolom "cek_mandiri" DI DALAM paket itu (bukan blok terpisah). Jangan menampilkan versi awal atau catatan cek di luar paket.`;
 const CEK_JSON = `"cek_mandiri":{"motif_terlihat_di_adegan":0,"istilah_dijelaskan":["istilah: penjelasannya"],"jembatan_lokasi":"ya/tidak, sebut adegannya","penutup_kembali":"kalimat penutup yang menyebut ulang misteri","baris_rawan_bingung_diperbaiki":["apa yang diubah saat revisi"]}`;
 const STRUKTUR = (F = fmt()) => F.bab ? `STRUKTUR VIDEO PANJANG (${F.bab[0]}–${F.bab[1]} bab, tetap SATU misteri):
 - Bab 1: "kejanggalan" (0–30 detik, kejanggalan terlihat dan disebut narator) lalu "dugaan" pertama warga.
@@ -203,17 +203,64 @@ ${(nilai.adegan || []).filter(a => a.skor < NILAI_MIN).map(a => `- Adegan ${a.no
 Kembalikan PAKET LENGKAP dengan format yang sama. ${BLOK_JSON}`;
 }
 
-/* ambil JSON dari jawaban AI (blok kode atau teks mentah) */
-export function ambilJson(teks) {
-  const t = String(teks || '').trim();
-  const m = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const isi = (m ? m[1] : t).trim();
-  try { return JSON.parse(isi); } catch (e) {
-    const a = isi.indexOf('{'), b = isi.lastIndexOf('}');
-    if (a >= 0 && b > a) { try { return JSON.parse(isi.slice(a, b + 1).replace(/,\s*([}\]])/g, '$1')); } catch (e2) { } }
-    throw new Error('JSON tidak terbaca: ' + e.message);
+/* ambil JSON dari jawaban AI (blok kode atau teks mentah).
+   v1.3.2: semua blok kode dan semua objek {...} di teks dicoba, bukan hanya blok pertama. */
+function segmenObjek(t) {
+  const out = []; let d = 0, mulai = -1, str = false, esc = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (d > 0 && str) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') str = false; continue; }
+    if (d > 0 && c === '"') { str = true; continue; }
+    if (c === '{' || (d > 0 && c === '[')) { if (d === 0) mulai = i; d++; }
+    else if (d > 0 && (c === '}' || c === ']')) { d--; if (d === 0) out.push(t.slice(mulai, i + 1)); }
   }
+  return out;
 }
+export function kandidatJson(teks) {
+  const t = String(teks || '').replace(/^\uFEFF/, '').trim(), out = [];
+  const coba = x => { const y = String(x || '').trim(); if (!y) return; try { out.push(JSON.parse(y)); } catch (e) { try { out.push(JSON.parse(y.replace(/,\s*([}\]])/g, '$1'))); } catch (e2) { } } };
+  for (const m of t.matchAll(/```[a-zA-Z]*\s*([\s\S]*?)```/g)) coba(m[1]);
+  coba(t);
+  for (const seg of segmenObjek(t)) coba(seg);
+  return out;
+}
+export function ambilJson(teks) {
+  const c = kandidatJson(teks);
+  if (c.length) return c[0];
+  const t = String(teks || '').trim();
+  if (!t) throw new Error('Kotak masih kosong. Tempel jawaban AI dulu.');
+  throw new Error('JSON tidak terbaca. Pastikan seluruh blok kode dari AI ikut tersalin (jawaban yang terpotong tidak bisa dibaca).');
+}
+/* paket episode: cari objek paket di jawaban (boleh terbungkus, boleh ada beberapa blok; yang terakhir = hasil revisi) */
+const miripPaket = v => v && typeof v === 'object' && !Array.isArray(v) && Array.isArray(v.adegan) && v.adegan.length && (v.format === 'paket-kos' || (v.format == null && s(v.judul) && v.adegan.some(a => a && a.lokasi)));
+export function ambilPaket(teks) {
+  const c = kandidatJson(teks), temu = []; let cek = null;
+  const jelajah = (v, d) => {
+    if (!v || typeof v !== 'object' || d > 4) return;
+    if (Array.isArray(v)) return v.forEach(x => jelajah(x, d + 1));
+    if (miripPaket(v)) { temu.push(v); return; }
+    if (!cek && v.cek_mandiri && typeof v.cek_mandiri === 'object') cek = v.cek_mandiri;
+    else if (!cek && 'motif_terlihat_di_adegan' in v) cek = v;
+    Object.values(v).forEach(x => jelajah(x, d + 1));
+  };
+  c.forEach(x => jelajah(x, 0));
+  const kuat = temu.filter(v => v.format === 'paket-kos'), pilih = (kuat.length ? kuat : temu).slice(-1)[0];
+  if (pilih) {
+    const p = JSON.parse(JSON.stringify(pilih));
+    if (p.format == null) p.format = 'paket-kos';
+    if (!p.cek_mandiri && cek) p.cek_mandiri = cek;
+    return p;
+  }
+  const t = String(teks || '').trim();
+  if (!t) throw new Error('Paket tidak terbaca: kotak masih kosong. Tempel jawaban ChatGPT dulu.');
+  if (!c.length) throw new Error('Paket tidak terbaca: tidak ada JSON utuh di teks yang ditempel. Biasanya jawaban ChatGPT terpotong atau hanya sebagian yang tersalin. Klik "Salin permintaan kirim ulang" lalu tempel jawaban barunya.');
+  const f = c.map(x => x && x.format).find(Boolean);
+  if (f === 'baris-narator') throw new Error('Paket tidak terbaca: yang ditempel adalah jawaban Penyesuaian suara. Tempel jawaban itu di kotak 🔁 Penyesuaian suara di bawah, bukan di kotak paket.');
+  if (f) throw new Error(`Paket tidak terbaca: yang ditempel adalah jawaban "${f}", bukan paket episode.`);
+  const kunci = [...new Set(c.flatMap(x => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x) : []))].slice(0, 6);
+  throw new Error(`Paket tidak terbaca: JSON yang ditempel tidak berisi paket episode${kunci.length ? ` (isinya hanya: ${kunci.join(', ')})` : ''}. Klik "Salin permintaan kirim ulang" lalu tempel jawaban barunya.`);
+}
+export const PROMPT_KIRIM_ULANG = `Jawabanmu tadi tidak bisa dibaca mesin sebagai paket episode. Kirim ulang PAKET LENGKAP dalam format yang sama ("format":"paket-kos", dengan "cek_mandiri" di DALAM paket itu), hanya versi hasil revisi, tanpa versi awal dan tanpa blok lain. ${BLOK_JSON}`;
 
 /* penyesuaian suara: ubah paket yang sudah ada menjadi narator dominan tanpa mengubah cerita */
 export function promptSesuaikanNarator({ paket, kitab }) {
