@@ -30,12 +30,16 @@ const tagar = (p, ekstra = []) => ['#kostanggaltua', '#anakkos', '#ceritapendek'
 export function teksPlatform(p, platform, promo, set, info = {}) {
   const panjang = info.format === 'panjang';
   const ajakYT = set.namaKanal ? `Episode lain ada di YouTube "${set.namaKanal}".` : 'Episode lain ada di YouTube, cari "Kos Tanggal Tua".';
+  // pertanyaan A/B yang sama dengan kotak "TULIS DI KOMENTAR" di akhir video (v1.3: ikut di semua caption)
+  const tanya = s(p.pertanyaan_penutup), mirip = t => tanya && s(t).toLowerCase().includes(tanya.toLowerCase().slice(0, 25));
+  const kode = s(info.kode).toUpperCase(), barisKode = kode ? `🎮 Kode game Short ini: ${kode} (ketik di game "Bertahan Sampai Gajian", link di profil)` : '';
   const ctaPromo = promo === 'game' ? (set.tautanGame ? `🎮 Main game "Bertahan Sampai Gajian" gratis: link di profil.` : `📖 Baca komiknya: link di profil.`) : promo === 'produk' ? `🛍️ ${s(set.produk).split('\n')[0]}: link di profil.` : '';
   if (platform === 'yt') {
     const judul = s(p.youtube?.judul || p.judul).slice(0, 100);
     const bab = panjang ? teksBab(info.bab) : '';
-    const desk = `${s(p.youtube?.deskripsi)}\n\n${bab ? bab + '\n\n' : ''}${s(p.pertanyaan_penutup)} Tulis jawabanmu di komentar 👇\n\n${promo === 'game' ? ctaPromo + '\n\n' : ''}${tagar(p, panjang ? [] : ['#shorts']).filter(x => !(panjang && x === '#shorts')).slice(0, 8).join(' ')}`;
-    return { 'Judul': judul, 'Deskripsi': desk, 'Komentar sematan': s(p.youtube?.komentar_sematan || p.pertanyaan_penutup), 'Teks frame pertama': s(p.teks_frame_pertama) };
+    const desk = `${s(p.youtube?.deskripsi)}\n\n${bab ? bab + '\n\n' : ''}${s(p.pertanyaan_penutup)} Tulis jawabanmu di komentar 👇\n\n${barisKode ? barisKode + '\n\n' : promo === 'game' ? ctaPromo + '\n\n' : ''}${tagar(p, panjang ? [] : ['#shorts']).filter(x => !(panjang && x === '#shorts')).slice(0, 8).join(' ')}`;
+    const sematan = s(p.youtube?.komentar_sematan || p.pertanyaan_penutup), sematanTanya = sematan && !mirip(sematan) && tanya ? `${sematan}\n\n${tanya}` : sematan;
+    return { 'Judul': judul, 'Deskripsi': desk, 'Komentar sematan': `${sematanTanya}${kode ? `\n\n🎮 Kode game Short ini: ${kode}\nKetik di menu 🔑 Kode Pak RT di game "Bertahan Sampai Gajian" (link di profil kanal).` : ''}`, 'Teks frame pertama': s(p.teks_frame_pertama) };
   }
   const isi = s(platform === 'ig' ? p.caption?.ig : platform === 'tt' ? p.caption?.tiktok : p.caption?.fb);
   const ajak = promo === 'cerita' ? ajakYT : ctaPromo;
@@ -43,5 +47,7 @@ export function teksPlatform(p, platform, promo, set, info = {}) {
   const kaki = platform === 'fb' ? '\n\nIkuti Halaman ini, episode baru tiap hari.' : '';
   const tgBersih = panjang ? tg.split(' ').filter(x => x !== '#shorts').join(' ') : tg;
   const ajakPanjang = panjang && platform !== 'fb' ? `\n\nVersi lengkapnya ada di YouTube "${set.namaKanal || 'Kos Tanggal Tua'}".` : '';
-  return { 'Caption': `${isi}${ajakPanjang}\n\n${ajak}${kaki}\n\n${tgBersih}`, 'Teks frame pertama': s(p.teks_frame_pertama) };
+  const tanyaCap = tanya && !mirip(isi) ? `\n\n${tanya} Tulis di komentar 👇` : '';
+  const ajak2 = barisKode && promo === 'game' ? barisKode : ajak; // kode game menggantikan ajakan game umum
+  return { 'Caption': `${isi}${tanyaCap}${ajakPanjang}\n\n${ajak2}${kaki}\n\n${tgBersih}`, 'Teks frame pertama': s(p.teks_frame_pertama) };
 }

@@ -2,17 +2,18 @@
    bergerak dengan kecepatan berbeda), kamera otomatis (lebar/sedang/dekat dengan latar buram, sisipan benda), suasana
    (kabut, partikel, kedip, hujan), kitab warna, teks besar kata per kata, musik dan efek, lalu render MP4 per potongan
    adegan yang bisa dilanjutkan (potongan yang tidak berubah tidak dirender ulang). */
-import { PALET } from './data.js?v=11';
+import { PALET } from './data.js?v=12';
 import { idb, bmp } from './simpan.js';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js?v=11';
-import { barisRata, waktuKata, SR } from './audio.js?v=11';
-import { ambilLaju } from './validasi.js?v=11';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig, Pegas, mudah } from './tokoh.js?v=12';
+import { barisRata, waktuKata, waktuKataSuara, SR } from './audio.js?v=12';
+import { ambilLaju } from './validasi.js?v=12';
 
 const lerp = (a, b, t) => a + (b - a) * t, jepit = (v, a, b) => Math.max(a, Math.min(b, v));
 const kanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 function acak(seed) { let x = 0; const s = String(seed); for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 8) & 0xffff) / 65536; }; }
 export const UKURAN = { '9:16': [1080, 1920], '16:9': [1920, 1080] };
-export const VERSI_RENDER = 6;
+export const VERSI_RENDER = 7;
+export const DUR_PENUTUP = 3; // kartu penutup (ajakan ikuti + kode game), detik
 /* sisipan benda: paling banyak 2 per episode, di momen petunjuk atau kejutan (twist dulu, lalu eskalasi) */
 const PRIORITAS_SISIPAN = { petunjuk: 0, jawaban: 1, twist1: 0, twist2: 1, eskalasi: 2, kejanggalan: 2, dugaan: 3, pertanyaan: 3, twist3: 4, penutup: 5 };
 export function pilihSisipanOtomatis(adegan, adaGambar = () => true, maks = 2) {
@@ -23,7 +24,7 @@ export function pilihSisipanOtomatis(adegan, adaGambar = () => true, maks = 2) {
 const muram = a => a && a.suasana === 'gelap'; // efek gelap hanya bila naskah memintanya
 
 /* ---------- rencana waktu ---------- */
-export function rencanaWaktu(paket, kitab, audio) {
+export function rencanaWaktu(paket, kitab, audio, opsi = {}) {
   const br = barisRata(paket), A = paket.adegan || [];
   let potong = audio?.potong && audio.potong.length === br.length ? audio.potong : null, dur;
   if (!potong) { // perkiraan tanpa suara
@@ -39,8 +40,13 @@ export function rencanaWaktu(paket, kitab, audio) {
     adeganT.push({ a: Math.max(ai ? adeganT[ai - 1].a + 0.5 : 0, s0) });
   }
   adeganT.forEach((x, i) => x.b = i < adeganT.length - 1 ? adeganT[i + 1].a : Math.max(dur, x.a + 2));
-  const baris = br.map((b, i) => ({ ...b, t0: potong[i][0], t1: potong[i][1], kata: waktuKata(b.teks, potong[i][0], potong[i][1]) }));
-  return { dur: adeganT.length ? adeganT[adeganT.length - 1].b : dur, adegan: adeganT, baris, adaSuara: !!(audio?.potong && audio.potong.length === br.length) };
+  const adaSuara = !!(audio?.potong && audio.potong.length === br.length), env = adaSuara ? audio.env : null;
+  // kata per baris mengikuti suara asli (jeda diam tidak diberi kata), bukan sekadar dibagi rata menurut huruf
+  const baris = br.map((b, i) => ({ ...b, t0: potong[i][0], t1: potong[i][1], kata: env ? waktuKataSuara(b.teks, potong[i][0], potong[i][1], env) : waktuKata(b.teks, potong[i][0], potong[i][1]) }));
+  // baris tampil sampai baris berikutnya mulai (tidak bertumpuk dengan baris sesudahnya)
+  baris.forEach((b, i) => { const nx = baris[i + 1]; b.tampilSampai = nx ? Math.max(b.t1 - 0.02, Math.min(b.t1 + 0.25, nx.t0 - 0.03)) : b.t1 + 0.25; });
+  const durCerita = adeganT.length ? adeganT[adeganT.length - 1].b : dur, penutup = opsi.penutup ? DUR_PENUTUP : 0;
+  return { dur: durCerita + penutup, durCerita, penutup, adegan: adeganT, baris, adaSuara };
 }
 
 /* ---------- daftar shot otomatis per adegan ---------- */
@@ -104,9 +110,9 @@ async function siapkanLatar(im, H, W, lantaiFrac) {
   const y0 = jepit(target - frac * h, H - h, 0), lantaiLayar = y0 + frac * h;
   return { tajam, sedang: buramHalus(tajam, Math.round(5 * u)), kuat: buramHalus(tajam, Math.round(12 * u)), w, h, y0, lantaiLayar, potongTegak: im.height > im.width && W > H, sempit: w < W * 1.02 };
 }
-export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:16', sisipan = null, terang = 1, merek = null, kabar = () => { } }) {
+export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:16', sisipan = null, terang = 1, merek = null, tutup = null, kabar = () => { } }) {
   const [W, H] = UKURAN[ukuran];
-  const rencana = rencanaWaktu(paket, kitab, audio);
+  const rencana = rencanaWaktu(paket, kitab, audio, { penutup: !!tutup });
   const latar = {}, tokoh = {}, benda = {};
   for (const a of paket.adegan || []) {
     const w = a.waktu === 'malam' ? 'malam' : 'siang', kunci = `${a.lokasi}:${w}`;
@@ -116,7 +122,7 @@ export async function siapkanProduksi({ paket, kitab, ASET, audio, ukuran = '9:1
   }
   const pilih = Array.isArray(sisipan) ? sisipan : (paket.adegan || []).map((_, i) => pilihSisipanOtomatis(paket.adegan, b => !!ASET[`b:${b}`]).includes(i));
   const shot = (paket.adegan || []).map((a, ai) => shotAdegan(a, ai, rencana.adegan[ai], rencana.baris, kitab.narator, !!pilih[ai]));
-  return { W, H, paket, kitab, rencana, latar, tokoh, benda, shot, audio, env: audio?.env || null, pegas: {}, terang: +terang || 1, merek };
+  return { W, H, paket, kitab, rencana, latar, tokoh, benda, shot, audio, env: audio?.env || null, pegas: {}, terang: +terang || 1, merek, tutup };
 }
 
 /* ---------- posisi tokoh di dunia ---------- */
@@ -224,7 +230,8 @@ function potongKata(kata, maksKata = 3, maksHuruf = 18) {
 const kanvasTokoh = { c: null };
 export function gambarBingkai(c, P, t, opsi = {}) {
   const W = P.W, H = P.H, A = P.paket.adegan;
-  const ai = Math.max(0, P.rencana.adegan.findIndex(x => t >= x.a && t < x.b)) || (t >= P.rencana.dur ? A.length - 1 : 0);
+  if (P.tutup && t >= P.rencana.durCerita && !opsi.beku) { gambarPenutup(c, P, t - P.rencana.durCerita, opsi); return A.length - 1; }
+  const ai0 = P.rencana.adegan.findIndex(x => t >= x.a && t < x.b), ai = ai0 >= 0 ? ai0 : t >= P.rencana.durCerita ? A.length - 1 : 0;
   const a = A[ai] || A[A.length - 1], palet = a.palet || (a.waktu === 'malam' ? 'malam' : 'siang');
   const gelap = muram(a), tata = tataTokoh(P, ai, t), kam = kamera(P, ai, t, tata), Lt = P.latar[`${a.lokasi}:${a.waktu === 'malam' ? 'malam' : 'siang'}`];
   c.save(); c.fillStyle = '#1B2A4A'; c.fillRect(0, 0, W, H);
@@ -295,7 +302,7 @@ export function gambarBingkai(c, P, t, opsi = {}) {
   if (tr > 1.001) { c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = `rgba(255,255,255,${Math.min(0.5, (tr - 1) * 0.9)})`; c.fillRect(0, 0, W, H); c.restore(); }
   else if (tr < 0.999) { c.save(); c.fillStyle = `rgba(0,0,0,${Math.min(0.6, 1 - tr)})`; c.fillRect(0, 0, W, H); c.restore(); }
   // teks kata per kata (area aman: tengah, di atas antarmuka bawah)
-  const b = P.rencana.baris.find(x => t >= x.t0 - 0.05 && t <= x.t1 + 0.25);
+  const b = P.rencana.baris.find(x => t >= x.t0 - 0.05 && t <= (x.tampilSampai ?? x.t1 + 0.25));
   if (b && opsi.teks !== false) {
     const grup = W > H ? potongKata(b.kata, 5, 32) : potongKata(b.kata), gi = grup.findIndex(g => t < g[g.length - 1].b + 0.02), gg = grup[gi < 0 ? grup.length - 1 : gi];
     const idx = gg.findIndex(k => t >= k.a && t < k.b);
@@ -305,18 +312,19 @@ export function gambarBingkai(c, P, t, opsi = {}) {
   // teks frame pertama (2 detik pertama)
   if (t < 2.2 && P.paket.teks_frame_pertama) {
     const al = t < 1.8 ? 1 : 1 - (t - 1.8) / 0.4; c.save(); c.globalAlpha = al;
-    teksBesar(c, W, H, String(P.paket.teks_frame_pertama).toUpperCase().split(/\s+/).map(w => ({ w })), -1, H * 0.17, W > H ? 90 : 118); c.restore();
+    const kataJ = String(P.paket.teks_frame_pertama).toUpperCase().split(/\s+/).map(w => ({ w })), ukJ = W > H ? 90 : 118;
+    teksBesar(c, W, H, kataJ, -1, yJudul(c, P, kataJ, ukJ), ukJ); c.restore();
   }
   // pertanyaan penutup (3,5 detik terakhir)
-  if (t > P.rencana.dur - 3.8 && P.paket.pertanyaan_penutup) {
-    const al = jepit((t - (P.rencana.dur - 3.8)) / 0.3, 0, 1); c.save(); c.globalAlpha = al;
+  if (t > P.rencana.durCerita - 3.8 && P.paket.pertanyaan_penutup && !opsi.tanpaKotak) {
+    const al = jepit((t - (P.rencana.durCerita - 3.8)) / 0.3, 0, 1); c.save(); c.globalAlpha = al;
     c.fillStyle = 'rgba(255,255,255,0.94)'; c.strokeStyle = '#2E1C24'; c.lineWidth = 8; const lebar = W > H, bw = W * (lebar ? 0.66 : 0.86), bh = H * (lebar ? 0.34 : 0.17), bx = (W - bw) / 2, by = H * (lebar ? 0.08 : 0.13);
     c.beginPath(); c.roundRect(bx, by, bw, bh, 40); c.fill(); c.stroke();
     c.fillStyle = '#E63946'; c.font = `${lebar ? 50 : 52}px "Lilita One"`; c.textAlign = 'center'; c.fillText('TULIS DI KOMENTAR 👇', W / 2, by + bh * (lebar ? 0.25 : 0.28));
     c.fillStyle = '#2E1C24'; c.font = `${lebar ? 46 : 48}px "Patrick Hand", sans-serif`; bungkus(c, P.paket.pertanyaan_penutup, W / 2, by + bh * (lebar ? 0.5 : 0.56), bw * 0.9, lebar ? 54 : 54);
     c.restore();
   }
-  gambarMerek(c, P, t, ai, kam.sh?.jenis);
+  if (!opsi.tanpaMerek) gambarMerek(c, P, t, ai, kam.sh?.jenis);
   if (opsi.tanda) { c.save(); c.globalAlpha = 0.6; c.fillStyle = '#fff'; c.font = '34px "Lilita One"'; c.textAlign = 'right'; c.fillText(opsi.tanda, W - 40, 70); c.restore(); }
   c.restore();
   return ai;
@@ -333,11 +341,27 @@ function satuMerek(c, P, x, y, h, alpha) {
   if (akun) { c.font = `${Math.round(h * 0.62)}px "Lilita One", sans-serif`; c.lineWidth = h * 0.14; c.strokeStyle = 'rgba(46,31,40,0.85)'; c.strokeText(akun, tx, y + h / 2); c.fillStyle = '#fff'; c.fillText(akun, tx, y + h / 2); }
   c.restore();
 }
+/* v1.3: watermark atas lebih tembus pandang dan lebih tinggi (bawaan y 3,5%, alfa 0,55, bisa diatur di 🏷️ Watermark),
+   supaya tidak menutup teks judul di detik pertama. Teks judul juga selalu diletakkan di bawah watermark (yJudul). */
+export const MEREK_BAWAAN = { y: 3.5, alfa: 0.55 };
+function kotakMerek(P) {
+  const W = P.W, H = P.H, lebar = W > H, h = lebar ? H * 0.056 : H * 0.036;
+  const y = H * jepit((P.merek?.y ?? MEREK_BAWAAN.y) / 100, 0.01, 0.2);
+  return { x: lebar ? W * 0.03 : W * 0.05, y, h };
+}
+/* titik tengah teks judul: di 17% tinggi layar, atau lebih rendah bila barisnya banyak dan akan menabrak watermark */
+function yJudul(c, P, kata, uk) {
+  const W = P.W, H = P.H; let y = H * 0.17;
+  c.save(); c.font = `${uk}px "Lilita One", sans-serif`; let n = 1, lebar = 0; kata.forEach(k => { const w = c.measureText(k.w + ' ').width; if (lebar + w > W * 0.84 && lebar) { n++; lebar = 0; } lebar += w; }); c.restore();
+  const tinggi = (n - 1) * uk * 1.08 + uk * 1.1;
+  if (P.merek) { const m = kotakMerek(P), atas = m.y + m.h + H * 0.012; if (y - tinggi / 2 < atas) y = atas + tinggi / 2; }
+  return y;
+}
 function gambarMerek(c, P, t, ai, jenisShot) {
   if (!P.merek) return; const W = P.W, H = P.H, lebar = W > H;
-  const tutup = P.paket.pertanyaan_penutup ? jepit((t - (P.rencana.dur - 3.8)) / 0.3, 0, 1) : 0, a = 1 - tutup; if (a <= 0) return;
-  const h = lebar ? H * 0.062 : H * 0.042;
-  satuMerek(c, P, lebar ? W * 0.03 : W * 0.05, lebar ? H * 0.05 : H * 0.085, h, 0.9 * a);
+  const tutup = P.paket.pertanyaan_penutup ? jepit((t - (P.rencana.durCerita - 3.8)) / 0.3, 0, 1) : 0, a = 1 - tutup; if (a <= 0) return;
+  const m = kotakMerek(P), h = m.h, alfa = jepit(+(P.merek.alfa ?? MEREK_BAWAAN.alfa) || MEREK_BAWAAN.alfa, 0.15, 1);
+  satuMerek(c, P, m.x, m.y, h, alfa * a);
   if (P.merek.samar !== false && jenisShot !== 'dekat' && jenisShot !== 'sisipan') { const q = posisiSamar(P, ai, h * 0.72); if (q) satuMerek(c, P, q[0], q[1], h * 0.72, 0.26 * a); }
 }
 /* tempat tanda samar per adegan: calon tempat digilir per adegan, dipilih yang tidak mengenai kepala tokoh mana pun
@@ -352,6 +376,46 @@ function posisiSamar(P, ai, h) {
   const lebarM = h * 9.5, kena = ([px, py]) => { const x0 = W * px, y0 = H * py, x1 = x0 + lebarM, y1 = y0 + h; return kepala.some(([a, b, c2, d]) => x0 < c2 && x1 > a && y0 < d && y1 > b); };
   let pilih = null; for (let k = 0; k < pos.length && !pilih; k++) { const p = pos[(ai + k) % pos.length]; if (!kena(p)) pilih = p; }
   return cache[ai] = pilih ? [W * pilih[0], H * pilih[1]] : null;
+}
+/* kartu penutup (v1.3), 3 detik setelah cerita: ajakan IKUTI/SUBSCRIBE + kode game Short ini. Tanpa suara baru:
+   hanya teks dan efek (ding saat muncul, pop saat kode muncul). Latarnya bingkai terakhir cerita yang dibekukan. */
+function bekuAkhir(P) {
+  if (P.beku) return P.beku;
+  const W = P.W, H = P.H, k = kanvas(W / 2, H / 2), x = k.getContext('2d');
+  try { x.setTransform(0.5, 0, 0, 0.5, 0, 0); gambarBingkai(x, P, Math.max(0, P.rencana.durCerita - 0.05), { beku: true, teks: false, tanpaKotak: true, tanpaMerek: true, skala: 0.5 }); } catch (e) { x.fillStyle = '#1B2A4A'; x.fillRect(0, 0, W, H); }
+  return P.beku = buramHalus(k, 10);
+}
+function gambarPenutup(c, P, u, opsi = {}) {
+  const W = P.W, H = P.H, lebar = W > H, T = P.tutup || {}, s1 = Math.min(W, H) / 1080;
+  c.save(); c.setTransform(c.getTransform());
+  c.drawImage(bekuAkhir(P), 0, 0, W, H);
+  c.fillStyle = 'rgba(22,14,30,0.62)'; c.fillRect(0, 0, W, H);
+  const muncul = mudah(jepit(u / 0.35, 0, 1)), sk = 0.85 + 0.15 * muncul, cx = W / 2;
+  c.globalAlpha = jepit(u / 0.2, 0, 1); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  const blokY = lebar ? H * 0.2 : H * 0.24;
+  // logo + akun
+  const r = (lebar ? 70 : 96) * s1;
+  if (P.merek?.logo) { c.save(); c.translate(cx, blokY); c.scale(sk, sk); c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.clip(); c.fillStyle = '#FFE8C2'; c.fillRect(-r, -r, 2 * r, 2 * r); c.drawImage(P.merek.logo, -r, -r, 2 * r, 2 * r); c.restore(); c.lineWidth = 8 * s1; c.strokeStyle = '#fff'; c.beginPath(); c.arc(cx, blokY, r * sk, 0, Math.PI * 2); c.stroke(); }
+  const garis = (teks, y, uk, isi = '#fff', tepi = '#2E1C24') => { c.font = `${Math.round(uk * s1)}px "Lilita One", sans-serif`; c.lineWidth = uk * s1 * 0.16; c.strokeStyle = tepi; c.strokeText(teks, cx, y); c.fillStyle = isi; c.fillText(teks, cx, y); };
+  const yA = blokY + r + (lebar ? 60 : 90) * s1;
+  c.save(); c.translate(cx, yA); c.scale(sk, sk); c.translate(-cx, -yA); garis(T.ajakan || 'IKUTI / SUBSCRIBE', yA, lebar ? 92 : 112, '#FFE066'); c.restore();
+  if (T.akun) garis(T.akun, yA + (lebar ? 90 : 120) * s1, lebar ? 60 : 72);
+  if (T.sub) { c.font = `${Math.round((lebar ? 40 : 50) * s1)}px "Patrick Hand", sans-serif`; c.fillStyle = '#F4EBD0'; c.fillText(T.sub, cx, yA + (lebar ? 150 : 200) * s1, W * 0.86); }
+  // tiket kode game
+  if (T.kode) {
+    const tMuncul = jepit((u - 0.45) / 0.3, 0, 1); if (tMuncul > 0) {
+      const bw = lebar ? W * 0.5 : W * 0.84, bh = (lebar ? 230 : 330) * s1, by = lebar ? H * 0.6 : H * 0.6, bx = cx - bw / 2, denyut = 1 + 0.03 * Math.sin(Math.max(0, u - 0.75) * 7);
+      c.save(); c.globalAlpha = tMuncul; c.translate(cx, by + bh / 2); c.scale((0.8 + 0.2 * mudah(tMuncul)) * denyut, (0.8 + 0.2 * mudah(tMuncul)) * denyut); c.translate(-cx, -(by + bh / 2));
+      c.fillStyle = '#FFF6E0'; c.strokeStyle = '#2E1C24'; c.lineWidth = 8 * s1; c.beginPath(); c.roundRect(bx, by, bw, bh, 36 * s1); c.fill(); c.stroke();
+      c.setLineDash([18 * s1, 14 * s1]); c.lineWidth = 4 * s1; c.strokeStyle = '#E8A33D'; c.beginPath(); c.roundRect(bx + 18 * s1, by + 18 * s1, bw - 36 * s1, bh - 36 * s1, 24 * s1); c.stroke(); c.setLineDash([]);
+      c.fillStyle = '#E63946'; c.font = `${Math.round((lebar ? 44 : 52) * s1)}px "Lilita One", sans-serif`; c.fillText('🎮 KODE GAME SHORT INI', cx, by + bh * 0.22);
+      c.font = `${Math.round((lebar ? 104 : 128) * s1)}px "Lilita One", sans-serif`; c.lineWidth = 12 * s1; c.strokeStyle = '#2E1C24'; c.strokeText(T.kode, cx, by + bh * 0.52, bw * 0.9); c.fillStyle = '#FFC53D'; c.fillText(T.kode, cx, by + bh * 0.52, bw * 0.9);
+      c.fillStyle = '#2E1C24'; c.font = `${Math.round((lebar ? 36 : 42) * s1)}px "Patrick Hand", sans-serif`; c.fillText(T.game || 'Ketik di game "Bertahan Sampai Gajian"', cx, by + bh * 0.8, bw * 0.92);
+      c.restore();
+      if (T.tautan) { c.font = `${Math.round((lebar ? 38 : 46) * s1)}px "Patrick Hand", sans-serif`; c.fillStyle = '#fff'; c.fillText(T.tautan, cx, by + bh + (lebar ? 50 : 70) * s1, W * 0.9); }
+    }
+  }
+  c.restore();
 }
 function bungkus(c, teks, x, y, maks, lh) {
   const w = String(teks).split(/\s+/), baris = []; let cur = '';
@@ -401,9 +465,37 @@ function gambarLatar(c, P, Lt, kam, kab, tata) {
 }
 
 /* ---------- audio campuran ---------- */
-export async function campurAudio(P, setelan) {
-  const dur = P.rencana.dur, oc = new OfflineAudioContext(2, Math.ceil(SR * dur), SR);
-  if (P.audio?.data) { const b = oc.createBuffer(1, P.audio.data.length, SR); b.copyToChannel(P.audio.data, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(0); }
+/* efek bawaan (v1.3) bila Bapak belum mengunggah file efeknya: dibuat dari derau dan nada, sangat pendek */
+export function efekBawaan(oc, nama) {
+  const sr = oc.sampleRate, d = { whoosh: 0.55, ding: 0.9, pop: 0.18, dum: 0.7, jangkrik: 1.2, langkah: 0.6, pintu: 0.5, notif: 0.45 }[nama] || 0.4;
+  const n = Math.ceil(sr * d), b = oc.createBuffer(1, n, sr), x = b.getChannelData(0); let acak = 12345, lalu = 0;
+  const noise = () => { acak = (acak * 1103515245 + 12345) & 0x7fffffff; return acak / 0x3fffffff - 1; };
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, u = t / d; let v = 0;
+    if (nama === 'whoosh') { const nz = noise(); lalu += (nz - lalu) * (0.04 + 0.25 * Math.sin(Math.PI * u)); v = lalu * Math.sin(Math.PI * u) ** 1.5 * 2.2; }
+    else if (nama === 'ding') v = (Math.sin(2 * Math.PI * 1320 * t) * 0.6 + Math.sin(2 * Math.PI * 2640 * t) * 0.25) * Math.exp(-t * 5);
+    else if (nama === 'pop') v = Math.sin(2 * Math.PI * (300 + 900 * Math.exp(-t * 40)) * t) * Math.exp(-t * 30);
+    else if (nama === 'dum') v = Math.sin(2 * Math.PI * (55 + 40 * Math.exp(-t * 8)) * t) * Math.exp(-t * 4) * 1.2;
+    else if (nama === 'jangkrik') v = Math.sin(2 * Math.PI * 4400 * t) * (Math.sin(2 * Math.PI * 30 * t) > 0.3 ? 1 : 0) * (Math.floor(t * 3) % 2 ? 0 : 0.35);
+    else if (nama === 'langkah') { const f = (t * 3.3) % 1; v = noise() * Math.exp(-f * 30) * 0.8; }
+    else if (nama === 'pintu') v = noise() * Math.exp(-t * 9) * 0.6 + Math.sin(2 * Math.PI * 90 * t) * Math.exp(-t * 12) * 0.8;
+    else if (nama === 'notif') v = Math.sin(2 * Math.PI * (t < 0.16 ? 988 : 1319) * t) * Math.exp(-((t < 0.16 ? t : t - 0.16)) * 9) * 0.55;
+    else v = noise() * Math.exp(-t * 10) * 0.5;
+    x[i] = Math.max(-1, Math.min(1, v * 0.7));
+  }
+  return b;
+}
+async function bufferEfek(oc, nama) {
+  const blob = await idb('sfx__' + nama);
+  if (blob) { try { return await oc.decodeAudioData(await blob.arrayBuffer()); } catch (e) { } }
+  return efekBawaan(oc, nama);
+}
+/* efek pembuka di detik 0 video (v1.3): efek pertama adegan 1, atau whoosh bila adegan 1 tidak punya efek */
+export const efekPembuka = P => (P.paket.adegan?.[0]?.sfx || [])[0] || 'whoosh';
+/* geser = detik kosong di awal video (sampul 0,5 detik): suara cerita mulai setelah geser, efek pembuka tetap di detik 0 */
+export async function campurAudio(P, setelan, geser = 0) {
+  const dur = P.rencana.dur + geser, oc = new OfflineAudioContext(2, Math.ceil(SR * dur), SR);
+  if (P.audio?.data) { const b = oc.createBuffer(1, P.audio.data.length, SR); b.copyToChannel(P.audio.data, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(geser); }
   const volM = setelan?.volMusik ?? 0.16, volS = setelan?.volSfx ?? 0.7;
   // musik per rangkaian adegan dengan suasana musik sama, turun saat ada ucapan
   const A = P.paket.adegan; let i = 0;
@@ -412,19 +504,24 @@ export async function campurAudio(P, setelan) {
     const blob = await idb('mus__' + (A[i].musik || 'santai')) || await idb('mus__santai');
     if (blob) {
       try {
-        const buf = await oc.decodeAudioData(await blob.arrayBuffer()), t0 = P.rencana.adegan[i].a, t1 = P.rencana.adegan[j].b;
+        const buf = await oc.decodeAudioData(await blob.arrayBuffer()), t0 = P.rencana.adegan[i].a + geser, t1 = P.rencana.adegan[j].b + geser;
         const src = oc.createBufferSource(); src.buffer = buf; src.loop = true; const g = oc.createGain(); src.connect(g); g.connect(oc.destination);
         g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(volM, t0 + 0.6);
-        for (const b of P.rencana.baris) if (b.t0 >= t0 && b.t1 <= t1) { g.gain.setTargetAtTime(volM * 0.45, Math.max(t0, b.t0 - 0.15), 0.08); g.gain.setTargetAtTime(volM, b.t1 + 0.1, 0.25); }
+        for (const b0 of P.rencana.baris) { const b = { t0: b0.t0 + geser, t1: b0.t1 + geser }; if (b.t0 >= t0 && b.t1 <= t1) { g.gain.setTargetAtTime(volM * 0.45, Math.max(t0, b.t0 - 0.15), 0.08); g.gain.setTargetAtTime(volM, b.t1 + 0.1, 0.25); } }
         g.gain.setValueAtTime(volM, Math.max(t0, t1 - 0.6)); g.gain.linearRampToValueAtTime(0, t1); src.start(t0); src.stop(t1);
       } catch (e) { console.warn('musik', e); }
     }
     i = j + 1;
   }
+  const efek = async (nama, t, vol = volS) => { try { const buf = await bufferEfek(oc, nama), s = oc.createBufferSource(), g = oc.createGain(); s.buffer = buf; g.gain.value = vol; s.connect(g); g.connect(oc.destination); s.start(Math.max(0, t)); } catch (e) { } };
+  // efek pembuka tepat di detik 0 (penonton langsung mendengar sesuatu, termasuk saat bingkai sampul)
+  await efek(efekPembuka(P), 0);
   for (let ai = 0; ai < A.length; ai++) for (const [k, nama] of (A[ai].sfx || []).entries()) {
-    const blob = await idb('sfx__' + nama); if (!blob) continue;
-    try { const buf = await oc.decodeAudioData(await blob.arrayBuffer()), s = oc.createBufferSource(), g = oc.createGain(); s.buffer = buf; g.gain.value = volS; s.connect(g); g.connect(oc.destination); s.start(P.rencana.adegan[ai].a + 0.15 + k * 0.5); } catch (e) { }
+    if (ai === 0 && k === 0) continue; // sudah dipakai sebagai efek pembuka
+    await efek(nama, P.rencana.adegan[ai].a + geser + (ai === 0 ? 0.5 * k : 0.15 + k * 0.5));
   }
+  // kartu penutup: ding saat muncul, pop saat kode game muncul (tanpa suara ucapan)
+  if (P.tutup) { const tp = P.rencana.durCerita + geser; await efek('ding', tp + 0.05, Math.max(0.5, volS)); if (P.tutup.kode) await efek('pop', tp + 0.5, Math.max(0.5, volS)); }
   return await oc.startRendering();
 }
 
@@ -450,7 +547,7 @@ export async function renderMp4(P, { epId, ukuran = '9:16', fps = 30, setelan, k
   // sampul di awal video (opsional): bingkai pertama selama 0,5 detik, suara bergeser 0,5 detik
   const nSampul = sampul ? Math.round(fps * 0.5) : 0, geserSuara = nSampul / fps;
   kabar({ siapkanSuara: true });
-  const audio = await campurAudio(P, setelan);
+  const audio = await campurAudio(P, setelan, geserSuara);
   let acfg = null; if (window.AudioEncoder) { try { const x = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 160000 }; if ((await AudioEncoder.isConfigSupported(x)).supported) acfg = x; } catch { } }
   const mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: fps }, ...(acfg ? { audio: { codec: 'aac', numberOfChannels: 2, sampleRate: SR } } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
   let galat = null;
@@ -458,7 +555,7 @@ export async function renderMp4(P, { epId, ukuran = '9:16', fps = 30, setelan, k
   ve.configure({ ...cfg, avc: { format: 'avc' } });
   if (acfg) {
     const ae = new AudioEncoder({ output: (ch, m) => mux.addAudioChunk(ch, m), error: e => galat = e }); ae.configure(acfg);
-    const L = audio.getChannelData(0), Rr = audio.getChannelData(1), N = 1024, pad = Math.round(geserSuara * SR), tot = audio.length + pad;
+    const L = audio.getChannelData(0), Rr = audio.getChannelData(1), N = 1024, pad = 0, tot = audio.length;
     for (let i = 0; i < tot; i += N) { const n = Math.min(N, tot - i), data = new Float32Array(n * 2); for (let k = 0; k < n; k++) { const q = i + k - pad; if (q >= 0) { data[k] = L[q]; data[n + k] = Rr[q]; } } const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i / SR * 1e6), data }); ae.encode(ad); ad.close(); }
     await ae.flush(); ae.close();
   }

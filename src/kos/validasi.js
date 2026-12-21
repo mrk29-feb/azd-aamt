@@ -1,5 +1,5 @@
 /* Studio Kos · pemeriksa paket episode. Merah memblokir, kuning disarankan, biru info. Aset yang belum ada ditandai sebelum produksi. */
-import { AKSI, SUASANA, MUSIK, SFX, PALET, NILAI_MIN, KRITERIA_PAKET, KRITERIA_IDE, FORMAT, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG } from './data.js?v=11';
+import { AKSI, SUASANA, MUSIK, SFX, PALET, NILAI_MIN, KRITERIA_PAKET, KRITERIA_IDE, FORMAT, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG } from './data.js?v=12';
 const s = v => String(v ?? '').trim();
 const kata = t => s(t).split(/\s+/).filter(Boolean).length;
 export const KPS = 1.95; // cadangan: kata per detik suara Gemini dengan arahan gaya (termasuk jeda di dalam kalimat)
@@ -115,6 +115,10 @@ export function periksaPaket(p, kitab, aset, format = 'shorts') {
     ['dugaan', 'petunjuk'].forEach(b => { if (!ad.some(a => a.beat === b)) kuning.push(`Tidak ada adegan ber-beat "${b}".`); });
     if (urut.some((v, i) => v >= 0 && i && urut.slice(0, i).some(w => w > v && !(w === 2 && v === 1)))) kuning.push('Urutan ketukan tidak runtut (kejanggalan → dugaan → petunjuk → jawaban → penutup).');
     if (ad[0] && ad[0].beat !== 'kejanggalan') kuning.push('Adegan pertama sebaiknya ber-beat "kejanggalan".');
+    // v1.3: kalimat jembatan saat pindah tempat, dan cek mandiri penulis
+    ad.forEach((a, i) => { if (!i || a.lokasi === ad[i - 1].lokasi || !kitab.lokasi[a.lokasi]) return; const b0 = (a.baris || [])[0]; const kata2 = String(kitab.lokasi[a.lokasi].nama || a.lokasi).toLowerCase().split(/[^a-z0-9]+/).filter(k => k.length >= 4 && !['depan', 'dalam', 'bersama'].includes(k));
+      if (b0 && kata2.length && !kata2.some(k => s(b0.teks).toLowerCase().includes(k)) && !/\b(ke|di|sampai|pindah|malamnya|paginya|sorenya|besoknya|lalu)\b/i.test(s(b0.teks))) kuning.push(`Adegan ${a.no ?? i + 1} pindah ke ${kitab.lokasi[a.lokasi].nama} tanpa kalimat jembatan (baris pertamanya tidak menyebut tempat baru).`); });
+    if (!p.cek_mandiri) kuning.push('Paket tanpa "cek_mandiri": penulis belum mengecek naskah sebagai tiga penonton dan merevisi sekali.');
     const tokohUnik = new Set(ad.flatMap(a => (a.tokoh || []).map(t => t.id)).filter(x => x !== narator)); if (tokohUnik.size > 4) kuning.push(`${tokohUnik.size} tokoh tampil sepanjang episode; penonton sulit mengikuti lebih dari 3–4 wajah.`);
   } else if (tw.length < 1) kuning.push('Paket lama tanpa "inti" dan tanpa twist.');
   if (!s(p.pertanyaan_penutup).endsWith('?')) merah.push('"pertanyaan_penutup" harus berupa pertanyaan (diakhiri "?").');
@@ -191,16 +195,21 @@ export function periksaCocok(d) {
   if (!arr || !arr.length) throw new Error('Bukan jawaban cek inti (format "cocok-inti").');
   return { cocok: arr.map(c => ({ nama: s(c.nama), cocok: c.cocok === true || c.cocok === 'true' || c.cocok === 'ya', alasan: s(c.alasan) })) };
 }
-/* lolos bila: tidak ada baris membingungkan, minimal 2 penonton menonton sampai habis dan merasakan momen "oh iya",
-   dan (bila cek inti sudah ada) ketiganya menangkap jawaban yang dimaksud */
+/* v1.3: lolos bila minimal 2 dari 3 penonton MENANGKAP INTI (cek inti cocok) DAN merasakan momen "oh iya".
+   Baris membingungkan dan penonton yang pergi tidak lagi menggagalkan: jadi saran perbaikan (boleh diabaikan). */
+export const LOLOS_MIN = 2;
 export function nilaiPenonton(h, c) {
   if (!h) return null;
   const bingung = h.penonton.reduce((x, p) => x + p.baris_bingung.length, 0), habis = h.penonton.filter(p => !p.pergi_di_baris).length, oh = h.penonton.filter(p => p.oh_iya).length;
+  const cocokNama = c ? new Set(c.cocok.filter(x => x.cocok).map(x => x.nama.toLowerCase())) : null;
   const cocok = c ? c.cocok.filter(x => x.cocok).length : null;
-  const alasan = [];
-  if (bingung) alasan.push(`${bingung} baris membingungkan`);
-  if (habis < 2) alasan.push(`hanya ${habis} dari 3 penonton menonton sampai habis`);
-  if (oh < 2) alasan.push(`hanya ${oh} dari 3 penonton merasakan momen "oh iya"`);
-  if (c && cocok < h.penonton.length) alasan.push(`${h.penonton.length - cocok} penonton salah menangkap jawabannya`);
-  return { bingung, habis, oh, cocok, lolos: !alasan.length && cocok !== null, tungguCocok: cocok === null, alasan };
+  // penonton yang menangkap inti dan merasakan "oh iya" sekaligus (dicocokkan lewat nama; bila nama tidak cocok, lewat urutan)
+  const tangkap = c ? h.penonton.filter((p, i) => p.oh_iya && (cocokNama.has(p.nama.toLowerCase()) || (!c.cocok.some(x => x.nama.toLowerCase() === p.nama.toLowerCase()) && c.cocok[i]?.cocok))).length : null;
+  const alasan = [], saran = [];
+  if (c && tangkap < LOLOS_MIN) alasan.push(`baru ${tangkap} dari 3 penonton yang menangkap inti sekaligus merasakan momen "oh iya" (minimal ${LOLOS_MIN})`);
+  if (bingung) saran.push(`${bingung} baris membingungkan`);
+  if (habis < 3) saran.push(`${3 - habis} penonton pergi sebelum habis`);
+  if (oh < 3) saran.push(`${3 - oh} penonton tidak merasakan momen "oh iya"`);
+  if (c && cocok < h.penonton.length) saran.push(`${h.penonton.length - cocok} penonton salah menangkap jawabannya`);
+  return { bingung, habis, oh, cocok, tangkap, lolos: c ? tangkap >= LOLOS_MIN : false, tungguCocok: !c, alasan, saran };
 }

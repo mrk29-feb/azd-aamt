@@ -217,6 +217,58 @@ export function waktuKata(teks, t0, t1) {
   const w = s(teks).split(/\s+/).filter(Boolean), bobot = w.map(x => x.replace(/[^\p{L}\p{N}]/gu, '').length + 1.5), tot = bobot.reduce((a, b) => a + b, 0) || 1;
   let acc = 0; return w.map((x, i) => { const a = t0 + (t1 - t0) * acc / tot; acc += bobot[i]; return { w: x, a, b: t0 + (t1 - t0) * acc / tot }; });
 }
+/* waktu kata mengikuti suara asli (v1.3): di dalam satu baris, jeda yang benar-benar diam (koma, titik, napas) tidak
+   diberi kata. Batas frasa (tanda baca) ditempelkan ke jeda yang paling cocok dengan pemrograman dinamis, lalu kata
+   di tiap frasa dibagi hanya ke bagian yang bersuara. Tanpa amplop suara: sama seperti waktuKata (sebanding huruf). */
+export function waktuKataSuara(teks, t0, t1, env, hz = 100) {
+  const w = s(teks).split(/\s+/).filter(Boolean); if (!env || !w.length || t1 - t0 < 0.3) return waktuKata(teks, t0, t1);
+  const bobot = w.map(x => x.replace(/[^\p{L}\p{N}]/gu, '').length + 1.5);
+  // jeda diam di dalam baris (ambang dari puncak suara baris itu sendiri)
+  const a0 = Math.max(0, Math.floor(t0 * hz)), a1 = Math.min(env.length, Math.ceil(t1 * hz)); if (a1 - a0 < 5) return waktuKata(teks, t0, t1);
+  const urut = Array.from(env.slice(a0, a1)).sort((x, y) => x - y), p90 = urut[Math.floor(urut.length * 0.9)] || 0, amb = Math.max(0.01, p90 * 0.1);
+  const jeda = []; let m = -1;
+  for (let k = a0; k <= a1; k++) { const diam = k < a1 && env[k] < amb; if (diam && m < 0) m = k; if (!diam && m >= 0) { const a = m / hz, b = k / hz; if (b - a >= 0.12 || (b - a >= 0.03 && (a <= t0 + 0.011 || b >= t1 - 0.011))) jeda.push({ a, b, dur: b - a }); m = -1; } }
+  // awal dan akhir suara sesungguhnya di dalam baris
+  let s0 = t0, s1 = t1; const kepala = jeda.find(j => j.a <= t0 + 0.011), ekor = jeda.find(j => j.b >= t1 - 0.011);
+  if (kepala) s0 = Math.min(kepala.b, t1 - 0.2); if (ekor && ekor !== kepala) s1 = Math.max(ekor.a, s0 + 0.2);
+  const dalam = jeda.filter(j => j.dur >= 0.12 && j.a > s0 + 0.05 && j.b < s1 - 0.05);
+  // frasa: dipisah setelah kata bertanda baca
+  const fr = []; let cur = [];
+  w.forEach((x, i) => { cur.push(i); if (/[.,!?;:…]["')]*$/.test(x) && i < w.length - 1) { fr.push(cur); cur = []; } }); if (cur.length) fr.push(cur);
+  const wf = fr.map(f => f.reduce((x, i) => x + bobot[i], 0));
+  // pilih jeda untuk tiap batas frasa (boleh tidak ada jeda: batas jatuh di tengah suara)
+  const K = fr.length - 1, batas = [];
+  if (K > 0 && dalam.length) {
+    const totW = wf.reduce((x, y) => x + y, 0), harap = []; let acc = 0; const bersih = s1 - s0 - dalam.reduce((x, j) => x + j.dur, 0);
+    for (let k = 0; k < K; k++) { acc += wf[k]; harap.push(acc / totW); }
+    // posisi jeda dalam "waktu bersuara" kumulatif
+    const posJ = dalam.map(j => { let v = j.a - s0; for (const q of dalam) if (q.b <= j.a) v -= q.dur; return Math.max(0, v) / Math.max(0.1, bersih); });
+    const C = dalam.length, INF = 1e9, f = Array.from({ length: K + 1 }, () => new Float64Array(C + 1).fill(INF)), dari = Array.from({ length: K + 1 }, () => new Int32Array(C + 1).fill(-1));
+    // f[k][c]: k batas pertama sudah ditempatkan, memakai jeda < c. Batas boleh "tanpa jeda" (biaya tetap).
+    for (let c = 0; c <= C; c++) f[0][c] = 0;
+    for (let k = 1; k <= K; k++) for (let c = 0; c <= C; c++) {
+      if (c > 0 && f[k][c - 1] < f[k][c]) { f[k][c] = f[k][c - 1]; dari[k][c] = -2; } // jeda c-1 tidak dipakai
+      const tanpa = f[k - 1][c] + 0.06; if (tanpa < f[k][c]) { f[k][c] = tanpa; dari[k][c] = -3; }
+      if (c > 0) { const d = posJ[c - 1] - harap[k - 1], v = f[k - 1][c - 1] + d * d * 3 - Math.min(0.6, dalam[c - 1].dur) * 0.4; if (v < f[k][c]) { f[k][c] = v; dari[k][c] = c - 1; } }
+    }
+    const pakai = new Array(K).fill(null); for (let k = K, c = C; k > 0;) { const d = dari[k][c]; if (d === -2) c--; else if (d === -3) k--; else { pakai[k - 1] = dalam[d]; k--; c = d; } if (c < 0) break; }
+    for (let k = 0; k < K; k++) batas.push(pakai[k]);
+  } else for (let k = 0; k < K; k++) batas.push(null);
+  // ruas waktu tiap frasa; frasa tanpa jeda di batasnya dibagi menurut huruf di ruas bersama
+  const ruas = []; let mulai = s0, kel = [];
+  const tutupKel = (akhir) => { const tot = kel.reduce((x, i) => x + wf[i], 0) || 1; let t = mulai; kel.forEach(i => { const d = (akhir - mulai) * wf[i] / tot; ruas[i] = [t, t + d]; t += d; }); kel = []; };
+  fr.forEach((_, i) => { kel.push(i); if (i < K && batas[i]) { tutupKel(batas[i].a); mulai = batas[i].b; } }); tutupKel(s1);
+  // kata di tiap frasa: hanya di bagian bersuara (jeda diam lain di dalam frasa dilewati)
+  const out = new Array(w.length);
+  fr.forEach((f, i) => {
+    const [ra, rb] = ruas[i], diam = dalam.filter(j => j.a >= ra + 0.02 && j.b <= rb - 0.02 && !batas.includes(j)), bag = []; let t = ra;
+    diam.forEach(j => { if (j.a > t) bag.push([t, j.a]); t = j.b; }); if (rb > t) bag.push([t, rb]);
+    const panjang = bag.reduce((x, [a, b]) => x + b - a, 0) || (rb - ra), tot = f.reduce((x, k) => x + bobot[k], 0) || 1;
+    const peta = u => { let sisa = u * panjang; for (const [a, b] of bag) { if (sisa <= b - a + 1e-9) return a + sisa; sisa -= b - a; } return rb; };
+    let acc = 0; f.forEach(k => { const a = peta(acc / tot); acc += bobot[k]; out[k] = { w: w[k], a, b: peta(acc / tot) }; });
+  });
+  return out;
+}
 /* WAV 16-bit dari Float32 mono */
 export function keWav(data, sr = SR) {
   const buf = new ArrayBuffer(44 + data.length * 2), v = new DataView(buf), tulis = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };

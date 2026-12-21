@@ -1,6 +1,6 @@
 /* Studio Kos v1.1 · data bawaan: Kitab dunia Kos Tanggal Tua (konsep baru 20 Des 2026), suara terkunci,
    kitab warna, lokasi, benda sisipan, dan spesifikasi paket aset. Semua bisa diubah di tab Kitab. */
-export const VERSI = '1.2.2';
+export const VERSI = '1.3.0';
 
 /* 5 palet dari kitab-warna-v1: langit, latar utama, bayangan, aksen cahaya, warna tokoh yang menonjol */
 export const PALET = {
@@ -165,3 +165,16 @@ export const SUASANA = { '': 'tanpa', kabut: 'kabut tipis', partikel: 'debu/kuna
 export const MUSIK = ['santai', 'lucu', 'tegang', 'misteri', 'haru'];
 export const SFX = ['whoosh', 'ding', 'pop', 'dum', 'jangkrik', 'langkah', 'pintu', 'notif'];
 export const SHOT = ['lebar', 'sedang', 'dekat'];
+
+/* kode game per Short (v1.3), sama persis dengan daftar di game "Bertahan Sampai Gajian" (repo game-kos, js/kode.js).
+   Kode tampil di kartu penutup video, komentar sematan, dan deskripsi. Pemain mengetiknya di menu 🔑 Kode Pak RT untuk
+   mendapat Kartu Emas cerita itu dan satu kartu warga di Album Warga. cari = kata di judul episode untuk usulan otomatis. */
+export const KODE_GAME = [
+  { kode: 'AMPLOP', short: 'Bu Tagih dan kertas tanpa nama (Short 1)', emas: 'Pak RT Turun Tangan', warga: 'Bu Tagih', cari: /bu tagih|kertas tanpa nama|amplop/i },
+  { kode: 'PARKIR', short: 'Parkir Dodo yang tidak ditagih', emas: 'Pak Parkir Muncul Tiba-tiba', warga: 'Pak Parkir', cari: /parkir/i },
+  { kode: 'RAMAI', short: 'Konter tutup tiap Sabtu, gang malah ramai', emas: 'Layar Tancap Sabtu Malam', warga: 'Bang Konter', cari: /konter|layar|sabtu|ramai/i },
+  { kode: 'KERUPUK', short: 'Mbah Kapan pasang tenda hajatan', emas: 'Kerupuk Mbah Kapan', warga: 'Mbah Kapan', cari: /mbah|kapan|tenda|hajatan/i },
+  { kode: 'SENTER', short: 'Pak Hansip menyorot jalan kosong', emas: 'Senter Pak Hansip', warga: 'Pak Hansip', cari: /hansip|senter|ronda/i },
+  { kode: 'PUTARBALIK', short: 'Salah jalan, warga yang dimarahi', emas: 'Jalan Satu Arah', warga: 'Pengendara Lawan Arah', cari: /lawan arah|salah jalan|satu arah|putar balik/i },
+];
+export const usulKode = judul => (KODE_GAME.slice(1).concat(KODE_GAME[0]).find(k => k.cari.test(String(judul || ''))) || {}).kode || ''; // AMPLOP dicek terakhir

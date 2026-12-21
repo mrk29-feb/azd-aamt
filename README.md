@@ -140,6 +140,8 @@ Komik episodik ala Detective Conan untuk **carousel foto** (IG, FB, TikTok mode 
 
 ## Studio Kos (`kos.html`) · v1.1
 
+**v1.3.0 (21 Des 2026):** watermark atas lebih tembus pandang dan lebih tinggi (atur di 🏷️ Watermark), judul detik pertama selalu di bawah watermark; kartu penutup 3 detik (IKUTI/SUBSCRIBE + kode game episode, teks + efek, tanpa suara baru; kode per episode di 🎬 Produksi, daftar `KODE_GAME` di src/kos/data.js sama dengan js/kode.js di repo game-kos); kata subtitle mengikuti suara asli (jeda diam di dalam baris dilewati, `waktuKataSuara` di audio.js); efek pembuka di detik 0 (efek bawaan sintetis bila file efek belum diunggah); caption semua platform memuat pertanyaan A/B penutup dan kode game; uji tiga penonton lolos bila ≥2 penonton menangkap inti + "oh iya" (baris bingung jadi saran); prompt naskah memuat aturan kejelasan + cek mandiri dan satu revisi; 🔁 Penyesuaian suara hanya meminta ucapan (bisa dari file jawaban) dan tidak terhalang masalah lama naskah.
+
 Konsep baru Kos Tanggal Tua (kanal YouTube "Kos Tanggal Tua"): **satu naskah → Shorts vertikal 1080×1920 2–3 menit dengan animasi 2D bergerak + teks semua platform + episode komik**. Tanpa AI di dalam dasbor (prompt disalin ke ChatGPT/Gemini/AI Studio). Data di IndexedDB `studio-kos` (ikut 💾 Cadangan semua). Studio Animasi lama tetap ada sebagai arsip.
 
 - **📖 Kitab** (src/kos/data.js): dunia, Gang Kenanga, tokoh dengan watak (ingin/cela/sisi lembut), suara terkunci (Pak RT narator Achird, Dodo Puck, Tata Leda, Bu Tagih Kore, Pak Irit Gacrux, Mbah Kapan Vindemiatrix; bisa diubah), figuran + 3 slot tamu, 13 lokasi, 20 benda, volume (Vol.2 "Rahasia Tetangga" aktif), kitab warna 5 palet (maks 2 per episode).

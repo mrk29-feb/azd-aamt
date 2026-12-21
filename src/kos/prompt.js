@@ -1,6 +1,6 @@
 /* Studio Kos · prompt penulis (ChatGPT) dan juri (Gemini). Dasbor tidak memanggil AI: prompt disalin, jawaban JSON ditempel. */
-import { PENONTON, POLA_JUDUL, CONTOH_JUDUL, KRITERIA_IDE, KRITERIA_PAKET, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG, NILAI_MIN, AKSI, SUASANA, MUSIK, SFX, PALET, ATURAN_WARNA } from './data.js?v=11';
-import { fmt, targetKata } from './validasi.js?v=11';
+import { PENONTON, POLA_JUDUL, CONTOH_JUDUL, KRITERIA_IDE, KRITERIA_PAKET, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG, NILAI_MIN, AKSI, SUASANA, MUSIK, SFX, PALET, ATURAN_WARNA } from './data.js?v=12';
+import { fmt, targetKata } from './validasi.js?v=12';
 export const BLOK_JSON = 'Tulis SELURUH jawabanmu di dalam SATU blok kode ```json ... ``` supaya bisa langsung disalin. Jangan menulis apa pun di luar blok kode itu.';
 const s = v => String(v ?? '').trim();
 
@@ -33,6 +33,15 @@ ATURAN CERITA (wajib):
 9. Tema volume aktif: Vol.${volumeAktif(kitab).no} "${volumeAktif(kitab).judul}" (${volumeAktif(kitab).isi}).
 
 IDE YANG PASTI GAGAL (jangan ditulis): dua misteri sekaligus; jawaban yang butuh kilas balik panjang; jawaban dari kebetulan atau salah paham teknis; lelucon yang mengejek orang; tokoh baru yang muncul tiba-tiba sebagai jawaban; kejanggalan yang tidak bisa digambar dalam satu adegan; penutup yang berceramah.`;
+/* v1.3: aturan kejelasan yang sama dengan yang dinilai tiga penonton (Raka, Sinta, Bu Rina), plus cek mandiri dan
+   satu revisi sebelum paket dikirim. Dipakai di prompt naskah, revisi dari penonton, dan penyesuaian suara. */
+export const ATURAN_JELAS = (F = fmt()) => `ATURAN KEJELASAN (inilah yang dinilai tiga penonton uji; patuhi semuanya):
+A. SATU MOTIF, terlihat sebelum tengah cerita: alasan manusiawi di balik kejanggalan (Y) sudah DIPERLIHATKAN lewat satu petunjuk konkret sebelum ${F.bab ? 'pertengahan video' : 'adegan tengah'} (paling lambat adegan ke-${F.bab ? '½ jumlah adegan' : '4–5'}). Jangan ada motif kedua yang bersaing; tokoh lain tidak punya rahasia sendiri.
+B. ISTILAH LANGSUNG DIJELASKAN: bila memakai istilah, singkatan, nama tempat, atau benda yang tidak semua orang tahu, jelaskan di kalimat yang sama atau tepat sesudahnya dengan kata sehari-hari (contoh: "uang kas, yaitu iuran bulanan warga").
+C. KALIMAT JEMBATAN SAAT PINDAH TEMPAT: setiap kali lokasi berganti dari adegan sebelumnya, baris pertama adegan baru (oleh narator) menyebut tempat baru itu dan kenapa kita ke sana (contoh: "Malamnya, Dodo nekat ke minimarket buat ngintip."). Penonton tidak boleh menebak sedang di mana.
+D. PENUTUP KEMBALI KE MISTERI PEMBUKA: adegan jawaban/penutup menyebut ulang kejanggalan dari kalimat pertama dengan kata yang mirip, lalu menjawabnya langsung ("Jadi itu sebabnya parkir Dodo nggak pernah ditagih: ..."). Penonton harus merasa lingkarannya tertutup.
+E. CEK MANDIRI DAN SATU REVISI (wajib, sebelum menulis jawaban akhir): bacakan naskahmu dalam kepala sebagai tiga penonton yang menggulir sekali (anak kos, pekerja di angkot, ibu muda). Untuk tiap penonton tanyakan: apakah ia bisa menceritakan ulang inti dalam 2 kalimat, apakah ada baris yang membuatnya bingung siapa/apa/di mana/kenapa, dan apakah momen "oh iya" sampai. Periksa juga A–D satu per satu. Perbaiki SEMUA yang gagal dalam SATU kali revisi, lalu kirim hanya versi hasil revisi. Catat ringkasannya di kolom "cek_mandiri".`;
+const CEK_JSON = `"cek_mandiri":{"motif_terlihat_di_adegan":0,"istilah_dijelaskan":["istilah: penjelasannya"],"jembatan_lokasi":"ya/tidak, sebut adegannya","penutup_kembali":"kalimat penutup yang menyebut ulang misteri","baris_rawan_bingung_diperbaiki":["apa yang diubah saat revisi"]}`;
 const STRUKTUR = (F = fmt()) => F.bab ? `STRUKTUR VIDEO PANJANG (${F.bab[0]}–${F.bab[1]} bab, tetap SATU misteri):
 - Bab 1: "kejanggalan" (0–30 detik, kejanggalan terlihat dan disebut narator) lalu "dugaan" pertama warga.
 - Bab tengah: tiap bab menambah satu "dugaan" yang makin lucu dan satu "petunjuk" kecil (benda atau kebiasaan sehari-hari), ditutup pancingan ke bab berikutnya.
@@ -99,7 +108,8 @@ export const contohPaket = (F = fmt()) => `{
  "pertanyaan_penutup":"pertanyaan pemancing komentar",
  "youtube":{"judul":"sama dengan judul atau variasinya, maks 70 karakter","deskripsi":"${F.bab ? '4–6 kalimat tanpa bocoran jawaban' : '2–3 kalimat tanpa bocoran jawaban'}","komentar_sematan":"pertanyaan penutup versi komentar","tagar":["kostanggaltua"${F.bab ? ',"animasiindonesia"' : ',"shorts"'}]},
  "caption":{"ig":"","tiktok":"","fb":""},
- "komik":{"judul":"","logline":"","hook_sampul":"","beat":[{"hal":2,"isi":"kilas depan"},{"hal":3,"isi":""}],"jawaban":"","pertanyaan_penutup":""}
+ "komik":{"judul":"","logline":"","hook_sampul":"","beat":[{"hal":2,"isi":"kilas depan"},{"hal":3,"isi":""}],"jawaban":"","pertanyaan_penutup":""},
+ ${CEK_JSON}
 }`;
 export const CONTOH_PAKET = contohPaket();
 export function daftarAsetTersedia(kitab, aset) {
@@ -134,6 +144,8 @@ Penutup: ${s(ide.pertanyaan_penutup)}
 ${ATURAN_CERITA(kitab, F)}
 
 ${STRUKTUR(F)}
+
+${ATURAN_JELAS(F)}
 
 ATURAN PRODUKSI (wajib, mesin menolak bila dilanggar):
 - HANYA pakai aset yang ada. Lokasi: ${t.lok.join(', ')}. Tokoh: ${t.tok.join(', ')}. Benda sisipan: ${t.bnd.join(', ') || '(belum ada, kosongkan "sisipan")'}. Bila cerita butuh tokoh tamu, pakai slot tamu_1/tamu_2/tamu_3 dan isi "tamu_baru" di label: [{"id":"tamu_1","nama":"","tampilan":"","suara":"perempuan tua lembut"}].
@@ -207,18 +219,40 @@ export function ambilJson(teks) {
 export function promptSesuaikanNarator({ paket, kitab }) {
   const nar = kitab.narator, nn = kitab.tokoh[nar]?.nama || 'Pak RT';
   const kata = (paket.adegan || []).reduce((n, a) => n + (a.baris || []).reduce((m, b) => m + s(b.teks).split(/\s+/).filter(Boolean).length, 0), 0);
-  return `Paket episode JSON "${s(paket.judul)}" di bawah sudah final. Ubah HANYA kolom "baris" di setiap adegan supaya gaya ceritanya narator dominan seperti kanal Lorong Sebelas.
+  // v1.3: hanya ucapan yang dikirim dan diminta kembali. Jawaban jauh lebih pendek, jadi ChatGPT tidak mengubahnya jadi
+  // file unduhan, dan kolom lain paket tidak mungkin ikut berubah. Studio menyisipkan "baris" baru ke paket yang ada.
+  const ringkas = (paket.adegan || []).map((a, i) => ({ no: i + 1, beat: a.beat || '', lokasi: kitab.lokasi[a.lokasi]?.nama || a.lokasi, tokoh_di_layar: (a.tokoh || []).map(t => kitab.tokoh[t.id]?.nama || t.id), baris: (a.baris || []).map(b => ({ oleh: b.oleh, teks: s(b.teks), gaya: s(b.gaya) })) }));
+  return `Naskah episode "${s(paket.judul)}" di bawah sudah final. Tulis ulang HANYA ucapannya supaya gaya ceritanya narator dominan seperti kanal Lorong Sebelas.
 
 Aturan:
 - ${nn} (id "${nar}") menuturkan 80–90% kata ucapan, seperti teman yang bercerita. Ucapan tokoh lain yang tadinya panjang diceritakan atau dikutip oleh ${nn}.
 - Sepanjang episode hanya SATU tokoh selain narator yang boleh bersuara. Pilih tokoh yang paling penting untuk cerita. Selanya pendek (maks 8 kata) dan dipakai di momen paling lucu, tegang, atau menyentuh.
-- Maksimal 2 penutur per adegan (narator + tokoh itu).
-- Jumlah dan urutan adegan tetap ${(paket.adegan || []).length}. Jangan mengubah kolom lain (judul, teks_frame_pertama, label, palet, lokasi, waktu, tokoh, aksi, ekspresi, sisipan, musik, sfx, twist, pertanyaan_penutup, youtube, caption, komik).
-- Isi cerita, kalimat pertama (hook, maks 8 kata), lelucon, punchline, dan twist tetap. Panjang total kira-kira sama (±${kata} kata), panjang tiap adegan kira-kira sama.
-- Tiap baris tetap punya "gaya" (arahan cara membaca yang pas dengan suasana adegan) dan maks 25 kata. Kalimat narasi pendek dan berirama.
-${BLOK_JSON}
+- Maksimal 2 penutur per adegan (narator + tokoh itu). Pakai id penutur yang sama seperti di naskah ("oleh").
+- Jumlah dan urutan adegan tetap ${(paket.adegan || []).length}. Isi cerita, kalimat pertama (hook, maks 8 kata), lelucon, punchline, dan twist tetap. Panjang total kira-kira sama (±${kata} kata), panjang tiap adegan kira-kira sama.
+- Tiap baris tetap punya "gaya" (arahan cara membaca yang pas dengan suasana adegan) dan maks 25 kata. Kalimat narasi pendek dan berirama (maks 12 kata).
+- Saat lokasi berganti dari adegan sebelumnya, baris pertama adegan itu menyebut tempat baru. Istilah yang tidak umum langsung dijelaskan. Penutup menyebut ulang misteri pembuka lalu menjawabnya.
 
-${JSON.stringify(paket)}`;
+Jawab HANYA dengan JSON berikut di dalam SATU blok kode \`\`\`json, tanpa teks lain, tanpa file unduhan (tulis langsung di jawaban):
+{"format":"baris-narator","adegan":[{"no":1,"baris":[{"oleh":"${nar}","teks":"","gaya":""}]}]}
+
+NASKAH SEKARANG:
+${JSON.stringify(ringkas)}`;
+}
+/* hasil penyesuaian: jawaban "baris-narator" (v1.3) atau paket lengkap (cara lama). Hasilnya selalu paket utuh baru:
+   paket lama dengan kolom "baris" tiap adegan diganti. */
+export function gabungSesuaian(paket, jawaban) {
+  const d = jawaban || {}, A = paket.adegan || [];
+  const daftar = Array.isArray(d.adegan) ? d.adegan : Array.isArray(d) ? d : null;
+  if (!daftar) throw new Error('Jawaban tidak berisi daftar "adegan". Salin ulang prompt penyesuaian dan tempel seluruh blok JSON dari ChatGPT.');
+  if (daftar.length !== A.length) throw new Error(`Jawaban berisi ${daftar.length} adegan, naskah ini ${A.length} adegan. Minta ChatGPT mempertahankan jumlah adegan.`);
+  const baru = JSON.parse(JSON.stringify(paket));
+  baru.adegan.forEach((a, i) => {
+    const x = daftar[i] || {}, br = Array.isArray(x.baris) ? x.baris : null;
+    if (!br || !br.length) throw new Error(`Adegan ${i + 1} di jawaban tidak punya baris ucapan.`);
+    const lama = new Map((a.baris || []).map(b => [b.oleh, b.ekspresi]));
+    a.baris = br.map(b => ({ oleh: s(b.oleh), teks: s(b.teks), gaya: s(b.gaya), ...(b.ekspresi || lama.get(s(b.oleh)) ? { ekspresi: b.ekspresi || lama.get(s(b.oleh)) } : {}) }));
+  });
+  return baru;
 }
 
 /* ---------- juri penonton (v1.2) ----------
@@ -281,5 +315,8 @@ ${bingung.length ? `\nBARIS YANG MEMBINGUNGKAN:\n${bingung.join('\n')}` : ''}${p
 ${(hasil.saran || []).length ? `\nSARAN PENONTON:\n${hasil.saran.map(x => `- ${x}`).join('\n')}` : ''}
 
 Inti cerita tetap: ${s(paket.inti?.cerita_dua_kalimat) || s(paket.inti?.ternyata)}. Jaga lima ketukan, kalimat narator maks 12 kata, maks 3 tokoh di layar.
-Kembalikan PAKET LENGKAP dengan format yang sama (termasuk "inti"). ${BLOK_JSON}`;
+
+${ATURAN_JELAS()}
+
+Kembalikan PAKET LENGKAP dengan format yang sama (termasuk "inti" dan "cek_mandiri" yang diperbarui). ${BLOK_JSON}`;
 }
