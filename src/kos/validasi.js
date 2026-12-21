@@ -1,5 +1,5 @@
 /* Studio Kos · pemeriksa paket episode. Merah memblokir, kuning disarankan, biru info. Aset yang belum ada ditandai sebelum produksi. */
-import { AKSI, SUASANA, MUSIK, SFX, PALET, NILAI_MIN, KRITERIA_PAKET, KRITERIA_IDE, FORMAT, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG } from './data.js?v=12';
+import { AKSI, SUASANA, MUSIK, SFX, PALET, NILAI_MIN, KRITERIA_PAKET, KRITERIA_IDE, FORMAT, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG } from './data.js?v=13';
 const s = v => String(v ?? '').trim();
 const kata = t => s(t).split(/\s+/).filter(Boolean).length;
 export const KPS = 1.95; // cadangan: kata per detik suara Gemini dengan arahan gaya (termasuk jeda di dalam kalimat)

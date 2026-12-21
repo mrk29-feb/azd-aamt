@@ -1,6 +1,6 @@
 /* Studio Kos · prompt penulis (ChatGPT) dan juri (Gemini). Dasbor tidak memanggil AI: prompt disalin, jawaban JSON ditempel. */
-import { PENONTON, POLA_JUDUL, CONTOH_JUDUL, KRITERIA_IDE, KRITERIA_PAKET, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG, NILAI_MIN, AKSI, SUASANA, MUSIK, SFX, PALET, ATURAN_WARNA } from './data.js?v=12';
-import { fmt, targetKata } from './validasi.js?v=12';
+import { PENONTON, POLA_JUDUL, CONTOH_JUDUL, KRITERIA_IDE, KRITERIA_PAKET, KRITERIA_IDE_PANJANG, KRITERIA_PAKET_PANJANG, NILAI_MIN, AKSI, SUASANA, MUSIK, SFX, PALET, ATURAN_WARNA } from './data.js?v=13';
+import { fmt, targetKata } from './validasi.js?v=13';
 export const BLOK_JSON = 'Tulis SELURUH jawabanmu di dalam SATU blok kode ```json ... ``` supaya bisa langsung disalin. Jangan menulis apa pun di luar blok kode itu.';
 const s = v => String(v ?? '').trim();
 

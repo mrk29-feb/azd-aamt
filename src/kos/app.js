@@ -1,16 +1,16 @@
 /* Studio Kos v1.1 · satu naskah → Shorts 2D bergerak + teks semua platform + komik. Tanpa AI di dalam dasbor. */
-import { FORMAT, NADA_LAMA, NADA_BARU, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL, KODE_GAME, usulKode } from './data.js?v=12';
+import { FORMAT, NADA_LAMA, NADA_BARU, VERSI, kitabBawaan, PALET, ATURAN_WARNA, SUARA_GEMINI, WAJAH, KIT_KUCING, BANK_KERESAHAN, KRITERIA_IDE, KRITERIA_PAKET, NILAI_MIN, MUSIK, SFX, CONTOH_JUDUL, KODE_GAME, usulKode } from './data.js?v=13';
 import { idb, hapus, hapusAwalan, bmp, lupakan, semuaKunci } from './simpan.js';
-import * as AS from './aset.js?v=12';
-import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, gabungSesuaian, ambilJson, promptJuriPenonton, promptCocokInti, promptRevisiPenonton, teksTontonan } from './prompt.js?v=12';
-import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju, periksaPenonton, periksaCocok, nilaiPenonton } from './validasi.js?v=12';
-import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, cariJeda, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=12';
-import * as SEL from './selaras.js?v=12';
+import * as AS from './aset.js?v=13';
+import { promptIde, promptJuriIde, promptNaskah, promptPerbaikan, promptJuriPaket, promptRevisi, promptSesuaikanNarator, gabungSesuaian, ambilJson, promptJuriPenonton, promptCocokInti, promptRevisiPenonton, teksTontonan } from './prompt.js?v=13';
+import { periksaPaket, periksaIde, periksaNilaiIde, periksaNilaiPaket, perkiraanDurasi, aturLaju, pelajariLaju, ambilLaju, periksaPenonton, periksaCocok, nilaiPenonton } from './validasi.js?v=13';
+import { susunBlok, susunPerAdegan, kartuBlok, blokAIStudio, cekPotong, dekode, gabungMono, normalkan, amplop, potongOtomatis, cariJeda, keWav, SR, barisRata, rencanaRapat, terapkanRapat } from './audio.js?v=13';
+import * as SEL from './selaras.js?v=13';
 import * as TTS from './tts.js?v=3';
-import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, KUALITAS, pilihSisipanOtomatis, tinggiRelatif, MEREK_BAWAAN, DUR_PENUTUP } from './produksi.js?v=12';
-import * as SAMPUL from './sampul.js?v=12';
-import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=12';
-import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=12';
+import { siapkanProduksi, gambarBingkai, campurAudio, renderMp4, rekamWebm, UKURAN, KUALITAS, pilihSisipanOtomatis, tinggiRelatif, MEREK_BAWAAN, DUR_PENUTUP } from './produksi.js?v=13';
+import * as SAMPUL from './sampul.js?v=13';
+import { siapkanTokoh, gambarTokoh, hitungPose, tinggiRig } from './tokoh.js?v=13';
+import { PLATFORM, PLATFORM_PANJANG, JENIS_PROMO, pilihPromo, bolehPromo, teksPlatform } from './kirim.js?v=13';
 import { kirimKeStudioEpisode, ideKomik } from './komik.js';
 import { eksporStudio, imporStudio } from './cadangan.js';
 import { promptRisetViral, periksaRiset, viralSegar } from '../episode/riset.js?v=2';

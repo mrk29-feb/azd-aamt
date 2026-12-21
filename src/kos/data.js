@@ -1,6 +1,6 @@
 /* Studio Kos v1.1 · data bawaan: Kitab dunia Kos Tanggal Tua (konsep baru 20 Des 2026), suara terkunci,
    kitab warna, lokasi, benda sisipan, dan spesifikasi paket aset. Semua bisa diubah di tab Kitab. */
-export const VERSI = '1.3.0';
+export const VERSI = '1.3.1';
 
 /* 5 palet dari kitab-warna-v1: langit, latar utama, bayangan, aksen cahaya, warna tokoh yang menonjol */
 export const PALET = {
@@ -175,6 +175,7 @@ export const KODE_GAME = [
   { kode: 'RAMAI', short: 'Konter tutup tiap Sabtu, gang malah ramai', emas: 'Layar Tancap Sabtu Malam', warga: 'Bang Konter', cari: /konter|layar|sabtu|ramai/i },
   { kode: 'KERUPUK', short: 'Mbah Kapan pasang tenda hajatan', emas: 'Kerupuk Mbah Kapan', warga: 'Mbah Kapan', cari: /mbah|kapan|tenda|hajatan/i },
   { kode: 'SENTER', short: 'Pak Hansip menyorot jalan kosong', emas: 'Senter Pak Hansip', warga: 'Pak Hansip', cari: /hansip|senter|ronda/i },
+  { kode: 'GAJIAN', short: 'Dodo selalu bangkrut tanggal 23 (Short peluncuran game)', emas: 'Bisikan Bendahara Kos', warga: 'Bendahara Kos', cari: /bangkrut|tanggal 23|gajian|bendahara/i },
   { kode: 'PUTARBALIK', short: 'Salah jalan, warga yang dimarahi', emas: 'Jalan Satu Arah', warga: 'Pengendara Lawan Arah', cari: /lawan arah|salah jalan|satu arah|putar balik/i },
 ];
 export const usulKode = judul => (KODE_GAME.slice(1).concat(KODE_GAME[0]).find(k => k.cari.test(String(judul || ''))) || {}).kode || ''; // AMPLOP dicek terakhir
