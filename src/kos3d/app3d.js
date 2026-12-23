@@ -22,7 +22,7 @@ import * as N from './naskah.js?v=3';
 import * as A3 from './alur3d.js?v=1';
 import { NICHE, NAMA_BENTUK, kenaliBentuk, AKHIR, namaAkhir, GENRE, namaGenre, adaUang, BARANG, cariBarang, namaBarang } from './ramu.js?v=1';
 import { tahanBaris, sisipJeda } from './jeda3d.js?v=1';
-import { GAME, TERPAKAI, usulKodeBaru, rapiKode, gameUntuk, rancangKartu, periksaKartu, daftarkan, ambilToken, simpanToken, hapusToken } from './kode3d.js?v=2';
+import { GAME, TERPAKAI, usulKodeBaru, rapiKode, gameUntuk, rancangKartu, periksaKartu, daftarkan, ambilToken, simpanToken, hapusToken } from './kode3d.js?v=3';
 import { berkasBukti, saring } from './bukti.js?v=1';
 export const VERSI3 = '2.1';
 
