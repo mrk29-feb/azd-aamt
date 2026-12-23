@@ -22,7 +22,7 @@ import * as N from './naskah.js?v=3';
 import * as A3 from './alur3d.js?v=1';
 import { NICHE, NAMA_BENTUK, kenaliBentuk, AKHIR, namaAkhir, GENRE, namaGenre, adaUang, BARANG, cariBarang, namaBarang } from './ramu.js?v=1';
 import { tahanBaris, sisipJeda } from './jeda3d.js?v=1';
-import { GAME, TERPAKAI, usulKodeBaru, rapiKode, gameUntuk, rancangKartu, periksaKartu, daftarkan, ambilToken, simpanToken, hapusToken } from './kode3d.js?v=1';
+import { GAME, TERPAKAI, usulKodeBaru, rapiKode, gameUntuk, rancangKartu, periksaKartu, daftarkan, ambilToken, simpanToken, hapusToken } from './kode3d.js?v=2';
 import { berkasBukti, saring } from './bukti.js?v=1';
 export const VERSI3 = '2.1';
 
@@ -210,7 +210,7 @@ async function suaraProduksi(bab = 0, paket = paketUntuk(bab)) { if (!EP.audio?.
 let LOGO; async function logo() { if (LOGO !== undefined) return LOGO; LOGO = null; const b = await idb('merek_logo'); const k = el('canvas', { width: 256, height: 256 }), x = k.getContext('2d'); if (b) { try { const im = await createImageBitmap(b), q = Math.min(im.width, im.height); x.drawImage(im, (im.width - q) / 2, (im.height - q) / 2, q, q, 0, 0, 256, 256); return LOGO = k; } catch { } } try { x.fillStyle = '#ffd93b'; x.fillRect(0, 0, 256, 256); potret3d(x, { kitab: KITAB, paket: { adegan: [] }, terang: 1 }, { W: 256, H: 256, lokasi: 'teras', fokus: 'pak_rt', eks: 'biasa', jenis: 'dengar', ukuran: 'dekat', sinarKe: 0, zoom: .72 }); return LOGO = k; } catch (e) { console.warn(e); return LOGO = null; } }
 const kodeLain = () => [...TERPAKAI, ...EPS.filter(e => e !== EP).flatMap(e => [e.kodeGame, e.kodeDaftar?.kode]).filter(Boolean).map(rapiKode)], kodeEp = () => { if (EP.kodeGame === undefined) EP.kodeGame = usulKodeBaru(judulEp(EP), kodeLain()); return s(EP.kodeGame).toUpperCase(); }, bawaanKode = k => KODE_GAME.some(x => x.kode === k), kodeSah = () => { const k = kodeEp(); return !!k && (bawaanKode(k) || EP.kodeDaftar?.kode === k); };
 /* hanya kode yang sudah dikenal gamenya yang boleh tampil di video dan teks unggahan */
-const kodeTampil = () => kodeSah() ? kodeEp() : '', gameEp = () => GAME[EP.gameSebut] ? EP.gameSebut : gameUntuk(EP.paket);
+const kodeTampil = () => kodeSah() ? kodeEp() : '', gameEp = () => GAME[EP.gameSebut] ? EP.gameSebut : tgl() < '2026-12-26' ? 'kos' : gameUntuk(EP.paket); /* Mampir Dulu! rilis 26 Des 2026 */
 const KELUARAN = () => EP.format === 'panjang' ? [['utuh', 'Video utuh, melebar 16:9'], ...(EP.paket.bab || []).map(b => ['bab' + b.no, `Shorts dari bab ${b.no}: ${b.judul}${b.bisa_shorts ? ' ★' : ''}`])] : [['utuh', 'Shorts, tegak 9:16'], ['lebar', 'Versi melebar 16:9']];
 async function siapkan(kel = EP.keluaran || 'utuh') { if (PROD?.kel === kel && PROD.ep === EP.id) return PROD; const bab = /^bab/.test(kel) ? +kel.slice(3) : 0, paket = paketUntuk(bab), pj = !bab && EP.format === 'panjang' && kel !== 'lebar', tutup = pj ? SET.tutupPanjang : SET.tutupShorts; if (!paket) return siapkan('utuh'); await document.fonts.load('80px "Lilita One"'); const audio = await suaraProduksi(bab, paket), P = siapkan3d({ paket, kitab: kitabEp(), audio, ukuran: bab ? '9:16' : EP.format === 'panjang' || kel === 'lebar' ? '16:9' : '9:16', terang: EP.terang || 1, merek: { akun: SET.akun, logo: await logo(), samar: SET.wmSamar, y: SET.wmY, alfa: SET.wmAlfa }, tutup: tutup ? { ajakan: SET.ajakanTutup, akun: SET.akun, kode: kodeTampil() } : null, kodeAkhir: kodeTampil() }); P.kel = kel; P.ep = EP.id; P.bab = bab; if (SET.musikBawaan !== false) P.musikBawaan = musikBawaan; return PROD = P; }
 async function videoUI(w) {
