@@ -1,7 +1,7 @@
 /* Studio Kos 3D · alur cerita v2.1: adu premis, adu pembuka dan akhir, uji tebak, penjaga variasi, dan belajar dari hasil.
    Tiga tempelan untuk jalur biasa: 1) 15 premis  2) cerita + 3 pembuka + 5 akhir  3) paket adegan. Uji tebak menambah satu tempelan bila dipakai. */
 import { NICHE, BENTUK, NAMA_BENTUK, kenaliBentuk, AKHIR, namaAkhir, kenaliAkhir, GENRE, namaGenre, kenaliGenre, adaUang } from './ramu.js?v=1';
-import { F3, kalimatRata, daftarTokoh, namaLokasi, acakPilih, BAHAN, CONTOH_BENAR, aturanCerita, serupa } from './naskah.js?v=3';
+import { F3, kalimatRata, daftarTokoh, namaLokasi, acakPilih, BAHAN, CONTOH_BENAR, aturanCerita, serupa } from './naskah.js?v=4';
 const s = v => String(v ?? '').trim(), nk = t => s(t).split(/\s+/).filter(Boolean).length, kecil = v => s(v).toLowerCase();
 const kutip = v => s(v).replace(/"/g, "'");
 

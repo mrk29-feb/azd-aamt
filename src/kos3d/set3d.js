@@ -1,7 +1,7 @@
 /* Studio Kos 3D · lokasi. Tiap lokasi punya dua tata letak: tegak (9:16) dan lebar (16:9).
    Lantai y=0, tokoh berdiri di sekitar z=0, dinding belakang di z=-2.6. Kamera selalu di sisi +z. */
-import { T, PI, sin, cos, G, at, B, P, C, S, M, TM, tex, papan, ubin, kayu, nyala, HURUF, acak, rapatkan, E, L, mesh, cincin } from './bentuk.js?v=3';
-import { buatBenda } from './benda3d.js?v=3';
+import { T, PI, sin, cos, G, at, B, P, C, S, M, TM, tex, papan, ubin, kayu, nyala, HURUF, acak, rapatkan, buangObjek, E, L, mesh, cincin } from './bentuk.js?v=4';
+import { buatBenda } from './benda3d.js?v=4';
 export const LOKASI = {
   kamar: 'Kamar kos', teras: 'Teras kos', lorong: 'Lorong kos', gerbang: 'Gerbang kos', gang: 'Gang kampung', dapur: 'Dapur bersama', kamarmandi: 'Kamar mandi', jemuran: 'Jemuran atap', warung: 'Warung Bu Tagih',
   minimarket: 'Minimarket', kafe: 'Kafe', pos_ronda: 'Pos ronda', laundry: 'Laundry', konter: 'Konter pulsa', musala: 'Musala', rumah_bu_tagih: 'Rumah Bu Tagih'
@@ -166,9 +166,11 @@ export function mejaLayan(id) {
 const LAMA = new Map();
 /* ambil lokasi (disimpan supaya tidak dibuat ulang tiap potongan) */
 export function lokasi3d(id, { waktu = 'siang', lebar = false } = {}) {
-  if (!BUAT[id]) id = 'kamar'; if (!WAKTU[waktu]) waktu = 'siang'; const k = [id, waktu, lebar ? 'L' : 'T'].join('|'); if (LAMA.has(k)) return LAMA.get(k);
-  if (LAMA.size > 9) { const [a, v] = LAMA.entries().next().value; v.traverse(m => m.geometry?.dispose?.()); v.background?.dispose?.(); LAMA.delete(a); }
+  if (!BUAT[id]) id = 'kamar'; if (!WAKTU[waktu]) waktu = 'siang'; const k = [id, waktu, lebar ? 'L' : 'T'].join('|'); if (LAMA.has(k)) { const v = LAMA.get(k); LAMA.delete(k); LAMA.set(k, v); return v; }
   const s = dasar(id, { waktu, lebar }), isi = new T.Group(); BUAT[id](isi, waktu, lebar, (t, l) => lebar ? l : t); isi.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
   const ayun = []; isi.traverse(m => { if (m.userData.ayun !== undefined) ayun.push(m); }); rapatkan(isi); s.add(isi); s.userData = { id, waktu, lebar, ayun }; LAMA.set(k, s); return s;
 }
+/* sisakan n tempat yang terakhir dipakai; yang lain dilepas dari memori grafis */
+export function pangkasLokasi(n) { for (const [k, v] of LAMA) { if (LAMA.size <= n) break; LAMA.delete(k); const b = v.children.find(x => x.isDirectionalLight)?.shadow; if (b?.map) { b.map.depthTexture?.dispose(); b.map.dispose(); b.map = null; } buangObjek(v); } }
+export const jumlahLokasi = () => LAMA.size;
 export function hidupkan(s, t) { for (const m of s.userData.ayun || []) { m.rotation.z = .05 * sin(t * 1.7 + m.userData.ayun); m.rotation.x = .07 * sin(t * 1.3 + m.userData.ayun * 1.7); } }

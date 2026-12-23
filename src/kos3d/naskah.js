@@ -4,11 +4,11 @@
 import { kandidatJson } from '../kos/prompt.js?v=14';
 import { ambilLaju } from '../kos/validasi.js?v=14';
 import { MUSIK, SFX } from '../kos/data.js?v=14';
-import { JENIS, EKSPRESI, kenaliJenis, kenaliEkspresi } from './adegan3d.js?v=3';
-import { LOKASI } from './set3d.js?v=3';
-import { BENDA, kenaliBenda } from './benda3d.js?v=3';
+import { JENIS, EKSPRESI, kenaliJenis, kenaliEkspresi } from './adegan3d.js?v=4';
+import { LOKASI } from './set3d.js?v=4';
+import { BENDA, kenaliBenda } from './benda3d.js?v=4';
 import { BENTUK, NAMA_BENTUK, kenaliBentuk, GENRE, namaGenre, kenaliGenre, adaUang, NICHE } from './ramu.js?v=1';
-import { rapiPremis, rapiCeritaPilihan, rapiAkhir } from './alur3d.js?v=1';
+import { rapiPremis, rapiCeritaPilihan, rapiAkhir } from './alur3d.js?v=2';
 export { BENTUK, NAMA_BENTUK, kenaliBentuk };
 const s = v => String(v ?? '').trim(), kata = t => s(t).split(/\s+/).filter(Boolean), nk = t => kata(t).length;
 export const F3 = {

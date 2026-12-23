@@ -138,9 +138,14 @@ Komik episodik ala Detective Conan untuk **carousel foto** (IG, FB, TikTok mode 
 - **v1.1.** *Riset viral*: prompt menyuruh Gemini/ChatGPT mencari 10 topik ramai 7 hari terakhir (dengan tautan sumber dan tanggal); topik tanpa sumber atau lebih dari 14 hari ditolak, disimpan per seri (`seri.viral`). *Kombinasi wajib*: tiap ide diundi dari topik viral × latar × jenis kejutan × tokoh fokus, tidak sama dengan 5 episode terakhir (`ep.kombo`, `ep.komboDipilih`; `src/episode/riset.js`). *Kalender momen* 14 hari ke depan. *Alur wajib* di naskah (`alur`: tujuan, rintangan, tenggat, pembalikan hal 6, solusi palsu hal 9, kilas depan dari hal 7–9) dan langkah *Editor kejam* (`penilaian`: 8 kriteria + nilai per halaman, semua ≥ 8). Semua jawaban AI diminta dalam satu blok kode ```json. *Balon otomatis* membaca gambar (`bacaPeta`: kerapatan garis + warna kulit, `deteksiPanel`: garis panel hitam), memilih area paling kosong, huruf sebesar mungkin, urutan baca, ekor ke sisi pembicara, tanpa tumpang tindih; slide yang digeser manual ditandai `ep.manual` dan tidak ditimpa saat gambar diganti.
 - **v1.3.** *Versi bersih*: item khusus media sosial (banner ajakan komentar, ditandai `sosmed`; banner lama dianggap sosmed) dan nomor slide tidak ikut di versi bersih. Flipbook dan PDF volume selalu bersih; Ekspor punya ZIP carousel dan ZIP bersih; Rakit bisa melihat kedua versi; slide 12 bawaan tidak ikut flipbook. *Balon fleksibel*: peta kepala (kulit diperlebar ke atas untuk rambut/kerudung) dijauhi tata otomatis; mode 🛡️ *Tandai area penting* per slide (`ep.lindung[no]`) dihindari tata otomatis; tombol 🔀 *Cari tempat lain*, A−/A＋, pegangan sentuh lebih besar di HP; prompt gambar meminta wajah dan benda penting hanya di 70% bawah panel.
 
-## Studio Kos (`kos.html`) · v2.1
+## Studio Kos (`kos.html`) · v2.1.1
 
 Studio video 3D membulat untuk niche "Drama besar gara-gara uang kecil", empat langkah: **Cerita**, **Suara** (Gemini), **Video** (adegan 3D dipilih otomatis, pratinjau, MP4), **Kirim**. Shorts 9:16 dan video panjang 16:9 memakai tata kamera masing-masing dari data adegan yang sama.
+
+**v2.1.1 (23 Des 2026), tahan putus di tablet**
+
+- `gpu3d.js` menjaga sambungan kartu grafis: pratinjau diringankan di tablet dan HP (gambar lebih kecil, 20 per detik), memori yang tidak dipakai dilepas, dan bila 3D terputus disambung lagi sendiri dari detik yang sama.
+- `render3d.js` membuat MP4: bila terputus, mundur ke potongan 2 detik terakhir yang utuh lalu lanjut. File yang tidak utuh tidak pernah diunduhkan. Mutu gambar MP4 dan sampul tetap.
 
 **v2.1 (23 Des 2026)**
 - **Cerita, tiga kali tempel:** 15 premis (klik sampai 3), cerita lengkap dengan 3 pembuka dan 5 akhir, lalu paket adegan. Satu prompt paket untuk semua cerita Shorts, jawabannya otomatis menjadi episode masing-masing. Video panjang satu prompt per cerita, dengan peta penasaran per bab. Uji tebak akhir tidak wajib untuk Shorts, disarankan untuk video panjang. Cerita sendiri tetap bisa langsung ditempel.

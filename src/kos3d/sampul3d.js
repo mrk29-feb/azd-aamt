@@ -1,6 +1,6 @@
 /* Studio Kos 3D · gambar sampul: wajah besar dengan ekspresi kuat, bendanya terlihat, 2 sampai 4 kata besar. Tegak dan lebar punya tata letak sendiri. */
-import { potret3d, teksTebal } from './mesin3d.js?v=3';
-import { kenaliBenda } from './benda3d.js?v=3';
+import { potret3d, teksTebal } from './mesin3d.js?v=4';
+import { kenaliBenda } from './benda3d.js?v=4';
 const s = v => String(v ?? '').trim();
 export const VARIAN3 = ['Wajah dan benda', 'Di tempat kejadian', 'Berdua'];
 /* pilihan bawaan dari isi paket: tokoh yang paling sering disorot, benda paling penting, momen paling kuat */

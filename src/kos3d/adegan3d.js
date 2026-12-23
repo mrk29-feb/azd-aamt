@@ -1,8 +1,8 @@
 /* Studio Kos 3D · pustaka adegan. Satu jenis adegan = gerak tokoh + pilihan kamera. Shorts (tegak) dan video panjang (lebar)
    memakai data cerita yang sama tetapi penempatan tokoh dan kameranya dihitung sendiri-sendiri, bukan hasil potong. */
-import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, G, at, B, S, mesh, E, tex } from './bentuk.js?v=3';
-import { buatBenda, kenaliBenda } from './benda3d.js?v=3';
-import { pintu, kursi, mejaLayan, PENJAGA } from './set3d.js?v=3';
+import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, G, at, B, S, mesh, E, tex } from './bentuk.js?v=4';
+import { buatBenda, kenaliBenda } from './benda3d.js?v=4';
+import { pintu, kursi, mejaLayan, PENJAGA } from './set3d.js?v=4';
 
 /* daftar jenis adegan (dipakai juga di prompt dan di pilihan per adegan) */
 export const JENIS = {
@@ -186,12 +186,14 @@ export function panggung(P3, sh, t, { amp, lebar, nar }) {
   // penjaga toko berdiri di balik meja layan
   const jg = PENJAGA[P3.adegan(sh.ai)?.lokasi], pj = jg && semua.find(o => o.visible && o === P3.tokohAda(jg)); if (pj && !['pakrt', 'tidur', 'tumbang', 'jalan', 'lari', 'masuk', 'keluar', 'ketuk', 'intip'].includes(sh.jenis) && !(K.bahu && pj === O)) { const mj = P3.alat('meja_' + P3.adegan(sh.ai).lokasi, () => mejaLayan(P3.adegan(sh.ai).lokasi)); const dekatMeja = sh.jenis === 'serah' || sh.jenis === 'terima'; at(mj, pj.position.x, 0, pj.position.z + .78, 0, pj.rotation.y * .35, 0); mj.scale.set(.82, dekatMeja ? .8 : .86, .8); P3.pasang(dg, mj); }
   // wajah
-  semua.forEach(o => { if (!o.visible) return; const fk = o === F, idO = P3.idTokoh(o), e0 = fk ? sh.eks : (kenaliEkspresi((P3.adegan(sh.ai)?.tokoh || []).find(x => x.id === idO)?.ekspresi) || (['marah'].includes(sh.jenis) ? 'panik' : ['kaget', 'tumbang'].includes(sh.jenis) ? 'kaget' : 'biasa')); const w = { ...(o.kucing ? {} : EKSPRESI[e0] || EKSPRESI.biasa), t: t + (o.id % 7) * .37 }; if (o.kucing && e0 !== 'biasa') { const q = EKSPRESI[e0]; w.brow = q.brow; w.L = w.R = e0 === 'kaget' ? 1 : .5; w.m = q.m === 'smile' ? 'cat' : q.m; }
+  semua.forEach(o => { if (!o.visible) return; const fk = o === F, idO = P3.idTokoh(o), e0 = fk ? sh.eks : (kenaliEkspresi((P3.adegan(sh.ai)?.tokoh || []).find(x => x.id === idO)?.ekspresi) || (['marah'].includes(sh.jenis) ? 'panik' : ['kaget', 'tumbang'].includes(sh.jenis) ? 'kaget' : 'biasa')); const w = { ...(o.kucing ? {} : EKSPRESI[e0] || EKSPRESI.biasa), t: t + fase(idO) * .37 }; if (o.kucing && e0 !== 'biasa') { const q = EKSPRESI[e0]; w.brow = q.brow; w.L = w.R = e0 === 'kaget' ? 1 : .5; w.m = q.m === 'smile' ? 'cat' : q.m; }
     if (w.sweat > 0) w.sweat = (t * .55 + .1) % 1; if (o.manusia && w.px === undefined && (K.tata === 'duo' || K.tata === 'bahu')) w.px = (o.position.x < 0 ? 1 : -1) * (K.bahu ? .2 : .4); if (sh.jenis === 'lirik' && fk) w.px = K.arah * .9; if (['pegang', 'hitung', 'hp'].includes(sh.jenis) && fk && !w.happy) w.py = .5; if (K.kunyah && fk) w.m = 'kunyah'; if (K.pusing && fk) { w.dizzy = 1; w.sp = t * 5; w.m = 'wob'; w.pucat = .5; w.tear = false; }
     const ngomong = idO === sh.oleh && !K.pusing && e0 !== 'tidur'; if (ngomong && amp > .1) { w.m = amp > .82 && (e0 === 'kaget' || e0 === 'marah' || e0 === 'panik') ? 'teriak' : 'omong'; w.mo = jepit(amp * 1.05); if (w.happy && e0 !== 'lega') { w.L = w.R = 0; } } if (fk && sh.jenis === 'pakrt') { w.L = w.R = .52 + .06 * sin(t); if (sh.eks !== 'biasa' && w.brow === undefined) w.brow = .1; } o.wajah(w); });
   if (K.latarJalan) dg.position.x = -K.latarJalan; return { K, simbol, F, O, kam: posisiKamera(K, sh, ts, d, lebar) };
 }
 
+/* geseran kedip tetap per tokoh, supaya sama walau tokohnya dibangun ulang */
+const fase = id => [...String(id)].reduce((n, h) => (n * 31 + h.charCodeAt(0)) % 9973, 7) % 7;
 /* ---------- kamera ---------- */
 const kepalaY = o => o.kucing ? 1.78 * o.skala : 2.55 * o.skala;
 function posisiKamera(K, sh, t, d, lebar) {

@@ -12,7 +12,7 @@ export function acak(seed) { let x = 7; const s = String(seed); for (let i = 0; 
 
 /* ---------- bahan dan bentuk latar (tanpa garis tepi) ---------- */
 const mc = {};
-export const M = (c, o = {}) => { const k = c + JSON.stringify(o); if (!mc[k]) { mc[k] = new T.MeshStandardMaterial({ color: c, roughness: .42, metalness: 0, ...o }); mc[k].userData.polos = !Object.keys(o).some(x => x !== 'roughness'); } return mc[k]; };
+export const M = (c, o = {}) => { const k = c + JSON.stringify(o); if (!mc[k]) { mc[k] = new T.MeshStandardMaterial({ color: c, roughness: .42, metalness: 0, ...o }); mc[k].userData.polos = !Object.keys(o).some(x => x !== 'roughness'); mc[k].userData.simpan = 1; } return mc[k]; };
 export const G = (...ch) => { const g = new T.Group(); ch.forEach(c => c && g.add(c)); return g; };
 export const at = (o, x, y, z, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
 const jadi = (g, c, x, y, z, rough) => { const m = new T.Mesh(g, c.isMaterial ? c : M(c, rough ? { roughness: rough } : {})); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
@@ -48,9 +48,9 @@ export function rapatkan(akar) {
 /* ---------- gaya komik: warna rata bertingkat + garis tepi ---------- */
 const gm = (() => { const d = new Uint8Array([120, 120, 175, 215, 240, 255, 255, 255].flatMap(v => [v, v, v, 255])); const t = new T.DataTexture(d, 8, 1); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; })();
 const tm = {};
-export const K = (c, o = {}) => { const k = c + (o.map ? o.map.uuid : ''); return tm[k] || (tm[k] = new T.MeshToonMaterial({ color: c, gradientMap: gm, ...o })); };
+export const K = (c, o = {}) => { const k = c + (o.map ? o.map.uuid : ''); if (!tm[k]) { tm[k] = new T.MeshToonMaterial({ color: c, gradientMap: gm, ...o }); if (!o.map) tm[k].userData.simpan = 1; } return tm[k]; };
 export const TINTA = '#2a1622';
-const OL = {}, ol = w => OL[w] || (OL[w] = (() => { const m = new T.MeshBasicMaterial({ color: TINTA, side: T.BackSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec3 oN=normalize(normalMatrix*normal);mvPosition.xyz+=oN*' + w.toFixed(4) + ';gl_Position=projectionMatrix*mvPosition;'); }; m.customProgramCacheKey = () => 'ol' + w; return m; })());
+const OL = {}, ol = w => OL[w] || (OL[w] = (() => { const m = new T.MeshBasicMaterial({ color: TINTA, side: T.BackSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec3 oN=normalize(normalMatrix*normal);mvPosition.xyz+=oN*' + w.toFixed(4) + ';gl_Position=projectionMatrix*mvPosition;'); }; m.customProgramCacheKey = () => 'ol' + w; m.userData.simpan = 1; return m; })());
 export const mesh = (g, c, w = .022) => { const m = new T.Mesh(g, c.isMaterial ? c : K(c)); m.castShadow = m.receiveShadow = true; if (w) m.add(new T.Mesh(g, ol(w))); return m; };
 const pw = (v, n) => Math.sign(v) * Math.abs(v) ** n;
 export const seG = (rx, ry, rz, n = 2.4, taper = 0) => { const k0 = max(rx, ry, rz), sg = k0 > .4 ? [40, 28] : k0 > .16 ? [24, 16] : [16, 11]; const g = new T.SphereGeometry(1, ...sg), p = g.attributes.position, q = g.attributes.normal; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const r = (abs(x) ** n + abs(y) ** n + abs(z) ** n) ** (-1 / n); x *= r; y *= r; z *= r; const k = 1 - taper * y; p.setXYZ(i, x * rx * k, y * ry, z * rz * k); const v = new T.Vector3(pw(x, n - 1) / rx, pw(y, n - 1) / ry + taper * .8 / ry * (x * x + z * z), pw(z, n - 1) / rz).normalize(); q.setXYZ(i, v.x, v.y, v.z); } return g; };
@@ -128,4 +128,12 @@ export function wajah(o, w, h, rx, ry, rz, n, tp) {
   };
   return m;
 }
-export const buang = o => o.traverse(m => { m.geometry?.dispose?.(); });
+const PETA = ['map', 'emissiveMap', 'alphaMap', 'normalMap'];
+/* lepaskan memori grafis satu benda: bentuk, gambar tempel, dan bahan miliknya sendiri. Bahan bersama (userData.simpan) dibiarkan.
+   Aman dipanggil kapan saja: bila benda itu dipakai lagi, three.js mengunggahnya ulang. */
+export function buangObjek(o) {
+  o.traverse(m => { m.geometry?.dispose?.(); for (const x of [].concat(m.material || [])) { for (const n of PETA) x[n]?.dispose?.(); if (x.userData.simpan) continue; x.dispose(); for (const k in tm) if (tm[k] === x) delete tm[k]; } });
+  if (o.background?.isTexture) o.background.dispose();
+}
+/* lepaskan semua bahan bersama (setelah gambar 3D terputus, supaya tidak ada sisa dari sambungan lama) */
+export function buangBahan() { for (const d of [mc, tm, OL]) for (const k in d) { d[k].map?.dispose?.(); d[k].dispose(); } gm.dispose(); }
