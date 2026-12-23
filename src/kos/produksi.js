@@ -45,7 +45,7 @@ export function rencanaWaktu(paket, kitab, audio, opsi = {}) {
   const baris = br.map((b, i) => ({ ...b, t0: potong[i][0], t1: potong[i][1], kata: env ? waktuKataSuara(b.teks, potong[i][0], potong[i][1], env) : waktuKata(b.teks, potong[i][0], potong[i][1]) }));
   // baris tampil sampai baris berikutnya mulai (tidak bertumpuk dengan baris sesudahnya)
   baris.forEach((b, i) => { const nx = baris[i + 1]; b.tampilSampai = nx ? Math.max(b.t1 - 0.02, Math.min(b.t1 + 0.25, nx.t0 - 0.03)) : b.t1 + 0.25; });
-  const durCerita = adeganT.length ? adeganT[adeganT.length - 1].b : dur, penutup = opsi.penutup ? DUR_PENUTUP : 0;
+  const durCerita = adeganT.length ? adeganT[adeganT.length - 1].b : dur, penutup = opsi.penutup ? (+opsi.penutup > 1 ? +opsi.penutup : DUR_PENUTUP) : 0;
   return { dur: durCerita + penutup, durCerita, penutup, adegan: adeganT, baris, adaSuara };
 }
 
@@ -502,9 +502,9 @@ export async function campurAudio(P, setelan, geser = 0) {
   while (i < A.length) {
     let j = i; while (j + 1 < A.length && (A[j + 1].musik || 'santai') === (A[i].musik || 'santai')) j++;
     const blob = await idb('mus__' + (A[i].musik || 'santai')) || await idb('mus__santai');
-    if (blob) {
+    if (blob || P.musikBawaan) {
       try {
-        const buf = await oc.decodeAudioData(await blob.arrayBuffer()), t0 = P.rencana.adegan[i].a + geser, t1 = P.rencana.adegan[j].b + geser;
+        const buf = blob ? await oc.decodeAudioData(await blob.arrayBuffer()) : P.musikBawaan(oc, A[i].musik || 'santai'), t0 = P.rencana.adegan[i].a + geser, t1 = P.rencana.adegan[j].b + geser;
         const src = oc.createBufferSource(); src.buffer = buf; src.loop = true; const g = oc.createGain(); src.connect(g); g.connect(oc.destination);
         g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(volM, t0 + 0.6);
         for (const b0 of P.rencana.baris) { const b = { t0: b0.t0 + geser, t1: b0.t1 + geser }; if (b.t0 >= t0 && b.t1 <= t1) { g.gain.setTargetAtTime(volM * 0.45, Math.max(t0, b.t0 - 0.15), 0.08); g.gain.setTargetAtTime(volM, b.t1 + 0.1, 0.25); } }
@@ -520,6 +520,7 @@ export async function campurAudio(P, setelan, geser = 0) {
     if (ai === 0 && k === 0) continue; // sudah dipakai sebagai efek pembuka
     await efek(nama, P.rencana.adegan[ai].a + geser + (ai === 0 ? 0.5 * k : 0.15 + k * 0.5));
   }
+  for (const e of P.efekTambahan || []) await efek(e.nama, e.t + geser, volS * (e.vol ?? 1)); // efek gerak tokoh (studio 3D)
   // kartu penutup: ding saat muncul, pop saat kode game muncul (tanpa suara ucapan)
   if (P.tutup) { const tp = P.rencana.durCerita + geser; await efek('ding', tp + 0.05, Math.max(0.5, volS)); if (P.tutup.kode) await efek('pop', tp + 0.5, Math.max(0.5, volS)); }
   return await oc.startRendering();
@@ -565,7 +566,7 @@ export async function renderMp4(P, { epId, ukuran = '9:16', fps = 30, setelan, k
       if (galat) throw galat; if (batal()) throw new Error('dibatalkan');
       const t = Math.max(0, f - nSampul) / fps;
       if (f < nSampul) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sampul, 0, 0, W, H); }
-      else { c.setTransform(sk, 0, 0, sk, 0, 0); gambarBingkai(c, P, t, sk !== 1 ? { skala: sk } : {}); c.setTransform(1, 0, 0, 1, 0, 0); }
+      else { c.setTransform(sk, 0, 0, sk, 0, 0); (P.gambar || gambarBingkai)(c, P, t, sk !== 1 ? { skala: sk } : {}); c.setTransform(1, 0, 0, 1, 0, 0); }
       const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) });
       ve.encode(vf, { keyFrame: f % (fps * 2) === 0 }); vf.close();
       if (f % 10 === 0) {
@@ -588,7 +589,7 @@ export async function rekamWebm(P, { setelan, kabar = () => { } }) {
   const tipe = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
   const rec = new MediaRecorder(stream, { mimeType: tipe, videoBitsPerSecond: 8e6 }), pot = []; rec.ondataavailable = e => e.data.size && pot.push(e.data); const henti = new Promise(r => rec.onstop = r);
   rec.start(); src.start(); const t0 = performance.now();
-  await new Promise(res => { const step = () => { const t = (performance.now() - t0) / 1000; if (t >= P.rencana.dur) return res(); gambarBingkai(c, P, t); kabar({ persen: t / P.rencana.dur }); requestAnimationFrame(step); }; step(); });
+  await new Promise(res => { const step = () => { const t = (performance.now() - t0) / 1000; if (t >= P.rencana.dur) return res(); (P.gambar || gambarBingkai)(c, P, t); kabar({ persen: t / P.rencana.dur }); requestAnimationFrame(step); }; step(); });
   rec.stop(); await henti; ac.close();
   return { blob: new Blob(pot, { type: tipe || 'video/webm' }), ext: tipe.includes('mp4') ? 'mp4' : 'webm' };
 }

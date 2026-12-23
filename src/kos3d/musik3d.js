@@ -1,0 +1,15 @@
+/* Studio Kos 3D · musik latar bawaan (dibuat di browser, bebas hak cipta) bila Bapak belum mengunggah musik sendiri */
+const RUMUS = {
+  santai: { bpm: 96, akor: ['C', 'Am', 'F', 'G'], pola: [0, 2, 1, 3, 2, 1, 3, 2], bas: 1, ketuk: .5 }, lucu: { bpm: 122, akor: ['C', 'G', 'Am', 'F'], pola: [0, 3, 1, 3, 2, 3, 1, 3], bas: 1, ketuk: 1 },
+  tegang: { bpm: 132, akor: ['Am', 'Am', 'F', 'E'], pola: [0, 0, 1, 0, 2, 0, 1, 0], bas: 2, ketuk: .8 }, misteri: { bpm: 84, akor: ['Am', 'Dm', 'Am', 'E'], pola: [0, -1, 2, -1, 1, -1, 3, -1], bas: 1, ketuk: .25 }, haru: { bpm: 72, akor: ['F', 'G', 'Am', 'C'], pola: [0, 1, 2, 3, 2, 1, 2, 1], bas: 1, ketuk: 0 }
+};
+const AKOR = { C: [60, 64, 67, 72], G: [59, 62, 67, 71], Am: [57, 60, 64, 69], F: [57, 60, 65, 69], Dm: [57, 62, 65, 69], E: [56, 59, 64, 68] }, BAS = { C: 48, G: 43, Am: 45, F: 41, Dm: 50, E: 40 };
+const lama = new Map();
+export function musikBawaan(oc, jenis) {
+  const sr = oc.sampleRate, k = jenis + sr; if (lama.has(k)) return lama.get(k); const R = RUMUS[jenis] || RUMUS.santai, bt = 60 / R.bpm, dur = bt * 32, N = Math.round(dur * sr), b = oc.createBuffer(1, N, sr), x = b.getChannelData(0); let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 1073741823.5 - 1, F = m => 440 * 2 ** ((m - 69) / 12);
+  const petik = (m, t, d, g) => { const n = Math.round(sr / F(m)), q = new Float32Array(n); for (let i = 0; i < n; i++) q[i] = rnd(); for (let i = n - 1; i > 0; i--) q[i] = (q[i] + q[i - 1]) / 2; const L = Math.round(d * sr), a = Math.round(t * sr); for (let i = 0; i < L; i++) { const j = i % n, v = q[j]; x[(a + i) % N] += v * g * Math.min(1, (L - i) / 900); q[j] = .4982 * (v + q[(j + 1) % n]); } };
+  const bas = (m, t, d, g) => { const w = 2 * Math.PI * F(m) / sr, L = Math.round(d * sr), a = Math.round(t * sr); for (let i = 0; i < L; i++) { const e = Math.min(1, i / 200) * Math.exp(-i / sr * 3.2) * Math.min(1, (L - i) / 600); x[(a + i) % N] += (Math.sin(w * i) + .3 * Math.sin(2 * w * i)) * e * g; } };
+  const tik = (t, g) => { const a = Math.round(t * sr), L = Math.round(.05 * sr); let h = 0; for (let i = 0; i < L; i++) { const n = rnd(); x[(a + i) % N] += (n - h) * g * Math.exp(-i / sr * 90); h = n; } }, tepuk = (t, g) => { const a = Math.round(t * sr), L = Math.round(.12 * sr); for (let i = 0; i < L; i++) x[(a + i) % N] += Math.sin(2 * Math.PI * (150 * i / sr - 60 * (i / sr) ** 2)) * g * Math.exp(-i / sr * 30); };
+  for (let q = 0; q < 32; q++) { const ak = R.akor[(q >> 2) % 4], t = q * bt; for (let h = 0; h < 2; h++) { const p = R.pola[(q % 4) * 2 + h]; if (p >= 0) petik(AKOR[ak][p] + (q >= 16 && q % 8 === 7 && h ? 12 : 0), t + h * bt / 2, bt * (R.ketuk ? .9 : 1.7), .34); } if (q % 2 === 0) bas(BAS[ak], t, bt * 1.6, .42); if (R.bas > 1) bas(BAS[ak], t + bt / 2, bt * .4, .3); if (R.ketuk) { tik(t + bt / 2, .1 * R.ketuk); if (q % 2) tepuk(t, .22 * R.ketuk); } }
+  let mk = 0; for (let i = 0; i < N; i++) mk = Math.max(mk, Math.abs(x[i])); for (let i = 0; i < N; i++) x[i] *= .8 / (mk || 1); lama.set(k, b); return b;
+}
