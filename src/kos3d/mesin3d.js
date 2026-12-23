@@ -1,17 +1,17 @@
 /* Studio Kos 3D · mesin gambar. Satu bingkai = panggung 3D (adegan3d.js) + teks dan tanda 2D di atasnya.
    gambar3d(c, P, t) murni dari waktu: pratinjau dan hasil render selalu sama. */
-import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, tex, at, HURUF } from './bentuk.js?v=1';
-import { buatTokoh } from './tokoh3d.js?v=1';
-import { buatBenda } from './benda3d.js?v=1';
-import { lokasi3d, hidupkan, LOKASI } from './set3d.js?v=1';
-import { susunShot, panggung } from './adegan3d.js?v=1';
+import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, tex, at, HURUF } from './bentuk.js?v=2';
+import { buatTokoh } from './tokoh3d.js?v=2';
+import { buatBenda } from './benda3d.js?v=2';
+import { lokasi3d, hidupkan, LOKASI } from './set3d.js?v=2';
+import { susunShot, panggung } from './adegan3d.js?v=2';
 import { rencanaWaktu, UKURAN, MEREK_BAWAAN } from '../kos/produksi.js?v=15';
 export const DUR_TUTUP = 4;
 /* ---------- panggung bersama ---------- */
 let R = null, salin = null; const cam = new T.PerspectiveCamera(34, 1, .1, 90); const dg = new T.Group(), lampuHp = new T.PointLight('#a8dcff', 0, 5, 1.6); lampuHp.position.set(0, 2.1, 1.4); dg.add(lampuHp);
 export function aturPenyalin(kanvasGl, fn, siap) { R = siap; salin = fn; } // hanya untuk uji di luar browser
 function perender() {
-  if (R) return R; const k = document.createElement('canvas'); R = new T.WebGLRenderer({ canvas: k, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.setPixelRatio(1); salin = (c, W, H) => c.drawImage(R.domElement, 0, 0, W, H); k.addEventListener('webglcontextlost', e => e.preventDefault()); return R;
+  if (R) return R; const k = document.createElement('canvas'); try { R = new T.WebGLRenderer({ canvas: k, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); } catch (e) { if (!/[?&]tanpa3d\b/.test(globalThis.location?.search || '')) throw e; const u = new T.Vector2(); R = { getSize: v => v.copy(u), setSize: (a, b) => u.set(a, b), render: s => s.updateMatrixWorld(true) }; salin = (c, W, H) => { c.fillStyle = '#8fc7b0'; c.fillRect(0, 0, W, H); }; return R; } /* ?tanpa3d: alat uji alur di browser tanpa WebGL, gambarnya polos */ R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.setPixelRatio(1); salin = (c, W, H) => c.drawImage(R.domElement, 0, 0, W, H); k.addEventListener('webglcontextlost', e => e.preventDefault()); return R;
 }
 export function bisa3D() { try { perender(); return !!R; } catch (e) { return false; } }
 const orang = new Map(), barang = new Map(), alat = new Map(), pancar = new Map(); let pasangan = [];

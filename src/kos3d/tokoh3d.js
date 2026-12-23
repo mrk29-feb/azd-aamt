@@ -1,7 +1,7 @@
 /* Studio Kos 3D · pemeran. Semua tokoh ikut di dalam kode, jadi muncul di perangkat apa pun tanpa pustaka gambar.
    Tinggi Dodo ± 3,2 satuan. Tiap tokoh punya: p (bagian badan), tangan(sisi, titik) = arahkan tangan ke satu titik di ruang
    dada (siku menekuk sendiri), wajah(e), dan bawaan (barang khas di tangan kiri yang hilang saat tangan itu dipakai). */
-import { T, PI, sin, cos, min, max, G, at, tex, K, mesh, E, L, lock, helai, wrapG, latG, wajah, kapsul, cincin, B, C, TINTA, jepit } from './bentuk.js?v=1';
+import { T, PI, sin, cos, min, max, G, at, tex, K, mesh, E, L, lock, helai, wrapG, latG, wajah, kapsul, cincin, B, C, TINTA, jepit } from './bentuk.js?v=2';
 
 const L1 = .46, L2 = .45, BAWAH = new T.Vector3(0, -1, 0), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion();
 

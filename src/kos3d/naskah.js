@@ -4,9 +4,9 @@
 import { kandidatJson } from '../kos/prompt.js?v=14';
 import { ambilLaju } from '../kos/validasi.js?v=14';
 import { MUSIK, SFX } from '../kos/data.js?v=14';
-import { JENIS, EKSPRESI, kenaliJenis, kenaliEkspresi } from './adegan3d.js?v=1';
-import { LOKASI } from './set3d.js?v=1';
-import { BENDA, kenaliBenda } from './benda3d.js?v=1';
+import { JENIS, EKSPRESI, kenaliJenis, kenaliEkspresi } from './adegan3d.js?v=2';
+import { LOKASI } from './set3d.js?v=2';
+import { BENDA, kenaliBenda } from './benda3d.js?v=2';
 const s = v => String(v ?? '').trim(), kata = t => s(t).split(/\s+/).filter(Boolean), nk = t => kata(t).length;
 export const F3 = {
   shorts: { id: 'shorts', nama: 'Shorts', ukuran: '9:16', kalimat: [6, 8], kataCerita: [60, 125], kataPaket: [88, 142], dur: [45, 70], adegan: [3, 6], tempat: 2, tokoh: 3, tampil: 2, ket: '45 sampai 70 detik, tegak' },
