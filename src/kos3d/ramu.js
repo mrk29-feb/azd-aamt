@@ -1,12 +1,16 @@
-/* Studio Kos 3D · ramuan cerita: niche, bentuk, genre, jenis akhir. Hanya data dan pengenal kata, dipakai prompt, pemeriksa, dan halaman. */
+/* Studio Kos 3D · ramuan cerita: niche, hook, taruhan, bentuk, genre, jenis akhir. Hanya data dan pengenal kata, dipakai prompt, pemeriksa, dan halaman. */
 const s = v => String(v ?? '').trim();
-export const NICHE = 'Drama besar gara-gara uang kecil';
+export const NICHE = 'Drama sehari-hari, diceritakan kucing paling judes se-kos';
+/* tiap cerita bisa membuat tokohnya kehilangan salah satu dari ini */
+export const TARUHAN = { uang: ['Uang', 'uang, barang, atau pekerjaan'], muka: ['Muka', 'malu, gengsi, atau nama baik di depan orang'], hati: ['Hati', 'hubungan dengan orang yang dia pedulikan'] };
+export const namaTaruhan = id => TARUHAN[id]?.[0] || '';
+export function kenaliTaruhan(b) { const t = s(b).toLowerCase(); if (TARUHAN[t]) return t; return /muka|malu|gengsi|nama baik|harga diri|reputasi/.test(t) ? 'muka' : /hati|cinta|sahabat|teman|keluarga|hubungan|kangen|mantan/.test(t) ? 'hati' : /uang|duit|rupiah|barang|kerja|gaji/.test(t) ? 'uang' : ''; }
 export const BENTUK = {
   tantangan: 'TANTANGAN: tokoh utama menantang diri atau ditantang orang lain melakukan satu hal kecil, lalu keadaan terus menggodanya. Penonton menunggu: berhasil atau tidak?',
   runyam: 'MASALAH KECIL YANG MAKIN RUNYAM: ada satu masalah sepele. Tiap usaha membereskannya masuk akal, tetapi justru melahirkan masalah baru.',
-  misteri: 'MISTERI KECIL: ada satu hal sepele yang tidak beres (barang hilang, jumlah tidak cocok, kebiasaan aneh). Tokoh mencari tahu, dan jawabannya sudah ada di depan mata penonton sejak awal.',
+  misteri: 'MISTERI KECIL: ada satu hal sepele yang tidak beres (barang hilang, orang bertingkah aneh, pesan salah kirim). Tokoh mencari tahu, dan jawabannya sudah ada di depan mata penonton sejak awal.',
   rencana: 'RENCANA LICIK: seseorang menyusun akal bulus kecil. Penonton tahu rahasianya sejak awal, korbannya tidak. Tegangnya: kapan ketahuan?',
-  gengsi: 'ADU GENGSI: dua orang sama-sama tidak mau kalah soal hal sepele. Tiap balasan lebih mahal dari sebelumnya, dan tidak ada yang mau berhenti duluan.',
+  gengsi: 'ADU GENGSI: dua orang sama-sama tidak mau kalah soal hal sepele. Tiap balasan lebih nekat dari sebelumnya, dan tidak ada yang mau berhenti duluan.',
   bohong: 'BOHONG BERANAK: satu kebohongan kecil untuk menjaga muka. Supaya tidak ketahuan, ia butuh kebohongan berikutnya, dan tiap kebohongan menagih harganya sendiri.'
 };
 export const NAMA_BENTUK = { tantangan: 'Tantangan', runyam: 'Masalah kecil yang makin runyam', misteri: 'Misteri kecil', rencana: 'Rencana licik', gengsi: 'Adu gengsi', bohong: 'Bohong beranak' };
@@ -26,16 +30,27 @@ export function kenaliAkhir(b) { const t = s(b).toLowerCase(); if (AKHIR[t]) ret
 /* genre dimainkan SERIUS di atas urusan sepele. "layar" = petunjuk gambar untuk AI, "kam"/"terang" = rasa kamera dan cahaya di mesin */
 export const GENRE = {
   komedi: { nama: 'Komedi', cerita: 'kekacauan sehari-hari yang makin ngawur', layar: 'siang atau pagi, musik lucu, jenis adegan bervariasi', terang: 1 },
-  misteri: { nama: 'Misteri dan detektif', cerita: 'penyelidikan serius atas perkara recehan: petunjuk, tersangka, pengakuan', layar: 'sore atau malam, musik misteri, banyak benda, intip, mikir, lirik', terang: .93 },
+  misteri: { nama: 'Misteri dan detektif', cerita: 'penyelidikan serius atas perkara sepele: petunjuk, tersangka, pengakuan', layar: 'sore atau malam, musik misteri, banyak benda, intip, mikir, lirik', terang: .93 },
   horor: { nama: 'Horor receh', cerita: 'suasana mencekam untuk hal yang sama sekali tidak berbahaya. Tanpa hantu sungguhan, darah, atau kematian', layar: 'malam, musik misteri atau tegang, efek jangkrik, pintu, dum, kamera dekat, intip, ketuk, kaget', terang: .86 },
-  romansa: { nama: 'Romansa', cerita: 'ketegangan dua hati soal uang receh: siapa yang bayar, siapa yang gengsi. Sopan, tanpa rayuan jorok', layar: 'sore, musik santai atau haru, berdua, lirik, malu, serah', terang: 1.04 },
-  laga: { nama: 'Laga', cerita: 'aksi habis-habisan demi jumlah uang yang tidak sebanding. Tanpa pukulan atau senjata', layar: 'siang atau sore, musik tegang, lari, tunjuk, panik, tumbang, gambar seluruh badan', terang: 1 },
-  sidang: { nama: 'Sidang dan drama pengadilan', cerita: 'perkara recehan disidangkan: tuduhan, saksi, barang bukti, putusan', layar: 'siang atau malam, musik tegang, tunjuk, ramai, benda sebagai barang bukti, tolak', terang: 1 },
+  romansa: { nama: 'Romansa', cerita: 'dua orang yang sama-sama suka atau sama-sama gengsi, dan tidak ada yang mau bicara duluan. Sopan', layar: 'sore, musik santai atau haru, berdua, lirik, malu, serah', terang: 1.04 },
+  laga: { nama: 'Laga', cerita: 'aksi habis-habisan demi hal yang tidak sebanding. Tanpa pukulan atau senjata', layar: 'siang atau sore, musik tegang, lari, tunjuk, panik, tumbang, gambar seluruh badan', terang: 1 },
+  sidang: { nama: 'Sidang dan drama pengadilan', cerita: 'perkara sepele disidangkan: tuduhan, saksi, barang bukti, putusan', layar: 'siang atau malam, musik tegang, tunjuk, ramai, benda sebagai barang bukti, tolak', terang: 1 },
   lomba: { nama: 'Perlombaan', cerita: 'dua pihak berpacu dengan aturan dan hitungan yang jelas, hadiahnya sepele', layar: 'pagi atau siang, musik lucu atau tegang, lari, berdua, hitung, bangga', terang: 1.02 },
   bencana: { nama: 'Film bencana', cerita: 'keadaan darurat besar-besaran untuk masalah sekecil galon habis', layar: 'sore atau malam, musik tegang, panik, ramai, benda, kaget', terang: .96 }
 };
 export const namaGenre = g => GENRE[g]?.nama || s(g);
 export function kenaliGenre(b) { const t = s(b).toLowerCase(); if (GENRE[t]) return t; return /horor|horror|seram/.test(t) ? 'horor' : /roman|cinta/.test(t) ? 'romansa' : /sidang|pengadilan|hukum/.test(t) ? 'sidang' : /laga|aksi|action|perampokan|heist/.test(t) ? 'laga' : /lomba|balap|olahraga|kompetisi/.test(t) ? 'lomba' : /bencana|darurat/.test(t) ? 'bencana' : /mister|detektif|selidik|thriller/.test(t) ? 'misteri' : /komedi|lucu/.test(t) ? 'komedi' : ''; }
+
+/* ---------- kalimat pertama ---------- */
+export const MAKS_HOOK = 8;
+export const SUASANA_AWAL = /^(pagi|siang|sore|malam) (ini|itu|hari|yang)|^(suatu|pada suatu|hari ini|hari itu|kemarin|di (sebuah|suatu|kos|kampus|pasar|kantor|rumah|mal|dunia)\b|seperti biasa|setiap (pagi|hari|malam|orang)|semua (penghuni|orang)|ada (seorang|sebuah|satu orang)|namanya|perkenalkan|inilah|ini cerita|kali ini|zaman sekarang|siapa sih|pernah nggak)/i;
+/* tanda ada yang ganjil: dua hal yang tidak cocok, jumlah yang keterlaluan, kejadian memalukan, atau orang yang kena ulahnya sendiri */
+const LAWAN = /\b(tapi|tetapi|padahal|malah|justru|demi|gara-gara|sampai|tanpa|bukan|tidak|nggak|enggak|belum|salah|sebelum|cuma|sendiri(an)?|diri sendiri|pura-pura|diam-diam|tak [a-z]+|orang lain|ternyata|lupa|terlanjur|terpaksa|dua kali|orang mati|patung|hantu)\b/i;
+const PARAH = /\b(hilang|kabur|sembunyi|terkunci|ketahuan|tertukar|ketinggalan|menangis|nangis|pingsan|jatuh|putus|rebutan|disidang|diusir|disita|dipecat|dikira|dituduh|menyamar|berbohong|bohong|mencuri|nyuri|dicuri|membuang|menghapus|merusak|kebakaran|macet|telat|nyasar|tersesat|salah kirim|menyogok|menggugat|berutang|utang|ngutang|memalsukan|menolak|kabur|panik|rebah|terjebak|menghilang|dihapus)\b/i;
+const BANYAK = /\b(\d+|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|belas|puluh|ratus|ribu|seribu|seratus|sejuta|juta|semalaman|seharian|sebulan|setahun|sekampung|segedung)\b/i;
+export function nilaiHook(teks) { const t = s(teks), n = t.split(/\s+/).filter(Boolean).length, out = []; if (!n) return { kata: 0, datar: true, catatan: ['kosong'] }; const suasana = SUASANA_AWAL.test(t), ganjil = LAWAN.test(t) || PARAH.test(t) || BANYAK.test(t); if (n > MAKS_HOOK) out.push(`${n} kata, paling banyak ${MAKS_HOOK}`); if (suasana) out.push('dibuka dengan suasana, bukan masalah'); else if (!ganjil) out.push('masih datar, belum terdengar yang ganjil'); return { kata: n, datar: suasana || !ganjil, panjang: n > MAKS_HOOK, catatan: out }; }
+/* saran kesehatan atau keuangan, yang tidak boleh keluar dari cerita */
+export const NASIHAT_AHLI = /\b(menurut dokter|dokter (bilang|menyarankan|merekomendasikan)|terbukti (sehat|ampuh|untung|menyembuhkan|menurunkan)|menyembuhkan|menurunkan berat badan|baik untuk (kesehatan|ginjal|jantung|tubuh)|pasti untung|dijamin untung|sebaiknya (kamu|kita|kalian)|lebih baik (kamu|kita|kalian)|disarankan|jangan lupa (minum|menabung|investasi))\b/i;
 
 /* uang disebut jelas? "dua puluh ribu", "Rp5.000", "seribu", "gopek", "500 perak" */
 const ANGKA = 'se|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|ratus|setengah|\\d[\\d.,]*';

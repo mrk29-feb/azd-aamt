@@ -138,9 +138,20 @@ Komik episodik ala Detective Conan untuk **carousel foto** (IG, FB, TikTok mode 
 - **v1.1.** *Riset viral*: prompt menyuruh Gemini/ChatGPT mencari 10 topik ramai 7 hari terakhir (dengan tautan sumber dan tanggal); topik tanpa sumber atau lebih dari 14 hari ditolak, disimpan per seri (`seri.viral`). *Kombinasi wajib*: tiap ide diundi dari topik viral × latar × jenis kejutan × tokoh fokus, tidak sama dengan 5 episode terakhir (`ep.kombo`, `ep.komboDipilih`; `src/episode/riset.js`). *Kalender momen* 14 hari ke depan. *Alur wajib* di naskah (`alur`: tujuan, rintangan, tenggat, pembalikan hal 6, solusi palsu hal 9, kilas depan dari hal 7–9) dan langkah *Editor kejam* (`penilaian`: 8 kriteria + nilai per halaman, semua ≥ 8). Semua jawaban AI diminta dalam satu blok kode ```json. *Balon otomatis* membaca gambar (`bacaPeta`: kerapatan garis + warna kulit, `deteksiPanel`: garis panel hitam), memilih area paling kosong, huruf sebesar mungkin, urutan baca, ekor ke sisi pembicara, tanpa tumpang tindih; slide yang digeser manual ditandai `ep.manual` dan tidak ditimpa saat gambar diganti.
 - **v1.3.** *Versi bersih*: item khusus media sosial (banner ajakan komentar, ditandai `sosmed`; banner lama dianggap sosmed) dan nomor slide tidak ikut di versi bersih. Flipbook dan PDF volume selalu bersih; Ekspor punya ZIP carousel dan ZIP bersih; Rakit bisa melihat kedua versi; slide 12 bawaan tidak ikut flipbook. *Balon fleksibel*: peta kepala (kulit diperlebar ke atas untuk rambut/kerudung) dijauhi tata otomatis; mode 🛡️ *Tandai area penting* per slide (`ep.lindung[no]`) dihindari tata otomatis; tombol 🔀 *Cari tempat lain*, A−/A＋, pegangan sentuh lebih besar di HP; prompt gambar meminta wajah dan benda penting hanya di 70% bawah panel.
 
-## Studio Kos (`kos.html`) · v2.1.1
+## Studio Kos (`kos.html`) · v2.2
 
-Studio video 3D membulat untuk niche "Drama besar gara-gara uang kecil", empat langkah: **Cerita**, **Suara** (Gemini), **Video** (adegan 3D dipilih otomatis, pratinjau, MP4), **Kirim**. Shorts 9:16 dan video panjang 16:9 memakai tata kamera masing-masing dari data adegan yang sama.
+Studio video 3D membulat untuk niche "Drama sehari-hari, diceritakan kucing paling judes se-kos", empat langkah: **Cerita**, **Suara** (Gemini), **Video** (adegan 3D dipilih otomatis, pratinjau, MP4), **Kirim**. Shorts 9:16 dan video panjang 16:9 memakai tata kamera masing-masing dari data adegan yang sama.
+
+**v2.2 (24 Des 2026), cerita sehari-hari**
+
+- **Cerita:** uang tidak lagi wajib. Tiap cerita punya taruhan (uang, muka, atau hati), kalimat pertama paling banyak 8 kata dengan satu hal ganjil (`nilaiHook` di `ramu.js`), paling sedikit satu warga kos, dan ditutup satu sindiran Pak RT. Tiap akhir datang bersama sindirannya. Enam cerita teladan di `teladan.js` diacak di prompt.
+- **Tokoh acak:** tamu di paket baru (`versi` 22) digambar dari kolom `tampilan`: rambut, penutup kepala, baju, badan, dan ciri (`TamuRinci`). Tamu di paket lama tetap memakai gambar lama.
+- **Tempat bebas:** kampus, pasar, kantor, halte, perumahan, mal (`tempat3d.js`). Tempat lain dirakit dari kolom `tempat_baru` (`rakit3d.js`) dan disimpan di paket dengan id `x_...`.
+- **14 benda baru:** laptop, undangan, sandal sebelah, tiket, tugas yang dijilid, dan lainnya.
+- **Ajakan:** "Like & subscribe" atau "Like & ikuti" di atas kalimat terakhir, mengikuti tujuan unggah per akun. Bisa diubah di Pengaturan dan dimatikan per video.
+- **Panjang Shorts:** rentang di Pengaturan (bawaan 35 sampai 70 detik) ikut mengatur prompt dan pemeriksa.
+- **Sisipan layar** (`layar3d.js`): jenis adegan `layar` memutar rekaman layar HP. Rekaman dipecah menjadi gambar saat dimasukkan dan disimpan di `layar__<ep>__<r>`, ikut cadangan.
+- Paket lama digambar persis sama. Kembali ke v2.1.1: commit `ea3fe5a`.
 
 **v2.1.1 (23 Des 2026), tahan putus di tablet**
 
@@ -155,7 +166,7 @@ Studio video 3D membulat untuk niche "Drama besar gara-gara uang kecil", empat l
 - **Kirim:** kartu penutup terpisah untuk Shorts (bawaan mati) dan video panjang (bawaan nyala), daftar periksa unggah, penanda barang, bukti karya ZIP (`bukti.js`), angka setelah 7 hari. Tiap bab yang dipotong menjadi Shorts punya sampul, teks, centang, dan angkanya sendiri.
 - **Pengaturan:** Hasil dan pola (tampil dari 6 video, masuk prompt dari 10), Penjaga variasi, Barang. Studio mengingatkan bila cadangan terakhir lebih dari 7 hari.
 
-- Kode ada di `src/kos3d/`: `tokoh3d.js`, `benda3d.js`, `set3d.js` (pustaka 3D), `adegan3d.js` (31 jenis adegan dan kamera), `mesin3d.js` (gambar tiap detik), `naskah.js` dan `alur3d.js` (prompt dan pemeriksa), `app3d.js` (halaman). Suara, sinkron, musik, dan MP4 memakai mesin di `src/kos/`.
+- Kode ada di `src/kos3d/`: `tokoh3d.js`, `benda3d.js`, `set3d.js` (pustaka 3D), `adegan3d.js` (32 jenis adegan dan kamera), `mesin3d.js` (gambar tiap detik), `naskah.js` dan `alur3d.js` (prompt dan pemeriksa), `app3d.js` (halaman). Suara, sinkron, musik, dan MP4 memakai mesin di `src/kos/`.
 - Data memakai kunci `eps3d`, `kitab3d`, `set3d`, `aktif3d` di basis data `studio-kos` yang sama, jadi cadangan lama dan baru tetap kompatibel.
 - Setelah mengubah modul, naikkan angka `?v=` di semua yang mengimpornya.
 - `kos.html?tanpa3d` menjalankan seluruh alur dengan gambar polos di browser tanpa WebGL, hanya untuk uji.

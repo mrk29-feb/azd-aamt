@@ -3,7 +3,7 @@
    pekerjaan mundur ke potongan 2 detik terakhir yang utuh lalu diteruskan. File yang tidak utuh tidak pernah diberikan. */
 import { campurAudio, cariCodec, KUALITAS } from '../kos/produksi.js?v=16';
 import { SR } from '../kos/audio.js?v=14';
-import { pulihkan3d, terputus, bisa3D, GPU, tungguTampak } from './gpu3d.js?v=1';
+import { pulihkan3d, terputus, bisa3D, GPU, tungguTampak } from './gpu3d.js?v=22';
 const tidur = ms => new Promise(r => setTimeout(r, ms));
 const samaIsi = (a, b) => { const u = x => x ? new Uint8Array(x.buffer || x, x.byteOffset || 0, x.byteLength) : new Uint8Array(0), p = u(a), q = u(b); return p.length === q.length && p.every((v, i) => v === q[i]); };
 const batalkan = () => Object.assign(new Error('dibatalkan'), { batal: true });
@@ -29,7 +29,7 @@ export async function buatMp4(P, { fps = 30, setelan, kualitas = 'hemat', sampul
       if (!ve) mulaiVe();
       for (; f < total; f++) {
         if (batal()) throw batalkan(); if (galat) throw galat; if (beda) throw new Error('keterangan video berubah'); if (GPU.tingkat && document.hidden) { kabar({ tunggu: 'Berhenti sejenak karena tab ini tidak di depan…', persen: f / total }); await tungguTampak(batal); }
-        const t = Math.max(0, f - nSampul) / fps; if (f < nSampul) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sampul, 0, 0, W, H); } else { c.setTransform(sk, 0, 0, sk, 0, 0); P.gambar(c, P, t, { skala: sk, pasti: true }); c.setTransform(1, 0, 0, 1, 0, 0); }
+        const t = Math.max(0, f - nSampul) / fps; if (f >= nSampul && P.siapBingkai) await P.siapBingkai(t, 4); if (f < nSampul) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sampul, 0, 0, W, H); } else { c.setTransform(sk, 0, 0, sk, 0, 0); P.gambar(c, P, t, { skala: sk, pasti: true }); c.setTransform(1, 0, 0, 1, 0, 0); }
         if (c.isContextLost?.() || (f >= nSampul && terputus())) throw Object.assign(new Error('Gambar terputus'), { gpu: true });
         const vf = new VideoFrame(cv, { timestamp: us(f), duration: us(1) }); try { ve.encode(vf, { keyFrame: f % G === 0 }); } finally { vf.close(); }
         while (ve.encodeQueueSize > 4 && !galat && !batal()) await tidur(6); if (f % 5 === 0) { kabar({ persen: f / total }); await tidur(0); } if (f - maju > G * 3) { maju = f; ulang = Math.max(0, ulang - 1); }

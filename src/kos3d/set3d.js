@@ -1,21 +1,23 @@
 /* Studio Kos 3D · lokasi. Tiap lokasi punya dua tata letak: tegak (9:16) dan lebar (16:9).
    Lantai y=0, tokoh berdiri di sekitar z=0, dinding belakang di z=-2.6. Kamera selalu di sisi +z. */
-import { T, PI, sin, cos, G, at, B, P, C, S, M, TM, tex, papan, ubin, kayu, nyala, HURUF, acak, rapatkan, buangObjek, E, L, mesh, cincin } from './bentuk.js?v=4';
-import { buatBenda } from './benda3d.js?v=4';
+import { T, PI, sin, cos, G, at, B, P, C, S, M, TM, tex, papan, ubin, kayu, nyala, HURUF, acak, rapatkan, buangObjek, E, L, mesh, cincin } from './bentuk.js?v=22';
+import { buatBenda } from './benda3d.js?v=22';
+import { tempatBaru } from './tempat3d.js?v=22';
 export const LOKASI = {
   kamar: 'Kamar kos', teras: 'Teras kos', lorong: 'Lorong kos', gerbang: 'Gerbang kos', gang: 'Gang kampung', dapur: 'Dapur bersama', kamarmandi: 'Kamar mandi', jemuran: 'Jemuran atap', warung: 'Warung Bu Tagih',
-  minimarket: 'Minimarket', kafe: 'Kafe', pos_ronda: 'Pos ronda', laundry: 'Laundry', konter: 'Konter pulsa', musala: 'Musala', rumah_bu_tagih: 'Rumah Bu Tagih'
+  minimarket: 'Minimarket', kafe: 'Kafe', pos_ronda: 'Pos ronda', laundry: 'Laundry', konter: 'Konter pulsa', musala: 'Musala', rumah_bu_tagih: 'Rumah Bu Tagih',
+  kampus: 'Kampus', pasar: 'Pasar', kantor: 'Kantor', halte: 'Halte', perumahan: 'Perumahan', mal: 'Mal'
 };
-export const LUAR = ['gerbang', 'gang', 'jemuran', 'warung', 'pos_ronda', 'teras', 'lorong', 'musala'];
+export const LUAR = ['gerbang', 'gang', 'jemuran', 'warung', 'pos_ronda', 'teras', 'lorong', 'musala', 'kampus', 'pasar', 'halte', 'perumahan'];
 const WAKTU = {
   pagi: { sun: '#fff0cf', si: 2.5, sky: '#ffffff', gr: '#d0a274', hi: 1.85, lg: ['#6cc6f5', '#c4ecff', '#fff3d6'], jen: '#bfeaff', p: [4.5, 6.5, 6] },
   siang: { sun: '#fff4dc', si: 2.7, sky: '#ffffff', gr: '#cda06d', hi: 1.85, lg: ['#4db4f2', '#9fdcff', '#e8f8ff'], jen: '#bfeaff', p: [3.2, 8, 5.5] },
   sore: { sun: '#ffc078', si: 2.6, sky: '#ffe9d8', gr: '#b97a55', hi: 1.6, lg: ['#f58f5c', '#ffc07a', '#ffe6b0'], jen: '#ffcf8a', p: [-5, 4.6, 5.5] },
   malam: { sun: '#b9c8ff', si: 1.15, sky: '#aeb9ff', gr: '#6a5a86', hi: 1.15, lg: ['#141b46', '#2a3778', '#54589c'], jen: '#26326e', p: [3.5, 7, 6] }
 };
-const NYALA = new Set(['kamar', 'dapur', 'kamarmandi', 'minimarket', 'kafe', 'laundry', 'konter', 'rumah_bu_tagih']);
+const NYALA = new Set(['kamar', 'dapur', 'kamarmandi', 'minimarket', 'kafe', 'laundry', 'konter', 'rumah_bu_tagih', 'kantor', 'mal']);
 function dasar(id, o) {
-  const w = WAKTU[o.waktu] || WAKTU.siang, s = new T.Scene(), dalam = NYALA.has(id), mlm = o.waktu === 'malam', D = dalam && mlm ? { sun: '#ffdcae', si: 2.05, sky: '#e4e0ff', gr: '#b98560', hi: 1.55 } : {};
+  const w = WAKTU[o.waktu] || WAKTU.siang, s = new T.Scene(), dalam = o.rakit ? o.rakit.ruang !== 'luar' : NYALA.has(id), mlm = o.waktu === 'malam', D = dalam && mlm ? { sun: '#ffdcae', si: 2.05, sky: '#e4e0ff', gr: '#b98560', hi: 1.55 } : {};
   const c = { ...w, ...D, ...(o.cahaya || {}) };
   s.background = tex(16, 256, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, w.lg[0]); g.addColorStop(.55, w.lg[1]); g.addColorStop(1, w.lg[2]); x.fillStyle = g; x.fillRect(0, 0, W, H); });
   const sun = new T.DirectionalLight(c.sun, c.si); sun.position.set(...(o.sp || c.p)); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const q = sun.shadow.camera, b = o.lebar ? 7.5 : 4.8; q.left = -b; q.right = b; q.bottom = -3; q.top = o.lebar ? 7 : 6; q.far = 30; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sun.shadow.radius = 5;
@@ -155,6 +157,7 @@ const BUAT = {
     s.add(at(gambar(.95, 1.2, ft('#bfe6ff', '#8f55b5')), X(-1.2, -2.6), 4.0, -2.54, 0, 0, .02), at(gambar(.75, .95, ft('#ffe9b0', '#4aa3e0')), X(-.05, -1.3), 4.2, -2.54), at(gambar(.75, .95, ft('#d8f0c8', '#e8604c')), X(.95, -.2), 3.95, -2.54, 0, 0, -.03), letak('jam', X(2.1, 1.0), 4.5, -2.54, .95)); if (L) s.add(at(jendela(w, 0, 1.1, '#c99ad6'), 3.0, 3.5, -2.52), at(G(B(2.2, 1.0, .7, '#b9793f', 0, .5, 0), B(1.8, 1.15, .14, '#2b2830', 0, 1.65, 0, .06), P(1.62, .95, .02, nyala('#5a7fa8', '#3f6a9a', .4), 0, 1.65, .08), B(.5, .1, .3, '#2b2830', 0, 1.06, 0)), 4.9, 0, -2.0), at(pintu('#8f55b5'), -5.1, 0, -2.54), tanaman(-4.0, -2.0, 1)); else s.add(tanaman(2.9, -1.0, 1));
   }
 };
+const { rakit: RAKIT, ...BARU } = tempatBaru({ WARNA, tanaman, lidah, pintu, jendela, gambar, tulis, papanNama, lampu, neon, genteng, langit, kampung, kursi, rakBarang, teduh, lantaiDinding, garis, tanah, motor, letak }); Object.assign(BUAT, BARU);
 function L_() { return G(at(C(.2, .2, .95, '#c98a4a', 0, 0, 0, 20), 0, .1, 0), B(.08, .6, .06, '#5e3518', 0, .1, .19)); }
 /* meja layan yang ikut di depan penjaga (warung, minimarket, laundry, konter, kafe) */
 export const PENJAGA = { warung: 'bu_tagih', minimarket: 'tamu_1', laundry: 'mbak_laundry', konter: 'koh_konter', kafe: 'tamu_1' };
@@ -165,9 +168,9 @@ export function mejaLayan(id) {
 }
 const LAMA = new Map();
 /* ambil lokasi (disimpan supaya tidak dibuat ulang tiap potongan) */
-export function lokasi3d(id, { waktu = 'siang', lebar = false } = {}) {
-  if (!BUAT[id]) id = 'kamar'; if (!WAKTU[waktu]) waktu = 'siang'; const k = [id, waktu, lebar ? 'L' : 'T'].join('|'); if (LAMA.has(k)) { const v = LAMA.get(k); LAMA.delete(k); LAMA.set(k, v); return v; }
-  const s = dasar(id, { waktu, lebar }), isi = new T.Group(); BUAT[id](isi, waktu, lebar, (t, l) => lebar ? l : t); isi.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
+export function lokasi3d(id, { waktu = 'siang', lebar = false, rakit = null } = {}) {
+  if (BUAT[id]) rakit = null; else if (!rakit) id = 'kamar'; if (!WAKTU[waktu]) waktu = 'siang'; const k = [id + (rakit ? JSON.stringify(rakit) : ''), waktu, lebar ? 'L' : 'T'].join('|'); if (LAMA.has(k)) { const v = LAMA.get(k); LAMA.delete(k); LAMA.set(k, v); return v; }
+  const s = dasar(id, { waktu, lebar, rakit }), isi = new T.Group(); (rakit ? RAKIT : BUAT[id])(isi, waktu, lebar, (t, l) => lebar ? l : t, rakit); isi.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
   const ayun = []; isi.traverse(m => { if (m.userData.ayun !== undefined) ayun.push(m); }); rapatkan(isi); s.add(isi); s.userData = { id, waktu, lebar, ayun }; LAMA.set(k, s); return s;
 }
 /* sisakan n tempat yang terakhir dipakai; yang lain dilepas dari memori grafis */
