@@ -1,11 +1,13 @@
 /* Studio Kos 3D · mesin gambar. Satu bingkai = panggung 3D (adegan3d.js) + teks dan tanda 2D di atasnya.
    gambar3d(c, P, t) murni dari waktu: pratinjau dan hasil render selalu sama. */
-import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, tex, at, HURUF } from './bentuk.js?v=2';
-import { buatTokoh } from './tokoh3d.js?v=2';
-import { buatBenda } from './benda3d.js?v=2';
-import { lokasi3d, hidupkan, LOKASI } from './set3d.js?v=2';
-import { susunShot, panggung } from './adegan3d.js?v=2';
-import { rencanaWaktu, UKURAN, MEREK_BAWAAN } from '../kos/produksi.js?v=15';
+import { tahanBaris, geserRencana, waktuHenti } from './jeda3d.js?v=1';
+import { GENRE } from './ramu.js?v=1';
+import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, tex, at, HURUF } from './bentuk.js?v=3';
+import { buatTokoh } from './tokoh3d.js?v=3';
+import { buatBenda } from './benda3d.js?v=3';
+import { lokasi3d, hidupkan, LOKASI } from './set3d.js?v=3';
+import { susunShot, panggung } from './adegan3d.js?v=3';
+import { rencanaWaktu, UKURAN, MEREK_BAWAAN } from '../kos/produksi.js?v=16';
 export const DUR_TUTUP = 4;
 /* ---------- panggung bersama ---------- */
 let R = null, salin = null; const cam = new T.PerspectiveCamera(34, 1, .1, 90); const dg = new T.Group(), lampuHp = new T.PointLight('#a8dcff', 0, 5, 1.6); lampuHp.position.set(0, 2.1, 1.4); dg.add(lampuHp);
@@ -25,10 +27,10 @@ const WARNA_PANCAR = [['#ff8a1f', '#ffd34d'], ['#3fa7e0', '#9fdcff'], ['#ff6fa3'
 function sinar(i) { if (!pancar.has(i)) { const [a, b] = WARNA_PANCAR[i]; const m = new T.Mesh(new T.PlaneGeometry(24, 24), new T.MeshBasicMaterial({ map: tex(1024, 1024, x => { x.fillStyle = a; x.fillRect(0, 0, 1024, 1024); x.fillStyle = b; for (let k = 0; k < 14; k++) { x.beginPath(); x.moveTo(512, 512); x.arc(512, 512, 800, k * .4488, k * .4488 + .2244); x.fill(); } }) })); pancar.set(i, m); } return pancar.get(i); }
 
 /* ---------- siapkan satu video ---------- */
-export function siapkan3d({ paket, kitab, audio = null, ukuran = '9:16', merek = null, tutup = null, terang = 1 }) {
-  const [W, H] = UKURAN[ukuran], rencana = rencanaWaktu(paket, kitab, audio, { penutup: tutup ? DUR_TUTUP : 0 }), lebar = W > H, shot = susunShot(paket, rencana, { lebar, nar: kitab.narator }); let i = 0; while (i < shot.length) { let j = i; while (j + 1 < shot.length && shot[j + 1].bi === shot[i].bi && shot[j + 1].ai === shot[i].ai) j++; const lama = shot[j].b - shot[i].a; for (let k = i; k <= j; k++) shot[k].lamaBaris = max(shot[k].b - shot[k].a, lama - ((shot[k].tl0 ?? shot[k].a) - shot[i].a)); i = j + 1; }
+export function siapkan3d({ paket, kitab, audio = null, ukuran = '9:16', merek = null, tutup = null, kodeAkhir = '', terang = 1 }) {
+  const [W, H] = UKURAN[ukuran], tahan = tahanBaris(paket), rencana0 = rencanaWaktu(paket, kitab, audio, { penutup: tutup ? DUR_TUTUP : 0 }), rencana = rencana0.adaSuara ? rencana0 : geserRencana(rencana0, tahan), lebar = W > H, shot = susunShot(paket, rencana, { lebar, nar: kitab.narator }); let i = 0; while (i < shot.length) { let j = i; while (j + 1 < shot.length && shot[j + 1].bi === shot[i].bi && shot[j + 1].ai === shot[i].ai) j++; const lama = shot[j].b - shot[i].a; for (let k = i; k <= j; k++) shot[k].lamaBaris = max(shot[k].b - shot[k].a, lama - ((shot[k].tl0 ?? shot[k].a) - shot[i].a)); i = j + 1; }
   let p95 = .3; if (audio?.env?.length) { const q = Array.from(audio.env).filter(v => v > .01).sort((a, b) => a - b); p95 = q[Math.floor(q.length * .93)] || .3; }
-  return { W, H, lebar, paket, kitab, rencana, shot3d: shot, audio, env: audio?.env || null, envP95: p95, merek, tutup, terang: +terang || 1, hitung: susunHitung(paket, rencana), kenal: susunKenal(paket, rencana, shot, kitab), gambar: gambar3d, efekTambahan: susunEfek(paket, rencana, shot, lebar) };
+  return { W, H, lebar, paket, kitab, rencana, shot3d: shot, audio, env: audio?.env || null, envP95: p95, merek, tutup, kodeAkhir: tutup ? '' : String(kodeAkhir || ''), henti: waktuHenti(rencana, tahan), terang: (+terang || 1) * (GENRE[paket.genre]?.terang || 1), hitung: susunHitung(paket, rencana), kenal: susunKenal(paket, rencana, shot, kitab), gambar: gambar3d, efekTambahan: susunEfek(paket, rencana, shot, lebar) };
 }
 /* angka berjalan di layar (saldo, sisa hari, dan sejenisnya) */
 export function bacaAngka(v) { if (typeof v === 'number') return isFinite(v) ? v : null; if (v && typeof v === 'object') return bacaAngka(v.nilai); if (v === null || v === undefined || v === '') return null; const m = String(v).replace(/rp/ig, '').replace(/\./g, '').replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; }
@@ -95,6 +97,7 @@ function lapisTeks(c, P, t, sh, i, opsi) {
   hitungan(c, P, t, s1, adaJudul); if (ad.pilihan?.a && ad.pilihan?.b) kartuAB(c, P, t - P.rencana.adegan[sh.ai].a, ad.pilihan, s1);
   // ucapan: kata yang sedang diucapkan berwarna kuning
   const b = P.rencana.baris.find(x => t >= x.t0 - .05 && t <= (x.tampilSampai ?? x.t1 + .25)); if (b && b.kata.length && !opsi.geserTeks) { const g = susunKata(b.kata, lebar), gi = g.findIndex(q => t < q[q.length - 1].b + .03), q = g[gi < 0 ? g.length - 1 : gi], ak = q.findIndex(k => t >= k.a && t < k.b + .02), pop = mental(jepit((t - q[0].a + .05) / .16)) ; const bersih = w => lebar ? w : w.toUpperCase(); teksTebal(c, q.map(k => bersih(k.w)), W / 2, H * (lebar ? .9 : .752), (lebar ? 64 : 112) * s1, W * (lebar ? .8 : .8), { aktif: ak, sk: campur(.86, 1, pop) }); }
+  if (P.kodeAkhir && t >= akhir - 1.6 && t < akhir) { const u = t - (akhir - 1.6), m = mental(u / .22), uk = (lebar ? 62 : 74) * s1, lb = uk * .52; c.save(); c.font = `${uk}px ${HURUF}`; const w1 = c.measureText(P.kodeAkhir).width; c.font = `${lb}px ${HURUF}`; const w2 = c.measureText('KODE GAME').width, w = w1 + w2 + uk * 1.75, hh = uk * 1.6; c.translate(lebar ? W * .97 - w / 2 : W * .5, lebar ? H * .2 : H * .194); c.scale(m, m); bulat(c, -w / 2, -hh / 2, w, hh, hh * .32, '#ffd93b', '#2a1622', 8 * s1); c.textBaseline = 'middle'; c.fillStyle = '#e8463c'; c.font = `${lb}px ${HURUF}`; c.fillText('KODE GAME', -w / 2 + uk * .5, uk * .05); c.fillStyle = '#2a1622'; c.font = `${uk}px ${HURUF}`; c.textAlign = 'right'; c.fillText(P.kodeAkhir, w / 2 - uk * .5, uk * .05); c.restore(); }
   if (adaJudul) { const m = mental((t + .08) / .28), a = 1 - halus(1.95, 2.3, t); c.save(); c.globalAlpha = a; const kt = String(P.paket.teks_frame_pertama).toUpperCase().split(/\s+/), n = kt.length; teksTebal(c, kt, W / 2, H * (lebar ? .2 : .185), (lebar ? 104 : 124) * s1, W * (lebar ? .8 : .86), { sk: campur(.8, 1, m), kuning: (w, i) => i >= n - Math.ceil(n / 3) }); c.restore(); }
 }
 function hitungan(c, P, t, s1, tahan) {

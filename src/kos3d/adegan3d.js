@@ -1,8 +1,8 @@
 /* Studio Kos 3D · pustaka adegan. Satu jenis adegan = gerak tokoh + pilihan kamera. Shorts (tegak) dan video panjang (lebar)
    memakai data cerita yang sama tetapi penempatan tokoh dan kameranya dihitung sendiri-sendiri, bukan hasil potong. */
-import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, G, at, B, S, mesh, E, tex } from './bentuk.js?v=2';
-import { buatBenda, kenaliBenda } from './benda3d.js?v=2';
-import { pintu, kursi, mejaLayan, PENJAGA } from './set3d.js?v=2';
+import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, G, at, B, S, mesh, E, tex } from './bentuk.js?v=3';
+import { buatBenda, kenaliBenda } from './benda3d.js?v=3';
+import { pintu, kursi, mejaLayan, PENJAGA } from './set3d.js?v=3';
 
 /* daftar jenis adegan (dipakai juga di prompt dan di pilihan per adegan) */
 export const JENIS = {
@@ -40,9 +40,19 @@ const GERAK_KAM = ['maju', 'maju', 'geser', 'orbit', 'mundur', 'naik'];
 
 /* ---------- rencana potongan gambar ---------- */
 /* paket: adegan[].baris[] ; rencana: hasil rencanaWaktu ; nar: id pencerita */
+/* rasa genre di kamera: gerak, kemiringan, dan sudut saja. Paket tanpa genre (episode lama) tidak berubah */
+const RASA = {
+  horor: (k, s, n) => { if (k.gerak !== 'mundur') k.gerak = 'maju'; k.rol = (n % 2 ? 1 : -1) * .035; k.ting -= .05; },
+  misteri: (k, s, n) => { k.gerak = n % 3 === 1 ? 'orbit' : 'maju'; },
+  laga: (k, s, n) => { k.gerak = ['maju', 'orbit', 'geser'][n % 3]; k.rol = (n % 2 ? -1 : 1) * .05; k.ting -= .06; },
+  sidang: (k, s, n) => { k.gerak = n % 2 ? 'diam' : 'maju'; k.ting -= .07; },
+  lomba: (k, s, n) => { k.gerak = n % 2 ? 'geser' : 'maju'; },
+  romansa: (k, s, n) => { k.gerak = n % 2 ? 'orbit' : 'maju'; },
+  bencana: (k, s, n) => { k.gerak = n % 2 ? 'mundur' : 'maju'; k.rol = (n % 2 ? 1 : -1) * .04; }
+};
 export function susunShot(paket, rencana, { lebar = false, nar = 'pak_rt' } = {}) {
-  const out = [], A = paket.adegan || [], rnd = acak((paket.judul || 'kos') + (lebar ? 'L' : 'T')); let lalu = null, lokLalu = '', rtAkhir = 0; const BR = rencana.baris;
-  const tambah = s => { s.no = out.length; s.seed = Math.floor(rnd() * 1e6); out.push(s); lalu = s; if (s.jenis === 'pakrt') rtAkhir = s.b; };
+  const out = [], A = paket.adegan || [], rnd = acak((paket.judul || 'kos') + (lebar ? 'L' : 'T')), rasa = RASA[paket.genre]; let lalu = null, lokLalu = '', rtAkhir = 0; const BR = rencana.baris;
+  const tambah = s => { if (rasa && s.jenis !== 'lokasi') rasa(s.kam, s, out.length); s.no = out.length; s.seed = Math.floor(rnd() * 1e6); out.push(s); lalu = s; if (s.jenis === 'pakrt') rtAkhir = s.b; };
   A.forEach((ad, ai) => {
     const w = rencana.adegan[ai]; if (!w) return; const lok = ad.lokasi + '|' + (ad.waktu || ''), hadir = (ad.tokoh || []).map(x => x.id).filter(x => x && x !== nar), br = BR.map((b, i) => ({ ...b, i, ...(ad.baris?.[b.j] ? { d: ad.baris[b.j] } : {}) })).filter(b => b.a === ai);
     const utama = hadir[0] || ''; if (!br.length) { tambah({ a: w.a, b: w.b, ai, bi: -1, jenis: 'lokasi', fokus: utama, kam: kamera('lokasi', 0, null, lebar, rnd) }); lokLalu = lok; return; }

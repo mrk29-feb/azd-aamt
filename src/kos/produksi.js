@@ -505,7 +505,7 @@ export async function campurAudio(P, setelan, geser = 0) {
     if (blob || P.musikBawaan) {
       try {
         const buf = blob ? await oc.decodeAudioData(await blob.arrayBuffer()) : P.musikBawaan(oc, A[i].musik || 'santai'), t0 = P.rencana.adegan[i].a + geser, t1 = P.rencana.adegan[j].b + geser;
-        const src = oc.createBufferSource(); src.buffer = buf; src.loop = true; const g = oc.createGain(); src.connect(g); g.connect(oc.destination);
+        const src = oc.createBufferSource(); src.buffer = buf; src.loop = true; const g = oc.createGain(); src.connect(g); let keluar = oc.destination; if (P.henti?.length) { keluar = oc.createGain(); keluar.connect(oc.destination); keluar.gain.setValueAtTime(1, 0); for (const h of P.henti) { const a = Math.max(0, h.a + geser), b = h.b + geser; keluar.gain.setValueAtTime(1, a); keluar.gain.linearRampToValueAtTime(0, a + 0.05); keluar.gain.setValueAtTime(0, Math.max(a + 0.06, b)); keluar.gain.linearRampToValueAtTime(1, Math.max(a + 0.06, b) + 0.25); } } g.connect(keluar); // P.henti: jeda komedi studio 3D
         g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(volM, t0 + 0.6);
         for (const b0 of P.rencana.baris) { const b = { t0: b0.t0 + geser, t1: b0.t1 + geser }; if (b.t0 >= t0 && b.t1 <= t1) { g.gain.setTargetAtTime(volM * 0.45, Math.max(t0, b.t0 - 0.15), 0.08); g.gain.setTargetAtTime(volM, b.t1 + 0.1, 0.25); } }
         g.gain.setValueAtTime(volM, Math.max(t0, t1 - 0.6)); g.gain.linearRampToValueAtTime(0, t1); src.start(t0); src.stop(t1);

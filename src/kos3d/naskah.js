@@ -4,27 +4,22 @@
 import { kandidatJson } from '../kos/prompt.js?v=14';
 import { ambilLaju } from '../kos/validasi.js?v=14';
 import { MUSIK, SFX } from '../kos/data.js?v=14';
-import { JENIS, EKSPRESI, kenaliJenis, kenaliEkspresi } from './adegan3d.js?v=2';
-import { LOKASI } from './set3d.js?v=2';
-import { BENDA, kenaliBenda } from './benda3d.js?v=2';
+import { JENIS, EKSPRESI, kenaliJenis, kenaliEkspresi } from './adegan3d.js?v=3';
+import { LOKASI } from './set3d.js?v=3';
+import { BENDA, kenaliBenda } from './benda3d.js?v=3';
+import { BENTUK, NAMA_BENTUK, kenaliBentuk, GENRE, namaGenre, kenaliGenre, adaUang, NICHE } from './ramu.js?v=1';
+import { rapiPremis, rapiCeritaPilihan, rapiAkhir } from './alur3d.js?v=1';
+export { BENTUK, NAMA_BENTUK, kenaliBentuk };
 const s = v => String(v ?? '').trim(), kata = t => s(t).split(/\s+/).filter(Boolean), nk = t => kata(t).length;
 export const F3 = {
   shorts: { id: 'shorts', nama: 'Shorts', ukuran: '9:16', kalimat: [6, 8], kataCerita: [60, 125], kataPaket: [88, 142], dur: [45, 70], adegan: [3, 6], tempat: 2, tokoh: 3, tampil: 2, ket: '45 sampai 70 detik, tegak' },
   panjang: { id: 'panjang', nama: 'Video panjang', ukuran: '16:9', bab: [4, 5], kalimatBab: [3, 5], kataCerita: [170, 420], kataPaket: [470, 760], dur: [240, 360], adegan: [12, 22], tempat: 6, tokoh: 5, tampil: 4, ket: '4 sampai 6 menit, melebar' }
 };
-export const BENTUK = {
-  tantangan: 'TANTANGAN: tokoh utama menantang diri atau ditantang orang lain melakukan satu hal kecil, lalu keadaan terus menggodanya. Penonton menunggu: berhasil atau tidak?',
-  runyam: 'MASALAH KECIL YANG MAKIN RUNYAM: ada satu masalah sepele. Tiap usaha membereskannya masuk akal, tetapi justru membuatnya lebih besar.',
-  misteri: 'MISTERI KECIL: ada satu hal sepele yang tidak beres (barang hilang, jumlah tidak cocok, kebiasaan aneh). Tokoh mencari tahu, dan jawabannya sudah ada di depan mata penonton sejak awal.'
-};
-export const NAMA_BENTUK = { tantangan: 'Tantangan', runyam: 'Masalah kecil yang makin runyam', misteri: 'Misteri kecil' };
-export function kenaliBentuk(b) { const t = s(b).toLowerCase(); return /tantang/.test(t) ? 'tantangan' : /mister/.test(t) ? 'misteri' : /runyam|akibat|masalah/.test(t) ? 'runyam' : ''; }
-
 /* bahan cerita sehari-hari, diacak tiap prompt supaya ide tidak berputar di situ-situ saja */
-const BAHAN = ['uang kembalian', 'patungan galon', 'utang yang lupa nominalnya', 'token listrik bunyi tengah malam', 'jemuran tertukar', 'promo beli dua gratis satu', 'mi instan terakhir', 'saldo e-wallet tinggal sedikit', 'ongkir lebih mahal dari barangnya', 'arisan', 'kondangan di tanggal tua', 'traktiran ulang tahun', 'parkir seribu', 'kipas angin yang dipinjam', 'pesanan salah alamat', 'charger yang dipinjam bergantian', 'kulkas bersama', 'antre kamar mandi', 'struk belanja', 'pinjam motor dengan bensin sekarat', 'diskon yang syaratnya panjang', 'sandal hilang sebelah', 'uang sobek', 'koin untuk kerokan', 'titip beli yang uangnya kurang', 'gorengan yang dihitung dari tusuknya', 'baju laundry yang menyusut', 'pulsa salah kirim', 'uang jajan yang diselipkan di buku', 'dompet ketinggalan', 'sayur gratis dari tetangga', 'pesan "P" dari teman lama', 'gajian telat sehari', 'menawar harga', 'celengan yang susah dibuka', 'air galon yang dijatah', 'bungkus sisa makan', 'kerja bakti', 'buka puasa gratis', 'wifi tetangga', 'timbangan laundry', 'telur yang jumlahnya berkurang', 'tiket konser', 'mandi di kos teman', 'payung pinjaman', 'uang THR', 'tagihan yang dibayar dua kali', 'kue lebaran sisa', 'motor mogok di depan tukang tambal', 'kalender yang tanggalnya dicoret'];
+export const BAHAN = ['uang kembalian', 'patungan galon', 'utang yang lupa nominalnya', 'token listrik bunyi tengah malam', 'jemuran tertukar', 'promo beli dua gratis satu', 'mi instan terakhir', 'saldo e-wallet tinggal sedikit', 'ongkir lebih mahal dari barangnya', 'arisan', 'kondangan di tanggal tua', 'traktiran ulang tahun', 'parkir seribu', 'kipas angin yang dipinjam', 'pesanan salah alamat', 'charger yang dipinjam bergantian', 'kulkas bersama', 'antre kamar mandi', 'struk belanja', 'pinjam motor dengan bensin sekarat', 'diskon yang syaratnya panjang', 'sandal hilang sebelah', 'uang sobek', 'koin untuk kerokan', 'titip beli yang uangnya kurang', 'gorengan yang dihitung dari tusuknya', 'baju laundry yang menyusut', 'pulsa salah kirim', 'uang jajan yang diselipkan di buku', 'dompet ketinggalan', 'sayur gratis dari tetangga', 'pesan "P" dari teman lama', 'gajian telat sehari', 'menawar harga', 'celengan yang susah dibuka', 'air galon yang dijatah', 'bungkus sisa makan', 'kerja bakti', 'buka puasa gratis', 'wifi tetangga', 'timbangan laundry', 'telur yang jumlahnya berkurang', 'tiket konser', 'mandi di kos teman', 'payung pinjaman', 'uang THR', 'tagihan yang dibayar dua kali', 'kue lebaran sisa', 'motor mogok di depan tukang tambal', 'kalender yang tanggalnya dicoret'];
 const LELUCON = { dodo: 'gampang panik, gengsi mengaku bokek, selalu bilang "Lah?"', tata: 'menghitung semuanya di buku, biasanya benar tetapi terlambat', bu_tagih: 'hafal semua utang orang sampai rupiah terakhir, galak tetapi diam-diam baik', pak_irit: 'punya alasan hemat untuk segala hal, "Ini investasi."', pak_rt: 'kucing oranye judes, pencerita, komentarnya singkat dan sinis', mbah_kapan: 'selalu bertanya "Kapan?" dan membawa kerupuk', pipit: 'anak 8 tahun yang terlalu jujur, bertanya "Kenapa?"', bu_sigap: 'membantu sebelum diminta, kadang kecepatan', bang_ojol: 'tahu semua alamat dan semua rahasia, "Siap, Kak."', pak_hansip: 'memperlakukan hal sepele seperti kasus besar', mbak_laundry: 'tahu isi saku semua orang', koh_konter: 'menghitung sambil bicara, selalu ada biaya admin' };
 
-const CONTOH_BENAR = `CONTOH CERITA YANG BENAR (tiruan prinsipnya, JANGAN pakai ulang plot, benda, atau akhirnya):
+export const CONTOH_BENAR = `CONTOH CERITA YANG BENAR (tiruan prinsipnya, JANGAN pakai ulang plot, benda, atau akhirnya):
 
 Contoh A, "Utang Seribu" (masalah kecil yang makin runyam)
 Dodo punya utang seribu di warung Bu Tagih. Uangnya selembar seratus ribu, dan Bu Tagih tidak punya kembalian. Jadi Dodo jajan di minimarket supaya uangnya pecah. Kembaliannya tidak ada yang seribuan, jadi dia jajan lagi, dan lagi. Akhirnya dia dapat selembar seribu, dan itu sisa uangnya. Dengan bangga dia bayar. Kata Bu Tagih, "Lho, kemarin sudah dibayarin Pak Irit."
@@ -34,6 +29,8 @@ MENGAPA BERHASIL:
 - Tiap kalimat terjadi KARENA kalimat sebelumnya. Hapus satu, ceritanya putus.
 - Tindakan Dodo masuk akal tetapi bodoh. Penonton gemas, ingin melihat separah apa.
 - Akhirnya satu kalimat pendek, mengejutkan, langsung dimengerti, dan membuat semua usahanya sia-sia. Tidak ada ceramah.
+- Tiap penyelesaian melahirkan masalah BARU yang berbeda jenisnya, bukan masalah lama yang angkanya naik.
+- Orang yang menutup cerita sudah disebut sebelumnya, dan ia menutupnya dengan satu ucapan pendek yang masuk akal dari sudut pandangnya sendiri.
 
 Contoh B, "Upah Jaga" (misteri kecil)
 Satu telur Pak Irit hilang dari kulkas. Jadi dia menyuruh Dodo berjaga di dapur tiap malam, upahnya satu telur. Malam pertama tidak ada maling, tapi paginya telur berkurang satu. Jadi Dodo disuruh berjaga lebih ketat. Paginya telur berkurang satu lagi. Begitu terus sampai telurnya tinggal satu. Tata cuma bertanya, "Upah jaganya diambil dari mana?"
@@ -49,10 +46,10 @@ MENGAPA GAGAL:
 - Jawabannya informasi baru (mendiang suami) yang tidak mungkin ditebak.
 - Ditutup nasihat. Pola "semua mengira X, ternyata Y yang mengharukan" juga sudah terlalu sering.`;
 
-const aturanCerita = (F, panjang) => `ATURAN (semua wajib):
+export const aturanCerita = (F, panjang) => `ATURAN (semua wajib):
 1. SATU tokoh utama dengan SATU keinginan kecil yang bisa disebut dalam lima kata. Contoh: "ingin bayar utang seribu", "ingin tidur tanpa diganggu".
 2. Taruhannya kelihatan mata: uang berkurang, barang rusak, waktu habis, gengsi jatuh. Bukan perasaan.
-3. Kalimat pertama paling banyak 8 kata dan langsung berisi masalahnya. Dilarang membuka dengan waktu, cuaca, suasana, atau perkenalan ("Pagi ini", "Suatu hari", "Di kos").
+3. Kalimat pertama paling banyak 8 kata dan langsung berisi masalahnya beserta jumlah uangnya. Dilarang membuka dengan waktu, cuaca, suasana, atau perkenalan ("Pagi ini", "Suatu hari", "Di kos").
 4. Tiap kalimat terjadi KARENA kalimat sebelumnya. Sambungannya "jadi" atau "tapi". Dilarang "lalu", "kemudian", "setelah itu", dan kebetulan.
 5. ${panjang ? `Paling banyak ${F.tempat} tempat dan ${F.tokoh} tokoh di seluruh video, dan paling banyak 3 tokoh per bab.` : `Paling banyak ${F.tempat} tempat dan ${F.tokoh} tokoh (Pak RT sang pencerita tidak dihitung).`}
 6. Kata sehari-hari yang dipakai orang mengobrol. Satu kalimat satu kejadian. Tidak ada istilah, permainan kata yang harus dijelaskan, atau kalimat bersayap.
@@ -70,9 +67,9 @@ const cekSendiri = panjang => `SEBELUM MENJAWAB, uji tiap cerita. Kalau satu saj
 - Apakah kalimat terakhir bisa dimengerti tanpa penjelasan?${panjang ? '\n- Apakah tiap bab punya hasil lucunya sendiri, dan hasil itu yang menyebabkan bab berikutnya?' : ''}`;
 
 export function daftarTokoh(kitab, { gaya = false } = {}) { return Object.entries(kitab.tokoh).filter(([id, t]) => t.aktif !== false && !/^tamu_/.test(id)).map(([id, t]) => `- ${gaya ? id + ' = ' : ''}${t.nama}: ${t.peran === 'narator' ? 'pencerita, ' : ''}${LELUCON[id] || [t.watak?.ingin && 'ingin ' + t.watak.ingin, t.watak?.cela].filter(Boolean).join(', ')}${gaya && t.gaya_bicara ? `. Cara bicara: ${t.gaya_bicara}` : ''}`).join('\n'); }
-const namaLokasi = kitab => Object.keys(LOKASI).map(id => `${kitab.lokasi?.[id]?.nama || LOKASI[id]}`).join(', ');
-function acakPilih(a, n) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b.slice(0, n); }
-export function urutBentuk(riwayat = []) { const n = { tantangan: 0, runyam: 0, misteri: 0 }; riwayat.slice(-9).forEach((r, i) => { const b = kenaliBentuk(r.bentuk); if (b) n[b] += 1 + i * .1; }); return Object.keys(n).sort((a, b) => n[a] - n[b]); }
+export const namaLokasi = kitab => Object.keys(LOKASI).map(id => `${kitab.lokasi?.[id]?.nama || LOKASI[id]}`).join(', ');
+export function acakPilih(a, n) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b.slice(0, n); }
+export function urutBentuk(riwayat = []) { const n = Object.fromEntries(Object.keys(BENTUK).map(k => [k, 0])); riwayat.slice(-9).forEach((r, i) => { const b = kenaliBentuk(r.bentuk); if (b) n[b] += 1 + i * .1; }); return Object.keys(n).sort((a, b) => n[a] - n[b]); }
 
 /* ---------- putaran 1: cerita polos ---------- */
 export function promptCerita({ format = 'shorts', kitab, riwayat = [], ide = '', bentuk = '' }) {
@@ -141,19 +138,20 @@ export const kalimatRata = c => c?.bab?.length ? c.bab.flatMap((b, bi) => (b.kal
 
 /* ---------- putaran 2: cerita -> paket adegan ---------- */
 export function promptPaket({ cerita, format = 'shorts', kitab }) {
-  const F = F3[format], P = format === 'panjang', k = kalimatRata(cerita), tk = Object.entries(kitab.tokoh).filter(([id, t]) => t.aktif !== false && !/^tamu_/.test(id));
-  return `Kamu sutradara animasi pendek. Di bawah ini ada cerita yang SUDAH DISETUJUI. Ubah menjadi paket adegan untuk studio animasi 3D. JANGAN mengubah jalan cerita, urutan, tokoh, benda, atau akhirnya. Jangan menambah kejadian, lelucon baru, atau penjelasan.
+  const C = [].concat(cerita), banyak = C.length > 1, F = F3[format], P = format === 'panjang', nK = C.map(c => kalimatRata(c).length), k = kalimatRata(C[0]), tk = Object.entries(kitab.tokoh).filter(([id, t]) => t.aktif !== false && !/^tamu_/.test(id)); const G = [...new Set(C.map(c => kenaliGenre(c.genre)).filter(Boolean))]; cerita = C[0];
+  const tulis = (c, i) => { const q = kalimatRata(c); return `CERITA${banyak ? ' ' + (i + 1) : ''}: ${c.judul}${c.ingin ? ` (${c.tokoh_utama || 'tokoh utama'} ingin ${s(c.ingin).replace(/^ingin /i, '')})` : ''}${c.genre ? `\nGenre: ${namaGenre(c.genre)}` : ''}\n${q.map((x, j) => `${P && (j === 0 || q[j - 1].bab !== x.bab) ? `BAB ${x.bab}: ${c.bab[x.bab - 1]?.judul || ''}\n` : ''}${j + 1}. ${x.teks}`).join('\n')}${c.peta?.pertanyaan ? `\nPertanyaan utama yang harus terasa dalam 15 detik pertama: ${c.peta.pertanyaan}${c.peta.petunjuk?.apa ? `\nPetunjuk yang harus TERLIHAT di bab 1 dan muncul lagi di akhir: ${c.peta.petunjuk.apa}` : ''}` : ''}`; };
+  return `Kamu sutradara animasi pendek. Di bawah ini ada ${banyak ? C.length + ' cerita' : 'cerita'} yang SUDAH DISETUJUI. Ubah ${banyak ? 'MASING-MASING ' : ''}menjadi paket adegan untuk studio animasi 3D. JANGAN mengubah jalan cerita, urutan, tokoh, benda, atau akhirnya. Jangan menambah kejadian, lelucon baru, atau penjelasan.
 
-CERITA: ${cerita.judul}${cerita.ingin ? ` (${cerita.tokoh_utama || 'tokoh utama'} ingin ${s(cerita.ingin).replace(/^ingin /i, '')})` : ''}
-${k.map((x, i) => `${P && (i === 0 || k[i - 1].bab !== x.bab) ? `BAB ${x.bab}: ${cerita.bab[x.bab - 1]?.judul || ''}\n` : ''}${i + 1}. ${x.teks}`).join('\n')}
+${C.map(tulis).join('\n\n')}
 
 CARA MENGUBAH KALIMAT MENJADI BARIS SUARA
 1. Pecah tiap kalimat menjadi 1 sampai ${P ? 5 : 3} baris suara pendek. Kata-katanya sedekat mungkin dengan aslinya. Boleh dibuat lebih lisan ("tidak" menjadi "nggak"), tidak boleh berubah arti.
 2. Satu baris paling banyak 12 kata, satu kejadian, dan akan menjadi satu gambar. ${P ? `Total ${F.kataPaket[0]} sampai ${F.kataPaket[1]} kata (4 sampai 6 menit). Untuk mencapainya, perlihatkan kejadiannya langkah demi langkah dan beri tokoh dialog pendek. Jangan menambah kejadian baru.` : `Total ${F.kataPaket[0]} sampai ${F.kataPaket[1]} kata (45 sampai 70 detik).`}
-3. Baris pertama paling banyak 8 kata, langsung masalahnya, dan gambarnya langsung memperlihatkan benda atau wajah yang bermasalah.
+3. Baris pertama = kalimat pertama cerita, paling banyak 8 kata, jangan dipecah. Jumlah uangnya harus terdengar atau terlihat dalam 2 detik pertama: bila tidak disebut, isi "benda" dengan pecahan uangnya.
 4. Pencerita (oleh "${kitab.narator}") membawakan sekitar tiga perempat baris. Tokoh hanya menyela dengan kalimat pendek yang lucu, paling banyak 8 kata.
 5. Kalimat terakhir cerita diucapkan persis dan menjadi baris terakhir atau satu baris sebelum terakhir. Setelahnya hanya boleh ada satu baris reaksi yang sangat pendek (paling banyak 4 kata) atau tidak sama sekali. Dilarang menutup dengan pelajaran.
-6. Kolom "gaya" berisi cara mengucapkannya dalam 2 sampai 5 kata, misalnya "datar dan sinis", "panik setengah berbisik".
+6. JEDA KOMEDI: beri "tahan":0.6 pada TEPAT SATU baris, yaitu baris lucu terakhir (biasanya ucapan yang menutup cerita).${P ? ' Untuk video panjang boleh satu baris per bab, hanya di bab yang memang punya kejutan.' : ''} Artinya layar diam 0,6 detik sebelum baris itu diucapkan. Baris lain tidak memakai "tahan".
+7. Kolom "gaya" berisi cara mengucapkannya dalam 2 sampai 5 kata, misalnya "datar dan sinis", "panik setengah berbisik".
 
 CARA MEMILIH GAMBAR
 - Tiap baris WAJIB punya "jenis" dari daftar jenis adegan. Pilih yang paling memperlihatkan isi barisnya. Jangan memakai jenis yang sama dua baris berturut-turut.
@@ -164,7 +162,10 @@ CARA MEMILIH GAMBAR
 - Bila cerita punya angka yang berubah (uang, jumlah barang, sisa hari), isi "hitungan" dan taruh "angka" di baris tempat angkanya berubah. Angkanya harus masuk akal bila dihitung. Bila tidak ada, hapus "hitungan" dan "angka".
 - Bila tokoh harus memilih antara dua hal, isi "pilihan" di adegan itu. Bila tidak, hapus.
 
-JENIS ADEGAN: ${Object.entries(JENIS).map(([id, k]) => `${id} (${k})`).join('; ')}.
+${G.length ? `RASA GENRE (dimainkan serius, itulah lucunya. Pilih waktu, musik, efek suara, dan jenis adegan yang membawanya, selama tidak mengubah cerita):
+${G.map(x => `- ${GENRE[x].nama}: ${GENRE[x].layar}`).join('\n')}
+
+` : ''}JENIS ADEGAN: ${Object.entries(JENIS).map(([id, k]) => `${id} (${k})`).join('; ')}.
 EKSPRESI: ${Object.keys(EKSPRESI).join(', ')}.
 TEMPAT ("lokasi"): ${Object.keys(LOKASI).map(id => `${id} (${kitab.lokasi?.[id]?.nama || LOKASI[id]})`).join(', ')}. Tempat lain diganti yang paling mirip dari daftar ini.
 WAKTU: pagi, siang, sore, malam.
@@ -180,10 +181,11 @@ TEKS UNTUK DIUNGGAH
 - youtube.judul: paling banyak 60 huruf, menyebut tokoh atau angkanya, jujur, tanpa HURUF BESAR SEMUA.
 - pertanyaan_penutup: SATU pertanyaan yang bisa dijawab siapa saja dalam satu kalimat dari pengalamannya sendiri, terkait cerita ini, paling banyak 12 kata.
 - caption: 1 sampai 2 kalimat, seperti orang bercerita.
+- kartu_game: kartu untuk game dari situasi cerita ini. "tanya" situasinya untuk pemain dalam satu kalimat memakai "kamu" (paling banyak 20 kata), "a" dan "b" dua pilihan (paling banyak 4 kata), "nekat" satu pilihan paling ngawur (paling banyak 5 kata), "tamu" satu ucapan pendek tokoh utama saat jajan di warkop, terkait cerita ini (paling banyak 14 kata), dan "gelar" julukan lucu tokoh utama dari cerita ini (2 sampai 4 kata).
 
-JAWABAN: satu blok kode json dengan susunan persis seperti ini, tanpa tulisan lain di luar blok. "kalimat" = nomor kalimat cerita yang dicakup adegan itu. Semua nomor 1 sampai ${k.length} harus tercakup, berurutan.
+JAWABAN: ${banyak ? `${C.length} blok kode json TERPISAH, satu blok untuk tiap cerita, berurutan, "cerita_no" sesuai nomor ceritanya. Tiap blok lengkap dari kurung pertama sampai terakhir. Jangan menyingkat cerita kedua dan seterusnya. Susunan tiap blok persis seperti ini` : 'satu blok kode json dengan susunan persis seperti ini'}, tanpa tulisan lain di luar blok. "kalimat" = nomor kalimat cerita yang dicakup adegan itu. ${banyak ? `Semua nomor kalimat harus tercakup, berurutan (${nK.map((n, i) => `cerita ${i + 1}: 1 sampai ${n}`).join('; ')}).` : `Semua nomor 1 sampai ${k.length} harus tercakup, berurutan.`}
 \`\`\`json
-{"format":"paket-kos3d","jenis_video":"${format}","judul":"${s(cerita.judul).replace(/"/g, "'")}","teks_frame_pertama":"UTANG CUMA SERIBU","teks_sampul":{"teks":"UTANG SERIBU","kata_kuning":"SERIBU"},
+{"format":"paket-kos3d","cerita_no":1,"jenis_video":"${format}","judul":"${s(cerita.judul).replace(/"/g, "'")}","teks_frame_pertama":"UTANG CUMA SERIBU","teks_sampul":{"teks":"UTANG SERIBU","kata_kuning":"SERIBU"},
 "hitungan":{"label":"Uang Dodo","satuan":"Rp"},
 "tamu":{"tamu_1":{"nama":"Kasir","tampilan":"laki-laki muda, seragam biru, topi"}},${P ? `\n"bab":[{"no":1,"judul":"judul bab","teks_frame":"teks pembuka bila bab ini dijadikan Shorts, paling banyak 4 kata","bisa_shorts":true}],` : ''}
 "adegan":[
@@ -192,21 +194,21 @@ JAWABAN: satu blok kode json dengan susunan persis seperti ini, tanpa tulisan la
   "baris":[
    {"oleh":"${kitab.narator}","teks":"Dodo punya utang seribu.","gaya":"santai, sedikit geli","jenis":"malu","fokus":"dodo","ekspresi":"malu"},
    {"oleh":"${kitab.narator}","teks":"Masalahnya, uangnya selembar seratus ribu.","gaya":"datar","jenis":"benda","fokus":"dodo","benda":"uang_100000","ekspresi":"bingung","angka":100000},
-   {"oleh":"bu_tagih","teks":"Nggak ada kembaliannya, Nak!","gaya":"lantang","jenis":"tolak","fokus":"bu_tagih","ekspresi":"kesal"}
+   {"oleh":"bu_tagih","tahan":0.6,"teks":"Nggak ada kembaliannya, Nak!","gaya":"lantang","jenis":"tolak","fokus":"bu_tagih","ekspresi":"kesal"}
   ]}
 ],
-"pertanyaan_penutup":"...","youtube":{"judul":"...","deskripsi":"2 kalimat","tagar":["#KosTanggalTua","#ceritalucu","#anakkos"]},"caption":"..."}
+"pertanyaan_penutup":"...","youtube":{"judul":"...","deskripsi":"2 kalimat","tagar":["#KosTanggalTua","#ceritalucu","#anakkos"]},"caption":"...","kartu_game":{"tanya":"...","a":"...","b":"...","nekat":"...","tamu":"...","gelar":"..."}}
 \`\`\`
 (Isi contoh di atas hanya memperlihatkan bentuknya. Isi paketmu harus dari cerita yang disetujui.)
 
-PERIKSA SEBELUM MENJAWAB: semua kalimat cerita tercakup, tidak ada kejadian tambahan, tiap baris paling banyak 12 kata, semua id ada di daftar, tidak ada dua baris berurutan dengan "jenis" sama, JSON lengkap sampai kurung terakhir.`;
+PERIKSA SEBELUM MENJAWAB: semua kalimat cerita tercakup, tidak ada kejadian tambahan, tiap baris paling banyak 12 kata, semua id ada di daftar, tidak ada dua baris berurutan dengan "jenis" sama, "tahan" hanya di baris lucu terakhir, JSON lengkap sampai kurung terakhir.`;
 }
 
 /* ---------- membaca jawaban AI ---------- */
 const rapikan = t => String(t || '').replace(/^\uFEFF/, '').replace(/[\u200b\u200e\u200f]/g, '');
 function objekJson(teks) { let t = rapikan(teks); let c = kandidatJson(t); if (!c.length && /[“”]\s*:/.test(t)) c = kandidatJson(t.replace(/([{[,:]\s*)[“”]/g, '$1"').replace(/[“”](\s*[}\],:])/g, '"$1')); if (!c.length && /\{/.test(t)) { const m = t.slice(t.indexOf('{')).replace(/,\s*([}\]])/g, '$1').replace(/\r?\n/g, ' '); c = kandidatJson(m); } return c.flatMap(x => Array.isArray(x) ? [{ cerita: x }, ...x] : [x]).filter(x => x && typeof x === 'object'); }
 const pecahKalimat = t => (s(t).replace(/\s+/g, ' ').match(/(?:[^.!?"“”]|["“][^"”]*["”])+[.!?]*["”]?/g) || []).map(s).filter(x => nk(x) > 0);
-function rapiCerita(c) { const o = { judul: s(c.judul || c.title) || 'Tanpa judul', bentuk: NAMA_BENTUK[kenaliBentuk(c.bentuk)]?.toLowerCase() || s(c.bentuk), tokoh_utama: s(c.tokoh_utama || c.tokoh), ingin: s(c.ingin || c.keinginan), taruhan: s(c.taruhan), akhir: s(c.akhir || c.kejutan) }; const lar = v => Array.isArray(v) ? v.map(x => s(typeof x === 'object' ? x.teks || x.kalimat : x)).filter(Boolean) : pecahKalimat(v); if (Array.isArray(c.bab) && c.bab.length) o.bab = c.bab.map((b, i) => ({ judul: s(b.judul || b.nama) || `Bab ${i + 1}`, kalimat: lar(b.kalimat || b.isi || b.cerita) })).filter(b => b.kalimat.length); else o.kalimat = lar(c.kalimat || c.isi || c.cerita || c.teks); return o; }
+function rapiCerita(c) { const o = { genre: kenaliGenre(c.genre) || s(c.genre), uang: s(c.uang), judul: s(c.judul || c.title) || 'Tanpa judul', bentuk: NAMA_BENTUK[kenaliBentuk(c.bentuk)]?.toLowerCase() || s(c.bentuk), tokoh_utama: s(c.tokoh_utama || c.tokoh), ingin: s(c.ingin || c.keinginan), taruhan: s(c.taruhan), akhir: s(c.akhir || c.kejutan) }; const lar = v => Array.isArray(v) ? v.map(x => s(typeof x === 'object' ? x.teks || x.kalimat : x)).filter(Boolean) : pecahKalimat(v); if (Array.isArray(c.bab) && c.bab.length) o.bab = c.bab.map((b, i) => ({ judul: s(b.judul || b.nama) || `Bab ${i + 1}`, kalimat: lar(b.kalimat || b.isi || b.cerita) })).filter(b => b.kalimat.length); else o.kalimat = lar(c.kalimat || c.isi || c.cerita || c.teks); return o; }
 /* teks biasa (tanpa JSON): "1. Judul ... " atau satu cerita polos dari Bapak sendiri */
 export function ceritaDariTeks(teks) {
   const t = rapikan(teks).replace(/```[a-z]*|```/gi, '').replace(/\*\*|__|^#+\s*/gm, '').trim(); if (!t) return []; const bersihJudul = j => s(j).replace(/^(cerita|story|judul)?\s*\d*\s*[.:)\-]*\s*/i, '').replace(/^["“]|["”]$/g, '').replace(/^judul\s*:\s*/i, '');
@@ -218,6 +220,11 @@ export function ceritaDariTeks(teks) {
 /* satu kotak tempel untuk semua jawaban: { jenis: 'cerita'|'kalimat'|'paket'|'kosong'|'rusak', ... } */
 export function bacaJawaban(teks) {
   if (!s(teks)) return { jenis: 'kosong' }; const O = objekJson(teks);
+  const bp = o => Array.isArray(o?.adegan) && o.adegan.some(a => Array.isArray(a?.baris)), kunciP = new Set(), semuaP = [...O.filter(bp), ...O.flatMap(o => [o.paket, ...(Array.isArray(o.paket) ? o.paket : []), ...(Array.isArray(o.cerita) ? o.cerita : [])]).filter(bp)].filter(o => { const k = JSON.stringify([o.judul, o.cerita_no, o.adegan.length, o.adegan[0]?.baris?.[0]?.teks]); return kunciP.has(k) ? false : kunciP.add(k); }); if (semuaP.length > 1) { const putus = /"adegan"\s*:/g; return { jenis: 'paket', paket: rapiPaket(semuaP[0]), banyak: semuaP.map(rapiPaket), terputus: Math.max(0, (String(teks).match(putus) || []).length - semuaP.length) }; }
+  const pr = O.find(o => Array.isArray(o.premis) && o.premis.length); if (pr) { const d = pr.premis.map(rapiPremis).filter(p => p.ingin || p.masalah); if (d.length) return { jenis: 'premis', premis: d, format: /panjang/i.test(pr.jenis_video) ? 'panjang' : /short/i.test(pr.jenis_video) ? 'shorts' : '' }; }
+  const uj = O.find(o => Array.isArray(o.uji) && o.uji.some(u => u?.tebakan)) || (O.some(o => Array.isArray(o.tebakan)) ? { uji: O.filter(o => Array.isArray(o.tebakan)) } : null), nom = v => [].concat(v ?? []).map(x => parseInt(typeof x === 'object' ? x?.no : x)).filter(Boolean); if (uj) return { jenis: 'tebak', uji: uj.uji.map((u, i) => ({ no: +u.no || i + 1, tebakan: [].concat(u.tebakan || []).map(t => s(typeof t === 'object' ? t?.teks : t)).filter(Boolean).slice(0, 3), bingung: nom(u.bingung), geser: nom(u.geser) })) };
+  const fx = O.find(o => o.format === 'perbaikan-kos' || o.format === 'akhir-kos'); if (fx) return { jenis: 'perbaikan', no: +fx.no || 0, kalimat: (Array.isArray(fx.kalimat) ? fx.kalimat : []).map(x => ({ no: +x.no, teks: s(x.teks) })).filter(x => x.no && x.teks), akhir: rapiAkhir(fx.akhir) };
+  const cp = O.find(o => Array.isArray(o.cerita) && o.cerita.some(c => Array.isArray(c?.akhir) && c.akhir.length > 1)) || (O.some(o => Array.isArray(o.akhir) && o.akhir.length > 1 && (o.isi || o.bab)) ? { cerita: O.filter(o => Array.isArray(o.akhir) && (o.isi || o.bab)) } : null); if (cp) { const d = cp.cerita.map(rapiCeritaPilihan).filter(c => kalimatRata(c).length >= 2); if (d.length) return { jenis: 'cerita', pilihan: true, cerita: d, format: d.some(c => c.badanBab) ? 'panjang' : 'shorts' }; }
   const paket = O.find(o => Array.isArray(o.adegan) && o.adegan.some(a => Array.isArray(a?.baris))) || O.map(o => o.paket).find(o => Array.isArray(o?.adegan)); if (paket) return { jenis: 'paket', paket: rapiPaket(paket) };
   const kb = O.find(o => o.format === 'kalimat-baru' || (Array.isArray(o.kalimat) && o.kalimat[0]?.no && o.kalimat[0]?.teks)); if (kb) return { jenis: 'kalimat', kalimat: kb.kalimat.map(x => ({ no: +x.no, teks: s(x.teks) })).filter(x => x.no && x.teks) };
   const cr = O.find(o => Array.isArray(o.cerita) && o.cerita.length) || (O.some(o => (o.kalimat || o.bab) && o.judul) ? { cerita: O.filter(o => (o.kalimat || o.bab) && o.judul) } : null); if (cr) { const d = cr.cerita.map(rapiCerita).filter(c => kalimatRata(c).length >= 2); if (d.length) return { jenis: 'cerita', cerita: d }; }
@@ -231,15 +238,15 @@ export function rapiPaket(p) {
   const o = JSON.parse(JSON.stringify(p)), asing = []; o.format = 'paket-kos3d'; o.jenis_video = /panjang|long/i.test(o.jenis_video || '') ? 'panjang' : 'shorts'; const id = v => s(typeof v === 'object' ? v?.id || v?.nama : v).toLowerCase().replace(/[\s-]+/g, '_').replace(/^(narator|pencerita)$/, 'pak_rt').replace(/^(bu_?tagih|tagih|ibu_kos)$/, 'bu_tagih').replace(/^irit$/, 'pak_irit').replace(/^kasir$/, 'tamu_1').replace(/^tamu(\d)$/, 'tamu_$1');
   o.adegan = (o.adegan || []).filter(a => Array.isArray(a?.baris) && a.baris.length).map((a, i) => { const l = pilihLokasi(a.lokasi); if (!l && s(a.lokasi)) asing.push(`tempat "${a.lokasi}" di adegan ${i + 1} diganti kamar`); const b = { ...a, no: i + 1, lokasi: l || 'kamar', waktu: pilihWaktu(a.waktu), musik: MUSIK.includes(a.musik) ? a.musik : 'santai', sfx: [].concat(a.sfx || []).map(x => s(x)).filter(x => SFX.includes(x)), kalimat: [].concat(a.kalimat || []).map(Number).filter(Boolean) };
     b.tokoh = [].concat(a.tokoh || []).map(t => ({ ...(typeof t === 'object' ? t : {}), id: id(t) })).filter((t, k, z) => t.id && z.findIndex(q => q.id === t.id) === k); b.tokoh.forEach((t, k) => { t.posisi = ['kiri', 'tengah', 'kanan'].includes(t.posisi) ? t.posisi : k ? 'kanan' : 'kiri'; t.ekspresi = kenaliEkspresi(t.ekspresi) || 'biasa'; });
-    b.baris = a.baris.map(x => { const y = { ...x, oleh: id(x.oleh || x.tokoh || 'pak_rt'), teks: s(x.teks).replace(/^["“]|["”]$/g, ''), gaya: s(x.gaya) }; y.jenis = kenaliJenis(x.jenis) || ''; y.ekspresi = kenaliEkspresi(x.ekspresi) || ''; y.fokus = id(x.fokus); if (!y.fokus) delete y.fokus; if (y.fokus && y.fokus !== 'pak_rt' && !b.tokoh.some(t => t.id === y.fokus)) b.tokoh.push({ id: y.fokus, posisi: b.tokoh.length ? 'kanan' : 'kiri', ekspresi: 'biasa' }); if (y.oleh !== 'pak_rt' && !b.tokoh.some(t => t.id === y.oleh)) b.tokoh.push({ id: y.oleh, posisi: b.tokoh.length ? 'kanan' : 'kiri', ekspresi: 'biasa' }); const bd = s(typeof x.benda === 'object' ? x.benda?.id : x.benda); if (bd && !/^(tidak ada|kosong|null|-)$/i.test(bd)) { const k = kenaliBenda(bd); y.benda = k || bd.toLowerCase().replace(/[\s-]+/g, '_'); if (!k) asing.push(`benda "${bd}" belum ada, tampil sebagai kardus`); } else delete y.benda; if (y.angka === '' || y.angka === null) delete y.angka; return y; }).filter(x => x.teks); if (!b.pilihan?.a || !b.pilihan?.b) delete b.pilihan; return b; });
-  if (o.teks_sampul && typeof o.teks_sampul === 'string') o.teks_sampul = { teks: o.teks_sampul, kata_kuning: '' }; if (Array.isArray(o.bab)) o.bab = o.bab.map((b, i) => ({ ...b, no: +b.no || i + 1, judul: s(b.judul) })); else delete o.bab; if (typeof o.caption === 'object' && o.caption) o.caption = s(o.caption.ig || o.caption.tiktok || Object.values(o.caption)[0]); o.inti = o.inti || o.cerita || { keinginan: '' }; o._asing = [...new Set(asing)]; return o;
+    b.baris = a.baris.map(x => { const y = { ...x, oleh: id(x.oleh || x.tokoh || 'pak_rt'), teks: s(x.teks).replace(/^["“]|["”]$/g, ''), gaya: s(x.gaya) }; y.jenis = kenaliJenis(x.jenis) || ''; y.ekspresi = kenaliEkspresi(x.ekspresi) || ''; y.fokus = id(x.fokus); if (!y.fokus) delete y.fokus; if (y.fokus && y.fokus !== 'pak_rt' && !b.tokoh.some(t => t.id === y.fokus)) b.tokoh.push({ id: y.fokus, posisi: b.tokoh.length ? 'kanan' : 'kiri', ekspresi: 'biasa' }); if (y.oleh !== 'pak_rt' && !b.tokoh.some(t => t.id === y.oleh)) b.tokoh.push({ id: y.oleh, posisi: b.tokoh.length ? 'kanan' : 'kiri', ekspresi: 'biasa' }); const bd = s(typeof x.benda === 'object' ? x.benda?.id : x.benda); if (bd && !/^(tidak ada|kosong|null|-)$/i.test(bd)) { const k = kenaliBenda(bd); y.benda = k || bd.toLowerCase().replace(/[\s-]+/g, '_'); if (!k) asing.push(`benda "${bd}" belum ada, tampil sebagai kardus`); } else delete y.benda; if (y.angka === '' || y.angka === null) delete y.angka; const th = parseFloat(String(x.tahan ?? '').replace(',', '.')); if (th > 0) y.tahan = Math.min(1.5, Math.max(.2, th)); else delete y.tahan; return y; }).filter(x => x.teks); if (!b.pilihan?.a || !b.pilihan?.b) delete b.pilihan; return b; });
+  if (o.teks_sampul && typeof o.teks_sampul === 'string') o.teks_sampul = { teks: o.teks_sampul, kata_kuning: '' }; if (Array.isArray(o.bab)) o.bab = o.bab.map((b, i) => ({ ...b, no: +b.no || i + 1, judul: s(b.judul) })); else delete o.bab; if (typeof o.caption === 'object' && o.caption) o.caption = s(o.caption.ig || o.caption.tiktok || Object.values(o.caption)[0]); if (o.genre) o.genre = kenaliGenre(o.genre) || s(o.genre); const kg = o.kartu_game; if (kg && typeof kg === 'object' && s(kg.tanya)) o.kartu_game = Object.fromEntries(['tanya', 'a', 'b', 'nekat', 'tamu', 'gelar'].map(k => [k, s(kg[k]).slice(0, 160)])); else delete o.kartu_game; o.inti = o.inti || o.cerita || { keinginan: '' }; o._asing = [...new Set(asing)]; return o;
 }
 
 /* ---------- pemeriksaan otomatis (saran, bukan kunci) ---------- */
 const PEMBUKA = /^(pagi ini|pagi itu|siang itu|malam itu|sore itu|suatu hari|suatu ketika|hari ini|pada suatu|di sebuah|di kos|di suatu|seperti biasa|setiap pagi|setiap hari|semua penghuni|semua orang|ada seorang|namanya|perkenalkan)/i, RANGKAI = /\b(lalu|kemudian|setelah itu|selanjutnya|habis itu)\b/i, SEBAB = /\b(jadi|tapi|tetapi|karena|soalnya|supaya|gara-gara|akibatnya|makanya|sampai|akhirnya|ternyata|padahal|masalahnya|biar|untuk|malah)\b/i, CERAMAH = /\b(pelajaran|belajar (untuk|bahwa)|hikmah|tersadar|menyadari|seharusnya kita|jangan (pernah )?(menilai|berprasangka)|bersyukur|makna|arti sebenarnya)\b/i;
 const HENTI = new Set('dan yang di ke dari itu ini dia ia nya untuk supaya jadi tapi dengan pada akan sudah belum tidak nggak ada satu lagi juga saja karena kata bu pak dodo tata tagih irit rt mbah kapan pipit bang ojol pas masih punya para lalu sampai akhirnya'.split(' '));
 const isi = t => new Set(s(t).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !HENTI.has(w)).map(w => w.replace(/(nya|kan|lah)$/, '')));
-const serupa = (a, b) => { const A = isi(a), B = isi(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / Math.min(A.size, B.size); };
+export const serupa = (a, b) => { const A = isi(a), B = isi(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / Math.min(A.size, B.size); };
 export function namaDisebut(teks, kitab) { const t = ' ' + s(teks).toLowerCase() + ' '; return Object.entries(kitab.tokoh).filter(([id, k]) => id !== kitab.narator && !/^tamu_/.test(id) && s(k.nama) && t.includes(s(k.nama).toLowerCase())).map(([id]) => id); }
 export function periksaCerita(c, { format = 'shorts', kitab, riwayat = [] }) {
   const F = F3[format], k = kalimatRata(c), teks = k.map(x => x.teks).join(' '), out = [], P = format === 'panjang', tb = (pesan, no, berat = 1) => out.push({ pesan, no, berat }); const n = nk(teks);
@@ -263,7 +270,7 @@ export function periksaPaket3d(p, { cerita, format = 'shorts', kitab }) {
   if (new Set(A.map(a => a.lokasi)).size > F.tempat + (format === 'shorts' ? 1 : 2)) tb('Tempatnya terlalu banyak untuk satu video.'); (p._asing || []).forEach(x => tb('Catatan: ' + x + '.', .5));
   if (br.some(b => CERAMAH.test(b.teks))) tb('Ada baris yang terdengar seperti nasihat.', 1);
   if (cerita) { const k = kalimatRata(cerita), semua = isi(br.map(b => b.teks).join(' ')); const hilang = k.map((x, i) => { const w = isi(x.teks); let ada = 0; w.forEach(q => { if (semua.has(q)) ada++; }); return { i: i + 1, r: w.size ? ada / w.size : 1 }; }).filter(x => x.r < .34); if (hilang.length) tb(`Kalimat cerita nomor ${hilang.map(x => x.i).join(', ')} tidak terlihat di paket.`, 2); const no2 = new Set(A.flatMap(a => a.kalimat || [])); if (no2.size && k.some((_, i) => !no2.has(i + 1))) tb(`Nomor kalimat ${k.map((_, i) => i + 1).filter(i => !no2.has(i)).join(', ')} tidak dicakup adegan mana pun.`); }
-  if (!s(p.pertanyaan_penutup)) tb('Belum ada pertanyaan penutup.'); if (nk(p.teks_frame_pertama) > 6) tb('Teks frame pertama lebih dari 6 kata.', .5); return out;
+  if (br[0] && !adaUang(br[0].teks) && !/^uang_/.test(br[0].benda || '') && br[0].angka === undefined) tb('Jumlah uangnya belum disebut atau terlihat di gambar pertama.', adaUang(p.teks_frame_pertama) ? .5 : 1); if (!s(p.pertanyaan_penutup)) tb('Belum ada pertanyaan penutup.'); if (nk(p.teks_frame_pertama) > 6) tb('Teks frame pertama lebih dari 6 kata.', .5); return out;
 }
 export function promptPerbaikanCerita(c, masalah, format) { const F = F3[format]; return `Perbaiki cerita pendek ini. Jalan cerita besarnya jangan diganti.
 
@@ -298,3 +305,10 @@ export function kitabUntuk(kitab, paket) { const k = { ...kitab, tokoh: { ...kit
 /* satu bab video panjang menjadi Shorts tersendiri */
 export function babJadiShorts(p, no) { const A = p.adegan.filter(a => +a.bab === +no), b = (p.bab || []).find(x => +x.no === +no) || {}; if (!A.length) return null; const o = JSON.parse(JSON.stringify({ ...p, jenis_video: 'shorts', judul: b.judul || p.judul, teks_frame_pertama: b.teks_frame || b.judul || p.teks_frame_pertama, adegan: A })); delete o.bab; o.adegan.forEach(a => delete a.bab); return o; }
 export const jumlahKata = p => (p.adegan || []).reduce((x, a) => x + a.baris.reduce((y, b) => y + nk(b.teks), 0), 0);
+/* ---------- jeda komedi ---------- */
+/* satu jeda per Shorts, paling banyak satu per bab di video panjang. Bila AI tidak menandai, studio memilih baris lucu terakhir */
+export function barisLucuAkhir(p) { const L = (p.adegan || []).flatMap(a => a.baris); if (L.length < 3) return null; const z = L[L.length - 1], y = L[L.length - 2]; return nk(z.teks) <= 4 && nk(y.teks) > nk(z.teks) ? y : z; }
+export function pasangJeda(p, bawaan = .6) {
+  const A = p.adegan || [], per = p.jenis_video === 'panjang' && p.bab?.length ? [...new Set(A.map(a => +a.bab || 0))].map(n => A.filter(a => (+a.bab || 0) === n)) : [A];
+  per.forEach(g => { const t = g.flatMap(a => a.baris).filter(b => b.tahan > 0); t.slice(0, -1).forEach(b => delete b.tahan); }); if (A[0]?.baris[0]?.tahan) delete A[0].baris[0].tahan; const akhir = per[per.length - 1] || []; if (!akhir.some(a => a.baris.some(b => b.tahan > 0))) { const b = barisLucuAkhir(p); if (b) b.tahan = bawaan; } return p;
+}
