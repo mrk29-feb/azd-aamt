@@ -1,17 +1,21 @@
 /* Pabrik Reseller: halaman dashboard (pilihan resep, pratinjau, unduhan). */
 (function () {
   'use strict';
-  const R = KTT.R, P = R.produk, L = KTT.L;
+  const R = KTT.R, P = R.produk, L = KTT.L, H = R.riwayat, Q = R.promosi;
   const $ = id => document.getElementById(id);
   const KUNCI_ATUR = 'ktt-reseller-atur';
   const D = (v, bhs) => R.datar(v, bhs);
-  let atur = { jenis: 'paket', format: 'busy', paket: 'rumah', bhs: 'id', kertas: 'a4', hal: '0', dpi: '150', seed: 1 + Math.floor(Math.random() * 99999), edisi: 'reseller', kunci: true };
+  let atur = { jenis: 'kombo', format: 'busy', paket: 'rumah', musim: 'musim-ramadan', bhs: 'id', kertas: 'a4', hal: '0', dpi: '150', seed: 1 + Math.floor(Math.random() * 99999), edisi: 'toko', kunci: true, palet: 0, sampul: 0, bingkai: 0, toko: '', ig: '' };
   try { Object.assign(atur, JSON.parse(localStorage.getItem(KUNCI_ATUR) || '{}')); } catch (e) { /* abaikan */ }
+  if (atur.edisi === 'reseller') atur.edisi = 'netral';
+  let edisiAktif = null; // edisi lama yang sedang dimuat ulang dari riwayat
   const simpanAtur = () => { try { localStorage.setItem(KUNCI_ATUR, JSON.stringify(atur)); } catch (e) { /* abaikan */ } };
   const status = t => { $('status').textContent = t || ''; };
 
   // resep saat ini
-  const resep = () => ({ jenis: atur.jenis, format: atur.format, paket: atur.paket, bhs: atur.bhs, kertas: atur.kertas, hal: +atur.hal || 0, dpi: +atur.dpi || 150, seed: +atur.seed || 1, edisi: atur.edisi, kunci: !!atur.kunci });
+  const rapiIg = s => { const k = String(s || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[@\s]/g, '').replace(/[/?].*$/, ''); return k ? '@' + k : ''; };
+  const resep = () => { const m = atur.jenis === 'musim', toko = atur.edisi === 'toko' ? String(atur.toko || '').trim().replace(/\s+/g, ' ') : '';
+    return { jenis: m ? 'paket' : atur.jenis, format: atur.format, paket: m ? (R.paket[atur.musim] ? atur.musim : 'musim-ramadan') : atur.paket, bhs: atur.bhs, kertas: atur.kertas, hal: +atur.hal || 0, dpi: +atur.dpi || 150, seed: +atur.seed || 1, edisi: atur.edisi, kunci: !!atur.kunci, palet: +atur.palet || 0, sampul: +atur.sampul || 0, bingkai: +atur.bingkai || 0, toko, ig: toko ? rapiIg(atur.ig) : '', no: edisiAktif ? edisiAktif.no : 0 }; };
 
   /* ---------- isi pilihan ---------- */
   function isiPilihan() {
@@ -23,24 +27,35 @@
     });
     const sp = $('paket'); sp.innerHTML = '';
     P.urutPaket.forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = `${D(R.paket[k].nama, 'id')} (usia ${R.paket[k].usia})`; sp.appendChild(o); });
+    isiMusim(); $('palet').innerHTML = '';
+    R.gayaSampul.forEach((n, i) => $('sampul').add(new Option(n, i))); R.gayaBingkai.forEach((n, i) => $('bingkai').add(new Option(n, i)));
     $('jenis').querySelector('option[value="kombo"]').textContent = `Paket Lengkap ${P.jumlahKombo()} in 1`;
   }
+  function isiMusim() { ['musim', 'pMusim'].forEach(id => { const s = $(id); s.innerHTML = ''; R.daftarMusim().forEach(p => s.add(new Option(`${D(p.nama, 'id')} ${P.formatPaket(p.id).length} in 1`, p.id))); }); $('musim').value = R.paket[atur.musim] ? atur.musim : 'musim-ramadan'; $('pMusim').value = R.paket[Q.atur.musim] ? Q.atur.musim : 'musim-ramadan'; }
+  function isiPalet() { const m = atur.jenis === 'musim' ? R.paket[resep().paket].palet : null, s = $('palet'); s.innerHTML = ''; (m || R.palet).forEach((p, i) => s.add(new Option(m ? `Warna ${i + 1}` : p.nama, i))); if (+atur.palet >= s.options.length) atur.palet = 0; s.value = atur.palet; }
+  const HARGA = [['perintis', 'Nama Toko, harga perintis'], ['toko', 'Reseller Nama Toko'], ['standar', 'Reseller Standar'], ['musimJual', 'Musiman, hak jual ulang'], ['musimToko', 'Musiman untuk pemilik Nama Toko'], ['musim', 'Musiman, pakai sendiri'], ['satuan', 'Satuan'], ['paket', 'Paket 8 atau 10 in 1'], ['kombo', '26 in 1, pakai sendiri'], ['usdSatuan', 'Satuan (USD)'], ['usdPaket', 'Paket (USD)'], ['usdKombo', '26 in 1 (USD)'], ['usdMusim', 'Musiman (USD)']];
   function tulisKeForm() {
-    ['jenis', 'format', 'paket', 'bhs', 'kertas', 'hal', 'dpi', 'seed', 'edisi'].forEach(k => { if ($(k)) $(k).value = atur[k]; });
+    ['jenis', 'format', 'paket', 'bhs', 'kertas', 'hal', 'dpi', 'seed', 'edisi', 'sampul', 'bingkai', 'toko', 'ig'].forEach(k => { if ($(k)) $(k).value = atur[k]; }); $('musim').value = resep().jenis === 'paket' && atur.jenis === 'musim' ? resep().paket : $('musim').value;
     $('kunci').checked = !!atur.kunci;
-    const h = P.harga;
-    $('hSatuan').value = h.satuan; $('hPaket').value = h.paket; $('hKombo').value = h.kombo; $('hLisensi').value = h.lisensi;
-    $('uSatuan').value = h.usdSatuan; $('uPaket').value = h.usdPaket; $('uKombo').value = h.usdKombo;
+    const g = $('gridHarga'); g.innerHTML = ''; HARGA.forEach(([k, n]) => { const l = document.createElement('label'), i = document.createElement('input'), usd = /^usd/.test(k); l.textContent = n + (usd ? '' : ' (Rp)'); i.type = 'number'; i.step = usd ? 0.5 : 1000; i.value = P.harga[k]; i.onchange = () => { P.simpanHarga({ [k]: +i.value || 0 }); renderTeks(); $('pDM').value = Q.skripDM(); }; l.appendChild(i); g.appendChild(l); });
   }
   function tampilkanBagian() {
     const j = atur.jenis;
-    $('lblFormat').hidden = j !== 'satuan'; $('lblPaket').hidden = j !== 'paket';
-    $('lblHal').style.visibility = j === 'sampler' ? 'hidden' : '';
-    ['btnProduk', 'btnKit', 'btnBahan'].forEach(id => { $(id).hidden = j === 'sampler'; });
+    const ed = atur.edisi, sm = j === 'sampler';
+    $('lblFormat').hidden = j !== 'satuan'; $('lblPaket').hidden = j !== 'paket'; $('lblMusim').hidden = j !== 'musim'; isiPalet();
+    $('lblToko').hidden = $('lblIg').hidden = ed !== 'toko'; $('lblAnak').hidden = ed !== 'pribadi'; if (ed !== 'pribadi' && P.namaAnak) { P.namaAnak = ''; $('namaAnak').value = ''; }
+    $('kartuKit').hidden = ed === 'pribadi' || sm; ['lblPerintis', 'lblIzin', 'lblKitDwi'].forEach(k => { $(k).hidden = ed !== 'toko'; }); $('lblBonus').hidden = ed !== 'toko' || j === 'musim';
+    $('ketKit').textContent = ed === 'toko' ? `Edisi${edisiAktif ? ' lama yang sama persis' : ' baru bernomor'}, dibagi menjadi beberapa ZIP: panduan dan bahan jualan, lalu file produk tiap bahasa` : 'File netral untuk diunggah ke lynk. Satu file dipakai semua pembeli bulan ini';
+    const rr = resep(), dp = H.dipakai(rr), sisa = H.sisa(rr);
+    $('infoTampilan').textContent = sm ? '' : dp ? `Tampilan ini sudah dipakai ${H.kode(dp)}${dp.toko ? ` (${dp.toko})` : ''}.${edisiAktif ? '' : ' Tekan tombol di atas untuk tampilan baru.'}` : `Tampilan ini belum pernah dipakai. Tersisa ${sisa} dari ${H.jumlahTampilan(rr)} tampilan.`;
+    $('infoEdisiLama').hidden = !edisiAktif; if (edisiAktif) $('infoEdisiLama').innerHTML = `Membuka ${H.kode(edisiAktif)}. Hasilnya sama dengan yang dulu dikirim${edisiAktif.kata !== H.sidikKata() ? ', kecuali beberapa soal, karena bank kata sudah diubah sejak itu' : ''}. Pilih "Buat tampilan dan isi baru" untuk pesanan berikutnya.`;
+    const mm = j === 'musim' && R.paket[rr.paket].musim; $('awasPeriksa').hidden = !(mm && mm.periksa); if (mm && mm.periksa) $('awasPeriksa').textContent = `Sebelum dijual, minta orang yang paham memeriksa: ${mm.periksa.charAt(0).toLowerCase() + mm.periksa.slice(1)}.`;
+    $('lblHal').hidden = sm || j === 'musim';
+    ['btnProduk', 'btnBahan'].forEach(id => { $(id).hidden = j === 'sampler'; });
     $('btnSampler').classList.toggle('utama', j === 'sampler');
     const r = resep();
     if (j === 'sampler') { $('ringkasResep').textContent = `Paket gratis berisi sampul, katalog tiga paket, ${P.formatSampler().length} contoh kegiatan, dan halaman tawaran produk serta lisensi reseller dengan kode QR ke Instagram ${P.akun()}.`; return; }
-    const d = P.daftarResep(r), n = d.reduce((a, f) => a + (r.hal || f.hal || 40), 0);
+    const d = P.daftarResep(r), n = d.reduce((a, f) => a + P.jumlahHal(f, r), 0);
     const nKertas = r.kertas === 'keduanya' ? 2 : 1;
     $('ringkasResep').textContent = `${P.namaAnak ? `Pesanan custom untuk ${P.namaAnak}: nama tercetak di sampul dan di kolom nama setiap lembar kerja. ` : ''}${D(P.judul(r), 'id')}: ${d.length} file kegiatan, sekitar ${n} halaman soal${r.kunci ? ' ditambah kunci jawaban' : ''}${nKertas > 1 ? ', untuk dua ukuran kertas' : ''}.${n * nKertas > 600 ? ' File besar: pembuatannya bisa memakan beberapa menit. Pilih kualitas Ringan bila browser terasa berat.' : ''}`;
   }
@@ -98,7 +113,7 @@
     try {
       const contoh = P.contohHal(r, 6);
       const kanvas = [P.sampul1024(r, contoh)];
-      if (r.jenis !== 'sampler') ['tumpukan', 'grid', 'kunci'].forEach(m => kanvas.push(P.mockup(r, contoh, m)));
+      if (r.jenis !== 'sampler') ['tumpukan', 'grid', 'kunci'].forEach(m => kanvas.push(P.mockup(r, contoh, m))); if (r.edisi === 'toko' && r.toko) kanvas.push(P.sertifikat(r, edisiAktif || { no: Math.max(0, ...H.semua().filter(e => e.edisi === 'toko').map(e => +e.no)) + 1, tgl: new Date().toISOString().slice(0, 10) }));
       if (tk !== tokenBahan) return;
       kanvas.forEach(c => g.appendChild(c));
     } catch (e) { console.error(e); g.textContent = 'Gagal membuat sampul: ' + e.message; }
@@ -110,8 +125,9 @@
   function renderTeks() {
     const r = resep(), k = $('pilihTeks').value;
     let t = '';
-    if (r.jenis === 'sampler') t = k === 'lisensi' ? P.lisensiReseller() : k === 'lisensiJual' ? P.teksLisensiJual() : teksSampler(r);
-    else t = { reseller: () => P.teksReseller(r), promosi: () => P.captionReseller(r), lynk: () => P.teksLynkPemilik(r), etsy: () => P.teksEtsy(r), lisensiJual: () => P.teksLisensiJual(), lisensi: () => P.lisensiReseller() }[k]();
+    const umum = { perintis: () => P.teksLynkToko(true), toko: () => P.teksLynkToko(false), standar: P.teksLynkStandar, musimJual: () => P.teksLynkMusim(r), form: P.teksFormulir };
+    if (umum[k]) t = umum[k](); else if (r.jenis === 'sampler') t = teksSampler(r);
+    else t = { reseller: () => P.teksReseller(r), promosi: () => P.captionReseller(r), lynk: () => P.teksLynkPemilik(r), etsy: () => P.teksEtsy(r), lisensi: () => P.lisensiReseller(r, edisiAktif) }[k]();
     $('teks').value = t;
   }
   let tunda = null;
@@ -125,8 +141,8 @@
   let sibuk = false;
   async function jalankan(nama, fn) {
     if (sibuk) return; sibuk = true;
-    const tombol = ['btnProduk', 'btnKit', 'btnBahan', 'btnSampul', 'btnSampler'].map($); tombol.forEach(b => { b.disabled = true; });
-    const lapor = (t, p) => { $('progres').textContent = t; $('bilah').style.width = Math.round(Math.max(0, Math.min(1, p || 0)) * 100) + '%'; };
+    const tombol = ['btnProduk', 'btnKit', 'btnKitContoh', 'btnBahan', 'btnSampul', 'btnSampler', 'btnCarousel', 'btnReel', 'btnProfil', 'btnKilatGambar', 'btnKilatVideo'].map($), pr = !$('mPromosi').hidden; tombol.forEach(b => { b.disabled = true; });
+    const lapor = (t, p) => { $(pr ? 'progresP' : 'progres').textContent = t; $(pr ? 'bilahP' : 'bilah').style.width = Math.round(Math.max(0, Math.min(1, p || 0)) * 100) + '%'; };
     lapor(nama + '...', 0); tokenRender++;
     try { await fn(lapor); lapor(nama + ' selesai.', 1); }
     catch (e) { console.error(e); lapor('Gagal: ' + e.message, 0); alert('Gagal membuat file: ' + e.message); }
@@ -147,24 +163,104 @@
   }
   function tampilKata() { const k = $('pilihKata').value; $('isiKata').value = R.kataMentah(k); $('ketKata').textContent = 'Satu baris satu isian. Kosongkan lalu simpan untuk kembali ke isi bawaan.'; }
 
+  /* ---------- kit ---------- */
+  function lepasEdisi() { if (!edisiAktif) return; edisiAktif = null; R.lembarDipakai = null; R.susunItem(); P.lupakanContoh(); }
+  function acakBaru() { lepasEdisi(); const a = H.acak(resep()); Object.assign(atur, { palet: a.palet, sampul: a.sampul, bingkai: a.bingkai, seed: a.seed }); tulisKeForm(); segarkan(true); if (a.semuaTerpakai) status('Semua tampilan sudah pernah dipakai. Isi soalnya tetap baru.'); }
+  async function buatKit() {
+    const r = resep();
+    if (r.edisi === 'toko' && !r.toko) { $('toko').focus(); alert('Isi nama toko pembeli dulu.'); return; }
+    const dp = H.dipakai(r); if (dp && !edisiAktif && H.sisa(r) > 0 && !(dp.toko === r.toko && +dp.seed === r.seed)) { alert(`Tampilan ini sudah dipakai ${H.kode(dp)}. Tekan "Buat tampilan dan isi baru" dulu.`); return; }
+    const toko = r.edisi === 'toko', bahasa = [$('kitId').checked && 'id', toko && $('kitDwi').checked && 'dwi'].filter(Boolean);
+    if (!bahasa.length) { alert('Pilih paling sedikit satu bahasa.'); return; }
+    await jalankan('Membuat kit', async l => { const h = await P.unduhKit(Object.assign({}, r, { bhs: 'id' }), { bahasa, bonus: toko && atur.jenis !== 'musim' && $('kitBonus').checked, catatan: toko ? { perintis: $('kitPerintis').checked, izin: $('kitIzin').checked } : {} }, l);
+      edisiAktif = h.e; tampilkanBagian(); setTimeout(() => { $('progres').textContent = `${H.kode(h.e)} tercatat di Riwayat. ${h.file.length} file: ${h.file.map(([n, b]) => `${n} (${Math.round(b / 1048576)} MB)`).join(', ')}.`; }, 50); });
+  }
+
+  /* ---------- riwayat ---------- */
+  async function renderRiwayat() {
+    const a = H.semua().slice().reverse(), w = $('daftarRiwayat'); w.innerHTML = '';
+    $('infoRiwayat').textContent = `${a.filter(e => e.edisi === 'toko').length} edisi toko tercatat. Perintis ${H.perintis()} dari ${P.BATAS_PERINTIS}. Riwayat tersimpan di browser ini dan ikut tombol Cadangan semua. Buat cadangan setelah ada pesanan baru.`;
+    if (!a.length) { w.textContent = 'Belum ada edisi. Edisi tercatat otomatis saat kit dibuat.'; return; }
+    for (const e of a) {
+      const d = document.createElement('div'), kv = document.createElement('canvas'), tx = document.createElement('div'), al = document.createElement('div'); d.className = 'edisi'; al.className = 'alat'; kv.width = kv.height = 192;
+      const p = R.paket[e.paket], nm = e.jenis === 'satuan' ? (R.formatK[e.format] || {}).nama : e.jenis === 'kombo' ? { id: `Paket Lengkap ${P.jumlahKombo()} in 1` } : p && p.nama;
+      const b1 = document.createElement('b'); b1.textContent = `${H.kode(e)}${e.toko ? ' · ' + e.toko : ''}`; const b2 = document.createElement('div'); b2.className = 'ringkas'; b2.textContent = `${nm ? D(nm, 'id') : 'Produk sudah dihapus'} · ${e.tgl.split('-').reverse().join('-')} · ${p && p.musim ? `Warna ${+e.palet + 1}` : R.palet[+e.palet || 0].nama}, ${R.gayaSampul[+e.sampul || 0]}, ${R.gayaBingkai[+e.bingkai || 0]}, acak ${e.seed}${e.ig ? ' · ' + e.ig : ''}`;
+      tx.append(b1, b2); if (e.edisi === 'toko') [['perintis', 'Perintis'], ['izin', 'Boleh dipajang di Rak Edisi']].forEach(([k, n]) => { const l = document.createElement('label'), c = document.createElement('input'); l.className = 'ringkas'; l.style.cssText = 'display:inline-flex;gap:5px;align-items:center;margin:6px 12px 0 0'; c.type = 'checkbox'; c.checked = !!e[k]; c.onchange = () => { H.ubah(e.id, { [k]: c.checked }); renderRiwayat(); }; l.append(c, n); tx.appendChild(l); });
+      const tb = (n, f) => { const b = document.createElement('button'); b.textContent = n; b.onclick = f; al.appendChild(b); };
+      if (nm) { tb('Buka lagi', () => muatEdisi(e)); if (e.edisi === 'toko') tb('Sertifikat', async () => KTT.unduh(await P.kePng(P.sertifikat(Object.assign({}, e, { bhs: 'id' }), e)), `sertifikat-edisi-${String(e.no).padStart(3, '0')}.png`)); }
+      tb('Hapus', () => { if (confirm(`Hapus ${H.kode(e)} dari riwayat? Tampilannya bisa terpakai lagi untuk toko lain.`)) { H.hapus(e.id); if (edisiAktif && edisiAktif.id === e.id) lepasEdisi(); renderRiwayat(); tampilkanBagian(); } });
+      d.append(kv, tx, al); w.appendChild(d); if (nm) try { const r = Object.assign({}, e, { bhs: 'id' }); await jeda(); kv.getContext('2d').drawImage(P.sampul1024(r, P.contohHal(r, 3), 384), 0, 0, 192, 192); } catch (x) { console.warn(x); }
+    }
+  }
+  function muatEdisi(e) {
+    edisiAktif = e; const m = R.paket[e.paket] && R.paket[e.paket].musim;
+    Object.assign(atur, { jenis: m ? 'musim' : e.jenis, musim: m ? e.paket : atur.musim, paket: !m && e.paket ? e.paket : atur.paket, format: e.format || atur.format, bhs: 'id', kertas: e.kertas, hal: String(e.hal || 0), dpi: String(e.dpi || 150), seed: e.seed, edisi: e.edisi, kunci: e.kunci, palet: e.palet, sampul: e.sampul, bingkai: e.bingkai, toko: e.toko, ig: e.ig });
+    R.lembarDipakai = e.lembar || null; R.susunItem(); P.lupakanContoh(); tulisKeForm(); bukaMenu('produksi'); segarkan(true); window.scrollTo(0, 0);
+  }
+
+  /* ---------- menu dan promosi ---------- */
+  function bukaMenu(m) { document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('aktif', b.dataset.m === m)); $('mProduksi').hidden = m !== 'produksi'; $('mRiwayat').hidden = m !== 'riwayat'; $('mPromosi').hidden = m !== 'promosi'; berhentiReel(); if (m === 'riwayat') renderRiwayat(); if (m === 'promosi') { Q.lupakan(); renderPromosi(); } }
+  let tkP = 0, putar = 0;
+  const berhentiReel = () => { cancelAnimationFrame(putar); putar = 0; $('btnPutar').textContent = 'Putar pratinjau reels'; $('kvReel').hidden = true; };
+  const KANAL = [['ig', 'Instagram'], ['fb', 'Facebook'], ['threads', 'Threads'], ['tiktok', 'TikTok']];
+  async function renderPromosi() {
+    const tk = ++tkP, id = Q.atur.tema; berhentiReel(); $('pGuna').textContent = Q.tema[id].guna; $('lblPMusim').hidden = id !== 'musim'; $('pDM').value = Q.skripDM();
+    $('infoSisa').textContent = Q.atur.tahap === 'perintis' ? `Tempat perintis tersisa ${Math.max(0, P.BATAS_PERINTIS - H.perintis())} dari ${P.BATAS_PERINTIS}, dihitung dari Riwayat.` : 'Materi tidak lagi menyebut harga perintis.';
+    const w = $('teksKanal'); w.innerHTML = ''; KANAL.forEach(([k, n]) => { const d = document.createElement('div'), h = document.createElement('h3'), b = document.createElement('button'), t = document.createElement('textarea'), a = document.createElement('p'); d.className = 'kanal'; h.textContent = n; b.textContent = 'Salin'; b.style.cssText = 'padding:3px 10px;font-size:13px'; t.className = 'teks'; t.style.minHeight = '150px'; t.value = Q.teks(id, k); a.className = 'awas'; const cek = () => { const x = Q.cekKata(t.value), pj = k === 'threads' && t.value.length > 500 ? [`panjang ${t.value.length} dari 500 huruf`] : []; a.hidden = !(x.length + pj.length); a.textContent = 'Periksa lagi: ' + x.concat(pj).join(', ') + '.'; }; t.oninput = cek; cek(); b.onclick = () => salin(t, b); h.appendChild(b); d.append(h, t, a); w.appendChild(d); });
+    const g = $('gridSlide'); g.innerHTML = ''; await jeda(); await Q.carousel(id, 432, 540, c => { if (tk !== tkP) return false; g.appendChild(c); }); if (tk === tkP) renderKilat();
+  }
+  function renderKilat() { const c = Q.kilatGambar(), k = $('kvKilat').getContext('2d'); k.drawImage(c, 0, 0, 540, 675); }
+  async function salin(t, b) { try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); } const l = b.textContent; b.textContent = 'Tersalin'; setTimeout(() => { b.textContent = l; }, 1200); }
+  function pasangPromosi() {
+    Object.entries(Q.tema).forEach(([k, v]) => $('pTema').add(new Option(v.nama, k))); $('pTema').value = Q.atur.tema; $('pTahap').value = Q.atur.tahap; $('pToko').value = Q.atur.toko; $('pTesti').value = Q.atur.testimoni;
+    let td = 0; const ubah = (k, v, lama) => { Q.atur[k] = v; Q.simpan(); clearTimeout(td); td = setTimeout(renderPromosi, lama || 0); };
+    $('pTema').onchange = e => ubah('tema', e.target.value); $('pTahap').onchange = e => ubah('tahap', e.target.value); $('pMusim').onchange = e => ubah('musim', e.target.value); $('pTesti').onchange = e => ubah('testimoni', e.target.value);
+    $('pToko').oninput = e => ubah('toko', e.target.value.trim().replace(/\s+/g, ' ') || 'Rumah Belajar Naya', 500); $('btnKilatGaya').onclick = () => { Q.atur.gaya = ((+Q.atur.gaya || 0) + 1) % 8; Q.simpan(); renderKilat(); };
+    const slug = () => KTT.slug(Q.atur.toko);
+    $('btnKilatGambar').onclick = () => jalankan('Sampul Kilat', async () => KTT.unduh(await P.kePng(Q.kilatGambar()), `sampul-kilat-${slug()}.png`));
+    const video = (m, n) => jalankan('Membuat video', async l => { berhentiReel(); const h = await Q.video(m, l); KTT.unduh(h.blob, `${n}.${h.ext}`); });
+    $('btnKilatVideo').onclick = () => video(Q.kilat, `sampul-kilat-${slug()}`); $('btnReel').onclick = () => video(Q.reel(Q.atur.tema), `reels-${Q.atur.tema}`);
+    $('btnCarousel').onclick = () => jalankan('Membuat carousel', l => Q.unduhSemua(Q.atur.tema, l)); $('btnProfil').onclick = () => jalankan('Membuat bahan profil', l => Q.unduhProfil(l)); $('btnSalinDM').onclick = e => salin($('pDM'), e.target);
+    $('btnPutar').onclick = () => { if (putar) { berhentiReel(); return; } const m = Q.reel(Q.atur.tema), k = $('kvReel'), x = k.getContext('2d'); k.hidden = false; $('btnPutar').textContent = 'Berhenti'; const a = performance.now(); const l = () => { const t = ((performance.now() - a) / 1000) % (m.durasi + 0.6); x.setTransform(0.4, 0, 0, 0.4, 0, 0); m.gambar(x, Math.min(t, m.durasi - 0.01)); putar = requestAnimationFrame(l); }; l(); };
+    document.querySelectorAll('#menu button').forEach(b => { b.onclick = () => bukaMenu(b.dataset.m); });
+  }
+
+  /* ---------- musim buatan sendiri ---------- */
+  const CONTOH_MUSIM = { id: '', nama: '17 Agustus', en: 'Independence Day', ucapan: 'Dirgahayu Indonesia', ucapanEn: 'Happy Independence Day', pesan: 'Merdeka! Terus rukun dan semangat', pesanEn: 'Happy birthday, Indonesia', usia: '4-9', warna1: '#C8372D', warna2: '#E9A92B', lembar: 'ikon_agustusan', ikon: '', kata: 'MERDEKA | FREEDOM\nBENDERA | FLAG\nPAHLAWAN | HERO\nLOMBA | CONTEST\nKERUPUK | CRACKER\nKARUNG | SACK\nTAMBANG | ROPE\nPIALA | TROPHY\nMERAH | RED\nPUTIH | WHITE\nGAPURA | GATE\nUPACARA | CEREMONY' };
+  const MU = { nama: 'muNama', en: 'muEn', ucapan: 'muUcapan', ucapanEn: 'muUcapanEn', pesan: 'muPesan', pesanEn: 'muPesanEn', usia: 'muUsia', warna1: 'muW1', warna2: 'muW2', kata: 'muKata', lembar: 'muLembar', ikon: 'muIkon' };
+  function isiDlgMusim(id) { const a = R.musimSendiri(), s = $('muPilih'); s.innerHTML = ''; s.add(new Option('Musim baru (contoh: 17 Agustus)', '')); a.forEach(m => s.add(new Option(m.nama, m.id))); s.value = id || ''; const m = a.find(x => x.id === id) || CONTOH_MUSIM, l = $('muLembar'); l.innerHTML = ''; l.add(new Option('Pakai 12 gambar baru di bawah', 'baru')); KTT.pustakaLembar.filter(e => e.jenis === 'ikon' && !/^ikon_musim_/.test(e.id)).forEach(e => l.add(new Option(e.nama + (L.pustaka.ada(e.id) ? '' : ' (gambar belum diunggah)'), e.id))); Object.entries(MU).forEach(([k, el]) => { $(el).value = m[k] || ''; }); if (/^ikon_musim_/.test(m.lembar || '')) l.value = 'baru'; $('lblMuIkon').hidden = l.value !== 'baru'; $('btnMuHapus').hidden = !id; }
+  function simpanMusim() {
+    const m = {}; Object.entries(MU).forEach(([k, el]) => { m[k] = $(el).value.trim(); }); const kata = m.kata.split('\n').filter(x => x.trim());
+    if (!m.nama || kata.length < 10) { alert(!m.nama ? 'Isi nama musim dulu.' : 'Daftar kata paling sedikit 10 baris.'); return; }
+    const a = R.musimSendiri(), id = $('muPilih').value || KTT.slug(m.nama).slice(0, 24) + '-' + Date.now().toString(36).slice(-4); m.id = id;
+    if (m.lembar === 'baru') { if (m.ikon.split('\n').filter(x => x.trim()).length !== 12) { alert('Isi tepat 12 baris gambar, atau pilih lembar ikon yang sudah ada.'); return; } m.lembar = 'ikon_musim_' + id; }
+    const i = a.findIndex(x => x.id === id); if (i >= 0) a[i] = m; else a.push(m); R.simpanMusimSendiri(a);
+    if (m.ikon && !KTT.pustakaLembar.some(e => e.id === m.lembar)) KTT.pustakaLembar.push({ id: m.lembar, jenis: 'ikon', nama: 'Musim: ' + m.nama, isi: m.ikon.split('\n').filter(x => x.trim()).map(b => b.split('|').map(x => x.trim())).map(b => [b[0], b[1] || b[0], b[2] || b[1] || b[0]]) });
+    P.lupakanContoh(); atur.jenis = 'musim'; atur.musim = 'musim-x-' + id; lepasEdisi(); isiMusim(); tulisKeForm(); $('dlgMusim').close(); segarkan(true); status('Musim disimpan.');
+  }
+
   /* ---------- pasang ---------- */
   function pasang() {
-    ['jenis', 'format', 'paket', 'bhs', 'kertas', 'hal', 'dpi', 'edisi'].forEach(k => { $(k).onchange = () => { atur[k] = $(k).value; segarkan(); }; });
-    $('seed').onchange = () => { atur.seed = Math.max(1, Math.round(+$('seed').value || 1)); segarkan(); };
-    $('btnAcak').onclick = () => { atur.seed = 1 + Math.floor(Math.random() * 999999); $('seed').value = atur.seed; segarkan(); };
+    ['bhs', 'kertas', 'hal', 'dpi'].forEach(k => { $(k).onchange = () => { atur[k] = $(k).value; segarkan(); }; });
+    // mengubah produk, edisi, atau tampilan berarti bukan lagi edisi lama yang sedang dibuka
+    ['jenis', 'format', 'paket', 'musim', 'edisi', 'palet', 'sampul', 'bingkai'].forEach(k => { $(k).onchange = () => { lepasEdisi(); atur[k] = $(k).value; segarkan(); }; });
+    let tt = 0; ['toko', 'ig'].forEach(k => { $(k).oninput = () => { lepasEdisi(); atur[k] = $(k).value; clearTimeout(tt); tt = setTimeout(() => segarkan(true), 500); }; }); $('ig').onblur = () => { atur.ig = rapiIg($('ig').value); $('ig').value = atur.ig; };
+    $('kitBonus').checked = new Date() < new Date(2027, 1, 1); $('kitPerintis').checked = H.perintis() < P.BATAS_PERINTIS;
+    pasangPromosi(); $('btnMusim').onclick = () => { isiDlgMusim(''); $('dlgMusim').showModal(); }; $('muPilih').onchange = e => isiDlgMusim(e.target.value); $('muLembar').onchange = e => { $('lblMuIkon').hidden = e.target.value !== 'baru'; }; $('btnMuTutup').onclick = () => $('dlgMusim').close(); $('btnMuSimpan').onclick = simpanMusim;
+    $('btnMuHapus').onclick = () => { const id = $('muPilih').value; if (id && confirm('Hapus musim ini?')) { R.simpanMusimSendiri(R.musimSendiri().filter(m => m.id !== id)); isiMusim(); atur.musim = 'musim-ramadan'; isiDlgMusim(''); segarkan(); } };
+    $('seed').onchange = () => { lepasEdisi(); atur.seed = Math.max(1, Math.round(+$('seed').value || 1)); segarkan(); };
+    $('btnAcak').onclick = acakBaru;
     $('kunci').onchange = () => { atur.kunci = $('kunci').checked; segarkan(); };
     $('lihatKunci').onchange = () => renderPratinjau();
     $('btnSemua').onclick = () => { semua = true; renderPratinjau(); };
     $('pilihTeks').onchange = renderTeks;
     $('btnSalin').onclick = async () => { try { await navigator.clipboard.writeText($('teks').value); status('Teks disalin.'); } catch (e) { $('teks').select(); document.execCommand('copy'); status('Teks disalin.'); } };
-    const harga = () => { P.simpanHarga({ satuan: +$('hSatuan').value || 0, paket: +$('hPaket').value || 0, kombo: +$('hKombo').value || 0, lisensi: +$('hLisensi').value || 0, usdSatuan: +$('uSatuan').value || 0, usdPaket: +$('uPaket').value || 0, usdKombo: +$('uKombo').value || 0 }); renderTeks(); };
-    ['hSatuan', 'hPaket', 'hKombo', 'hLisensi', 'uSatuan', 'uPaket', 'uKombo'].forEach(id => { $(id).onchange = harga; });
     // nama anak hanya untuk file produk pesanan custom; kit, bahan jualan, sampul, dan sampler selalu tanpa nama
     const tanpaNama = fn => async l => { const n = P.namaAnak; P.namaAnak = ''; try { return await fn(l); } finally { P.namaAnak = n; } };
     $('namaAnak').value = ''; P.namaAnak = '';
     $('namaAnak').oninput = () => { P.namaAnak = $('namaAnak').value.trim(); segarkan(); };
     $('btnProduk').onclick = () => jalankan(P.namaAnak ? `Membuat produk custom untuk ${P.namaAnak}` : 'Membuat produk', l => P.unduhProduk(resep(), l));
-    $('btnKit').onclick = () => jalankan('Membuat kit reseller', tanpaNama(l => P.unduhKitReseller(resep(), l)));
+    $('btnKit').onclick = buatKit; $('btnKitContoh').onclick = () => jalankan('Membuat kit contoh', l => P.unduhKitContoh(resep(), l));
     $('btnBahan').onclick = () => jalankan('Membuat bahan jualan', tanpaNama(l => P.unduhBahanPemilik(resep(), l)));
     $('btnSampul').onclick = () => jalankan('Membuat sampul', tanpaNama(() => P.unduhSampul(resep())));
     $('btnSampler').onclick = () => jalankan('Membuat paket gratis', tanpaNama(l => P.unduhSampler(resep(), l)));
@@ -172,22 +268,21 @@
     $('btnTutupBesar').onclick = () => $('dlgBesar').close();
     $('btnKata').onclick = () => { tampilKata(); $('dlgKata').showModal(); };
     $('pilihKata').onchange = tampilKata;
-    $('btnKataBawaan').onclick = () => { R.kembalikanKata($('pilihKata').value); tampilKata(); segarkan(); };
-    $('btnSimpanKata').onclick = () => { const k = $('pilihKata').value, v = $('isiKata').value; if (v.trim()) R.simpanKata({ [k]: v }); else R.kembalikanKata(k); $('dlgKata').close(); segarkan(); status('Bank kata disimpan.'); };
+    $('btnKataBawaan').onclick = () => { R.kembalikanKata($('pilihKata').value); tampilKata(); P.lupakanContoh(); segarkan(); };
+    $('btnSimpanKata').onclick = () => { const k = $('pilihKata').value, v = $('isiKata').value; if (v.trim()) R.simpanKata({ [k]: v }); else R.kembalikanKata(k); $('dlgKata').close(); P.lupakanContoh(); segarkan(); status('Bank kata disimpan.'); };
     $('btnTutupKata').onclick = () => $('dlgKata').close();
   }
   function infoPustaka() {
-    const p = R.item.filter(x => x.sumber === 'pustaka').length, k = R.item.filter(x => x.sumber === 'kode').length;
-    $('infoPustaka').innerHTML = p
-      ? `${p} gambar dari Pustaka ilustrasi <a href="lembar.html">Pabrik Lembar</a> ikut dipakai, ditambah ${k} ikon garis buatan kode.`
-      : `Saat ini memakai ${k} ikon garis buatan kode. Bila lembar ikon (buah, hewan, kendaraan, sekolah, alam, mainan, makanan, dan lainnya) sudah diunggah di Pustaka ilustrasi <a href="lembar.html">Pabrik Lembar</a> pada browser ini, gambarnya ikut dipakai otomatis.`;
+    const p = R.item.filter(x => x.sumber === 'pustaka').length, ada = e => L.pustaka.ada(e.id), semua = KTT.pustakaLembar.filter(e => R.lembarPustaka[e.id] || ['ikon_ramadan', 'ikon_imlek', 'ikon_iduladha', 'reseller_meja'].includes(e.id) || /^ikon_musim_/.test(e.id)), kurang = semua.filter(e => !ada(e));
+    $('infoPustaka').innerHTML = `${semua.length - kurang.length} dari ${semua.length} lembar gambar sudah diunggah${p ? `, ${p} gambar berwarna ikut dipakai` : ''}.${kurang.length ? ' Sisanya memakai ikon garis. Untuk melengkapi: buka Pustaka ilustrasi di <a href="lembar.html">Pabrik Lembar</a>, salin prompt tiap lembar ke Gemini, lalu unggah hasilnya satu kali.<br><b>Belum ada:</b> ' : ''}`;
+    kurang.forEach((e, i) => { const s = document.createElement('span'); s.textContent = (i ? ', ' : '') + e.nama; $('infoPustaka').appendChild(s); });
   }
 
   async function mulai() {
     status('Memuat...');
     try { if (L && L.pustaka) await L.pustaka.muatSemua(); } catch (e) { console.warn('pustaka', e); }
     R.susunItem(); infoPustaka();
-    await R.siapFont();
+    await R.siapFont(); await R.siapFontMusim();
     isiPilihan(); isiKataDialog(); tulisKeForm(); pasang(); segarkan(true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai); else mulai();

@@ -184,6 +184,7 @@ window.KTT = window.KTT || {};
     for (let r = 0; r < uk; r++) for (let c = 0; c < uk; c++) if (!g[r][c]) g[r][c] = abjad[rng.int(0, abjad.length - 1)];
     return { g, taruh, uk };
   }
+  R.cariKata = cariKata;
   function kataSatu(n, rng, bhs) {
     const { isi, tambahan } = bankTts(bhs);
     const jenis = [

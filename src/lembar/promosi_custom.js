@@ -155,7 +155,7 @@
     janjiR = (async () => {
       if (!(KTT.R && KTT.R.produk)) {
         try { const f = new FontFace('Nunito', 'url(fonts/Nunito-var.woff2) format("woff2")', { weight: '200 1000' }); document.fonts.add(f); await f.load(); } catch (e) { console.warn('Nunito', e); }
-        for (const s of ['dasar.js?v=2', 'kata.js?v=1', 'teka.js?v=1', 'rangka.js?v=1', 'format_a.js?v=1', 'format_b.js?v=1', 'format_c.js?v=1', 'produk.js?v=2']) await muatSkrip('src/reseller/' + s);
+        for (const s of ['dasar.js?v=3', 'kata.js?v=1', 'teka.js?v=1', 'rangka.js?v=1', 'format_a.js?v=1', 'format_b.js?v=1', 'format_c.js?v=3', 'musiman.js?v=1', 'produk.js?v=3']) await muatSkrip('src/reseller/' + s);
       }
       try { if (L.pustaka && L.pustaka.muatSemua) await L.pustaka.muatSemua(); } catch (e) { /* abaikan */ }
       KTT.R.susunItem(); await KTT.R.siapFont();

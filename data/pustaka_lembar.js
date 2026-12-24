@@ -108,6 +108,14 @@ KTT.pustakaLembar = [
     ['ketupat', 'ketupat', 'a woven ketupat'], ['bedug', 'drum', 'a mosque drum (bedug)'], ['lentera', 'lantern', 'a ramadan lantern'], ['masjid', 'mosque', 'a mosque'],
     ['kurma', 'dates', 'a bowl of dates'], ['sajadah', 'prayer mat', 'a prayer mat'], ['kolak', 'kolak', 'a bowl of sweet kolak'], ['bulan sabit', 'crescent', 'a crescent moon with a star'],
     ['takjil', 'snacks', 'a plate of iftar snacks'], ['amplop', 'envelope', 'a green festive envelope'], ['peci', 'cap', 'a black peci cap'], ['jam sahur', 'alarm clock', 'an alarm clock'] ] },
+  { id: 'ikon_imlek', jenis: 'ikon', nama: 'Imlek', isi: [
+    ['lampion', 'lantern', 'a round red chinese paper lantern with a yellow tassel, no writing'], ['angpao', 'red envelope', 'a plain red envelope with a simple gold flower, no writing'], ['jeruk mandarin', 'mandarin orange', 'a mandarin orange with one green leaf'], ['kue keranjang', 'rice cake', 'a round brown sticky rice cake (nian gao) on a leaf'],
+    ['kambing', 'goat', 'a cute friendly white goat with small horns'], ['barongsai', 'lion dance', 'a friendly red and yellow lion dance head'], ['kipas', 'fan', 'a red folding fan with gold trim'], ['bunga mei', 'plum blossom', 'a pink plum blossom branch'],
+    ['teko teh', 'teapot', 'a blue and white teapot'], ['kembang api', 'fireworks', 'a colorful firework burst'], ['koin emas', 'gold coin', 'a round gold coin with a square hole, no writing'], ['pangsit', 'dumplings', 'a plate of dumplings'] ] },
+  { id: 'ikon_iduladha', jenis: 'ikon', nama: 'Iduladha dan haji', isi: [
+    ['kambing', 'goat', 'a cute friendly white goat with small horns'], ['sapi', 'cow', 'a cute friendly brown and white cow'], ['domba', 'sheep', 'a cute fluffy sheep'], ['unta', 'camel', 'a cute friendly camel'],
+    ['kakbah', 'kaaba', 'the kaaba, a simple black cube building with a gold band, no writing'], ['masjid', 'mosque', 'a mosque'], ['tenda', 'tent', 'a white pilgrim tent'], ['kerikil', 'pebbles', 'seven small pebbles'],
+    ['bulan sabit', 'crescent', 'a crescent moon with a star'], ['besek', 'gift basket', 'a woven bamboo food basket with a lid'], ['kurma', 'dates', 'a bowl of dates'], ['pesawat', 'airplane', 'a white airplane'] ] },
   { id: 'ikon_agustusan', jenis: 'ikon', nama: '17 Agustus', isi: [
     ['bendera', 'flag', 'a red and white flag'], ['panjat pinang', 'pole climb', 'a greased pole with prizes'], ['balap karung', 'sack race', 'a sack for a sack race'], ['lomba kerupuk', 'cracker race', 'a cracker hanging on a string'],
     ['tarik tambang', 'tug of war', 'a thick rope'], ['egrang', 'stilts', 'bamboo stilts'], ['kelereng sendok', 'marble spoon', 'a marble on a spoon'], ['piala', 'trophy', 'a trophy'],
@@ -152,11 +160,14 @@ Clean composition with generous empty sky or wall space. No text, no letters, no
   ['bylia_ramadan', 'Ramadan & Lebaran', 'portrait 3:4. An Indonesian family seen from behind sitting on a house terrace at maghrib during Ramadan, paper lanterns and a ketupat decoration, a crescent moon in a lavender sky, plates of takjil on a low table.'],
   ['bylia_rumah', 'Rumah & taman', 'landscape 4:3. A small tidy Indonesian house with a front garden at early morning, potted plants, a bicycle by the fence, soft mist, pastel sky.']
 ].forEach(([id, nama, isi]) => KTT.pustakaLembar.push({ id, jenis: 'ilustrasi', nama, isi }));
+KTT.pustakaLembar.push({ id: 'reseller_meja', jenis: 'ilustrasi', nama: 'Latar meja belajar (mockup Pabrik Reseller)', gaya: 'STYLE: realistic, bright, clean product photography, top-down flat lay, soft natural window light, gentle shadows, warm and cheerful colours. No text, no letters, no logos, no hands, no people.', isi: 'square 1:1. A light oak children\'s study desk seen from directly above. Colour pencils, crayons, a pair of small safety scissors, an eraser and a little potted plant placed only along the edges and corners. The whole middle of the desk (at least 75 percent of the picture) is empty wood, ready to place paper sheets on.' });
+// lembar ikon untuk musim buatan sendiri di Pabrik Reseller
+try { JSON.parse(localStorage.getItem('ktt-reseller-musim') || '[]').forEach(m => { const isi = String(m.ikon || '').split('\n').map(b => b.split('|').map(x => x.trim())).filter(b => b[0]).slice(0, 12).map(b => [b[0], b[1] || b[0], b[2] || b[1] || b[0]]); if (isi.length === 12) KTT.pustakaLembar.push({ id: 'ikon_musim_' + m.id, jenis: 'ikon', nama: 'Musim: ' + m.nama, isi }); }); } catch (e) { /* abaikan */ }
 [1, 2, 3].forEach(n => KTT.pustakaLembar.push({ id: `sampul_novel_${n}`, jenis: 'sampul', nama: `Sampul novel ${n} (unggah dari Novela Studio)` }));
 
 // prompt lengkap untuk satu entri pustaka
 KTT.promptPustaka = function (e) {
-  if (e.jenis === 'ilustrasi') return { lampiran: ['sampul novel byLia (opsional, sebagai acuan gaya)'], teks: `${KTT.gayaByLia}\n\nSCENE (${e.isi})` };
+  if (e.jenis === 'ilustrasi') return { lampiran: e.gaya ? [] : ['sampul novel byLia (opsional, sebagai acuan gaya)'], teks: `${e.gaya || KTT.gayaByLia}\n\nSCENE (${e.isi})` };
   if (e.jenis === 'sampul') return { lampiran: [], teks: 'Tidak perlu prompt: unduh gambar sampul final dari Novela Studio lalu unggah di sini.' };
   if (e.jenis === 'tokoh') {
     if (e.gambaran) return { lampiran: ['sheet_pipit.jpg'], teks: `${KTT.gayaStiker}\n\nSUBJECT: a NEW character drawn in exactly the same style as the attached sheet (sheet_pipit.jpg is a style reference only, do not copy her face or outfit): ${e.gambaran}, ${e.pose}. Square 1:1 image, the character centered with generous white margin on all sides.` };

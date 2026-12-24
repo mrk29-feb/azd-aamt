@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><script src="data/sandi.js"></script><script src="src/kunci.js?v=1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ganti kata sandi · Kos Tanggal Tua Studio</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px 16px 60px; line-height: 1.55; color: #2E1F28; background: #FFF8EE; }
+  input { font-size: 17px; padding: 11px; width: 100%; box-sizing: border-box; border: 2px solid #C9B8A6; border-radius: 10px; margin: 4px 0 12px; }
+  button, .tombol { display: inline-block; font-size: 16px; font-weight: 700; padding: 11px 18px; border: 0; border-radius: 10px; background: #2F7A7C; color: #fff; text-decoration: none; cursor: pointer; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 14px/1.5 ui-monospace, monospace; padding: 10px; border-radius: 10px; border: 2px solid #C9B8A6; }
+  li { margin-bottom: 12px; } #pesan { color: #B4322A; min-height: 24px; }
+</style>
+</head>
+<body>
+<p><a href="index.html">← Kembali ke studio</a></p>
+<h1>Ganti kata sandi</h1>
+<p>Kata sandi dihitung di browser ini dan tidak dikirim ke mana pun. Data studio tidak berubah.</p>
+<label>Kata sandi baru (paling sedikit 10 huruf)<input type="password" id="a" autocomplete="new-password"></label>
+<label>Ulangi<input type="password" id="b" autocomplete="new-password"></label>
+<button id="buat">Buat kode</button>
+<div id="pesan" role="alert"></div>
+<div id="hasil" hidden>
+  <ol>
+    <li>Salin kode ini. <br><textarea id="kode" readonly></textarea><br><button id="salin">Salin kode</button></li>
+    <li>Buka berkasnya di GitHub, hapus seluruh isinya, lalu tempel kode tadi. <br><a class="tombol" target="_blank" rel="noopener" href="https://github.com/mrk29-feb/azd-aamt/edit/main/data/sandi.js">Buka data/sandi.js</a></li>
+    <li>Tekan <b>Commit changes</b>. Tunggu sekitar 2 menit, lalu masuk dengan kata sandi baru di setiap perangkat.</li>
+  </ol>
+</div>
+<script>
+  const $ = id => document.getElementById(id), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  $('buat').onclick = async () => {
+    const s = $('a').value; $('hasil').hidden = true;
+    if (s.length < 10) { $('pesan').textContent = 'Paling sedikit 10 huruf.'; return; }
+    if (s !== $('b').value) { $('pesan').textContent = 'Kedua isian belum sama.'; return; }
+    $('pesan').textContent = '';
+    const g = crypto.getRandomValues(new Uint8Array(16)), k = await crypto.subtle.importKey('raw', new TextEncoder().encode(s), 'PBKDF2', false, ['deriveBits']);
+    const t = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: g, iterations: 210000 }, k, 256);
+    $('kode').value = `window.KTT_SANDI = { garam: '${hex(g)}', hash: '${hex(await crypto.subtle.digest('SHA-256', t))}' };`; $('hasil').hidden = false;
+  };
+  $('salin').onclick = async () => { try { await navigator.clipboard.writeText($('kode').value); } catch (e) { $('kode').select(); document.execCommand('copy'); } $('salin').textContent = 'Tersalin'; };
+</script>
+</body>
+</html>

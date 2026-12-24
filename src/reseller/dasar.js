@@ -17,6 +17,35 @@ window.KTT = window.KTT || {};
     biru: { nama: 'Biru debu', utama: '#7E9CB3', tua: '#4B6880', muda: '#E2EAF1', lembut: '#F3F6F9', aksen2: '#D5A27A' },
     mawar: { nama: 'Mawar debu', utama: '#C08A8F', tua: '#8C5A60', muda: '#F3E3E4', lembut: '#FBF5F5', aksen2: '#8FA98A' }
   };
+  /* ---------- palet edisi: empat warna pokok (Belajar di Rumah, Siap Sekolah, Asah Otak, Paket Lengkap) ----------
+     Palet 0 memakai R.tema di atas; palet lain diturunkan dari warna pokok. */
+  const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  R.campur = (a, b, p) => { const x = hexRgb(a), y = hexRgb(b); return '#' + x.map((v, i) => Math.round(v * (1 - p) + y[i] * p).toString(16).padStart(2, '0')).join('').toUpperCase(); };
+  R.temaDari = (utama, aksen2) => ({ nama: utama, utama, tua: R.campur(utama, '#1D2226', 0.42), kuat: R.campur(utama, '#1D2226', 0.1), muda: R.campur(utama, '#FFFFFF', 0.78), lembut: R.campur(utama, '#FFFFFF', 0.91), aksen2: aksen2 || '#E8B84A' });
+  Object.values(R.tema).forEach(x => { x.kuat = R.campur(x.utama, '#1D2226', 0.12); });
+  R.palet = [
+    { nama: 'Montessori', w: null },
+    { nama: 'Pantai', w: ['#2E8C99', '#E8735A', '#CF9A33', '#3F74B5'] },
+    { nama: 'Kebun', w: ['#4E9A5B', '#D99A1F', '#D9573F', '#4589C4'] },
+    { nama: 'Permen', w: ['#DB6494', '#8769C6', '#2F9F95', '#E88136'] },
+    { nama: 'Senja', w: ['#E06C36', '#B5487B', '#4F5BA6', '#CB932A'] },
+    { nama: 'Laut', w: ['#2F5D9B', '#2A979B', '#E46C56', '#4F9A61'] },
+    { nama: 'Hutan', w: ['#3F7D58', '#A8683C', '#C28C28', '#5B7FA6'] },
+    { nama: 'Beri', w: ['#A63D6F', '#5E5AA8', '#3A898F', '#D46F45'] },
+    { nama: 'Lemon', w: ['#C08F0E', '#4B9864', '#DE633B', '#3D82C0'] },
+    { nama: 'Lavender', w: ['#7D6CC0', '#C46697', '#4A8FB3', '#5F9A65'] },
+    { nama: 'Retro', w: ['#C4532D', '#2F7F79', '#CC8D26', '#7A5C9E'] },
+    { nama: 'Langit', w: ['#3B7FC2', '#E87A37', '#4F9A58', '#C25686'] }
+  ];
+  R.gayaBingkai = ['Pita', 'Garis tepi', 'Sudut', 'Ombak'];
+  R.gayaSampul = ['Sorot', 'Miring', 'Pita besar', 'Blok warna'];
+  const posisiPaket = { rumah: 0, sekolah: 1, otak: 2, kombo: 3 };
+  R.temaEdisi = function (palet, kunci, paletSendiri) {
+    if (paletSendiri) { const w = paletSendiri[(palet || 0) % paletSendiri.length]; return R.temaDari(w[0], w[1]); }
+    const p = R.palet[(palet || 0) % R.palet.length], i = posisiPaket[kunci];
+    if (!p.w) return R.tema[{ rumah: 'sage', sekolah: 'terakota', otak: 'mustard', kombo: 'biru' }[kunci] || 'mawar'];
+    return R.temaDari(p.w[i == null ? 0 : i], p.w[((i == null ? 0 : i) + 1) % 4]);
+  };
   R.warna = {
     m: '#E48C70', k: '#F2CF7E', h: '#95B98B', b: '#88AFCE', lb: '#D8E8F3', c: '#B88A62', o: '#F1A764',
     u: '#AB97CA', p: '#F2B2BF', a: '#CBD0D4', w: '#FFFFFF', g: '#4A4E58', kr: '#F8EBCB', hm: '#5F8F5A'
@@ -165,6 +194,8 @@ window.KTT = window.KTT || {};
   R.hurufBesar = function (ctx, teks, cx, cy, uk, isi, garis, tebal, putus) {
     ctx.save(); ctx.font = R.font(uk, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
+    // huruf berongga: garis digambar dulu lalu ditutup isi, supaya sambungan di dalam huruf tidak kelihatan
+    if (isi && garis && !putus) { ctx.strokeStyle = garis; ctx.lineWidth = (tebal || uk * 0.02) * 2; ctx.strokeText(teks, cx, cy); ctx.fillStyle = isi; ctx.fillText(teks, cx, cy); ctx.restore(); return; }
     if (isi) { ctx.fillStyle = isi; ctx.fillText(teks, cx, cy); }
     if (garis) { ctx.strokeStyle = garis; ctx.lineWidth = tebal || uk * 0.02; if (putus) ctx.setLineDash(putus); ctx.strokeText(teks, cx, cy); }
     ctx.restore();
@@ -363,7 +394,7 @@ window.KTT = window.KTT || {};
     const pakaiPustaka = KTT.pustakaLembar && L.pustaka;
     if (pakaiPustaka) {
       for (const e of KTT.pustakaLembar) {
-        const kat = R.lembarPustaka[e.id]; if (!kat || e.jenis !== 'ikon') continue;
+        const kat = R.lembarPustaka[e.id]; if (!kat || e.jenis !== 'ikon' || (R.lembarDipakai && !R.lembarDipakai.includes(e.id))) continue;
         e.isi.forEach((x, i) => {
           const ref = `${e.id}#${i}`; if (!L.pustaka.ambil(ref)) return;
           const id = x[0], en = x[1].toLowerCase(); if (sudah.has(id)) return;
@@ -372,7 +403,7 @@ window.KTT = window.KTT || {};
       }
     }
     for (const k of Object.keys(R.ikonKode)) {
-      const ik = R.ikonKode[k]; if (sudah.has(ik.id)) continue;
+      const ik = R.ikonKode[k]; if (ik.musim || sudah.has(ik.id)) continue;
       sudah.add(ik.id); out.push({ kunci: 'k:' + k, id: ik.id, en: ik.en, kat: ik.kat, sumber: 'kode', ref: k });
     }
     R.item = out; return out;
@@ -397,28 +428,32 @@ window.KTT = window.KTT || {};
      hal: { judul, petunjuk, nama (true = baris nama), isi(ctx, box, o), adaKunci }
      o: { bhs, tema, mode ('warna'|'garis'|'bw'), kunci, K, nomor, akun } */
   R.bingkai = function (ctx, hal, o) {
-    const K = o.K, T = o.tema, bw = o.mode === 'bw';
-    const m = 13, x = m, w = K.w - 2 * m;
+    const K = o.K, T = o.tema, bw = false, gy = hal.polos ? -1 : (o.bingkai || 0) % 4;
+    const m = 13, x = m, w = K.w - 2 * m, kuat = T.kuat || T.utama;
     let y = 11;
     if (!hal.polos) {
+      // hiasan tepi: tipis dan hanya di pinggir supaya hemat tinta
+      if (gy === 1) { R.kotak(ctx, 6, 5, K.w - 12, K.h - 17, 7, null, T.utama, 1); R.kotak(ctx, 7.8, 6.8, K.w - 15.6, K.h - 20.6, 5.6, null, T.muda, 0.6); }
+      else if (gy === 2) { [[0, 0], [K.w, 0], [0, K.h], [K.w, K.h]].forEach(([a, b], k) => { R.bulat(ctx, a, b, 9.5, k % 3 ? T.aksen2 : T.utama); R.bulat(ctx, a, b, 5.5, '#FFFFFF'); }); }
+      else if (gy === 3) { const n = 15, r = K.w / n / 2; R.kotak(ctx, 0, 0, K.w, 2.4, 0, T.utama); for (let k = 0; k < n; k++) R.bulat(ctx, r + k * 2 * r, 2.2, r * 0.62, T.utama); }
       const judul = R.tb(hal.judul, o.bhs);
       const tinggiPita = typeof judul === 'object' ? 21 : 17;
-      R.kotak(ctx, x, y, w, tinggiPita, 6, bw ? '#FFFFFF' : T.muda, bw ? '#5A6068' : null, 0.45);
-      if (!bw) { R.bulat(ctx, x + 8, y + tinggiPita / 2, 3.2, T.utama); R.bulat(ctx, x + 8, y + tinggiPita / 2, 1.2, '#FFFFFF'); }
-      else R.bulat(ctx, x + 8, y + tinggiPita / 2, 3.2, null, '#5A6068', 0.45);
+      const padat = gy === 0 || gy === 3, wJudul = padat ? '#FFFFFF' : T.tua;
+      R.kotak(ctx, x, y, w, tinggiPita, gy === 3 ? tinggiPita / 2 : 6, padat ? kuat : gy === 1 ? '#FFFFFF' : T.muda, gy === 1 ? T.utama : null, 0.7);
+      R.bulat(ctx, x + 8, y + tinggiPita / 2, 3.2, padat ? '#FFFFFF' : T.utama); R.bulat(ctx, x + 8, y + tinggiPita / 2, 1.2, padat ? kuat : '#FFFFFF');
       const lebarJ = w - 26 - (hal.label ? 34 : 0);
       if (typeof judul === 'object') {
         const u = R.pas(ctx, judul.id, lebarJ, 7, 800);
-        R.tulis(ctx, judul.id, x + 15, y + 3.2, { uk: u, berat: 800, warna: bw ? R.tinta : T.tua, lebar: lebarJ, maksBaris: 1 });
-        R.tulis(ctx, judul.en, x + 15, y + 3.6 + u * 1.15, { uk: Math.min(4.4, u * 0.66), berat: 600, warna: bw ? '#6B7177' : R.abu, lebar: lebarJ, maksBaris: 1 });
+        R.tulis(ctx, judul.id, x + 15, y + 3.2, { uk: u, berat: 800, warna: wJudul, lebar: lebarJ, maksBaris: 1 });
+        R.tulis(ctx, judul.en, x + 15, y + 3.6 + u * 1.15, { uk: Math.min(4.4, u * 0.66), berat: 700, warna: padat ? '#FFFFFF' : R.abu, lebar: lebarJ, maksBaris: 1 });
       } else {
         const u = R.pas(ctx, judul, lebarJ, 7.4, 800);
-        R.tulis(ctx, judul, x + 15, y + (tinggiPita - u) / 2 - 0.2, { uk: u, berat: 800, warna: bw ? R.tinta : T.tua, lebar: lebarJ, maksBaris: 1 });
+        R.tulis(ctx, judul, x + 15, y + (tinggiPita - u) / 2 - 0.2, { uk: u, berat: 800, warna: wJudul, lebar: lebarJ, maksBaris: 1 });
       }
       if (hal.label) {
         ctx.save(); ctx.font = R.font(3, 700); const lw = ctx.measureText(hal.label).width + 6; ctx.restore();
-        R.kotak(ctx, x + w - lw - 4, y + tinggiPita / 2 - 3.2, lw, 6.4, 3.2, bw ? '#FFFFFF' : '#FFFFFF', bw ? '#5A6068' : T.utama, 0.35);
-        R.tengah(ctx, hal.label, x + w - lw / 2 - 4, y + tinggiPita / 2, 3, 700, bw ? R.tinta : T.tua);
+        R.kotak(ctx, x + w - lw - 4, y + tinggiPita / 2 - 3.2, lw, 6.4, 3.2, '#FFFFFF', T.utama, 0.35);
+        R.tengah(ctx, hal.label, x + w - lw / 2 - 4, y + tinggiPita / 2, 3, 700, T.tua);
       }
       y += tinggiPita + 4;
       if (hal.nama !== false) {
@@ -439,16 +474,16 @@ window.KTT = window.KTT || {};
         y += hgt + 3;
       }
     }
-    // kaki halaman: satu-satunya kredit di lembar kerja
+    /* kaki halaman menurut edisi: 'netral' = kosong, 'toko' = nama toko pembeli, selain itu = kredit pemilik (produk yang dijual sendiri) */
     if (hal.tanpaKaki) return { x, y, w, h: K.h - 11 - y };
     const kaki = K.h - 7.5;
     const akun = o.akun || '@littlefindsbylia';
-    const teksKaki = o.bhs === 'en' ? `Free pack at ${akun}` : `Paket gratis di ${akun}`;
-    ctx.save(); ctx.font = R.font(2.7, 600); ctx.fillStyle = '#9AA0A6'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const teksKaki = o.edisi === 'netral' ? '' : o.edisi === 'toko' ? [o.toko, o.ig].filter(Boolean).join('  ·  ') : o.bhs === 'en' ? `Free pack at ${akun}` : `Paket gratis di ${akun}`;
+    ctx.save(); const tokoIni = o.edisi === 'toko'; ctx.font = R.font(tokoIni ? 3.6 : 2.7, tokoIni ? 800 : 600); ctx.fillStyle = tokoIni ? T.tua : '#9AA0A6'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(teksKaki, K.w / 2, kaki);
-    if (o.nomor) { ctx.textAlign = 'right'; ctx.fillText(String(o.nomor), K.w - m, kaki); }
+    if (o.nomor) { ctx.font = R.font(2.7, 600); ctx.fillStyle = '#9AA0A6'; ctx.textAlign = 'right'; ctx.fillText(String(o.nomor), K.w - m, kaki); }
     ctx.restore();
-    return { x, y, w, h: kaki - 5 - y };
+    return { x, y, w, h: kaki - 5 - y - (gy === 1 ? 3 : 0) };
   };
 
   // render satu halaman ke kanvas
