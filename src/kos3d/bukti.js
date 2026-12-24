@@ -1,8 +1,8 @@
 /* Studio Kos 3D · berkas bukti karya: satu ZIP per episode yang memperlihatkan siapa memutuskan apa dan kapan.
    Tidak pernah memuat kunci API atau token: semua teks disaring dahulu dan setelan browser tidak pernah dibaca ke sini. */
-import * as N from './naskah.js?v=22';
-import { namaAkhir, namaGenre } from './ramu.js?v=22';
-import { barisPremis } from './alur3d.js?v=22';
+import * as N from './naskah.js?v=24';
+import { namaAkhir, namaGenre } from './ramu.js?v=24';
+import { barisPremis } from './alur3d.js?v=24';
 const s = v => String(v ?? '').trim(), waktu = t => { const d = new Date(t); return isNaN(d) ? s(t) : d.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }); };
 const isiCerita = c => c?.bab?.length ? c.bab.map((b, i) => `Bab ${i + 1}. ${b.judul}\n${b.kalimat.join('\n')}`).join('\n\n') : (c?.kalimat || []).join('\n');
 const tampil = v => typeof v === 'string' ? v : Array.isArray(v) ? v.map(tampil).join(' | ') : v && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k}: ${tampil(x)}`).join('; ') : s(v);

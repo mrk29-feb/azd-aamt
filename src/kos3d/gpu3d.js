@@ -1,6 +1,6 @@
 /* Studio Kos 3D · penjaga kartu grafis. Satu-satunya tempat sambungan WebGL dibuat, diawasi, dan disambung lagi bila terputus.
    Tablet dan HP berbagi memori dengan aplikasi lain, jadi sambungannya bisa diputus browser kapan saja. */
-import { T } from './bentuk.js?v=22';
+import { T } from './bentuk.js?v=24';
 const KUNCI = 'kos3d_tingkat', UJI = () => /[?&]tanpa3d\b/.test(globalThis.location?.search || '');
 export const GPU = { putus: 0, waktu: [], nama: '', galat: '', tingkat: 0 }; // tingkat: 0 biasa, 1 ringan, 2 paling ringan (hanya pratinjau, bukan MP4)
 let R = null, gl = null, kv = null, salin = null, pagar = null, pagarT = 0, sesudahPutus = () => { }; const pendengar = new Set();

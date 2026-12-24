@@ -1,16 +1,16 @@
 /* Studio Kos 3D · mesin gambar. Satu bingkai = panggung 3D (adegan3d.js) + teks dan tanda 2D di atasnya.
    gambar3d(c, P, t) murni dari waktu: pratinjau dan hasil render selalu sama. */
-import { tahanBaris, geserRencana, waktuHenti } from './jeda3d.js?v=22';
-import { GENRE } from './ramu.js?v=22';
-import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, tex, at, HURUF, buangObjek, buangBahan } from './bentuk.js?v=22';
-import { perender, tembak, saatPutus, batasSimpan, kecilkan } from './gpu3d.js?v=22';
-import { buatTokoh } from './tokoh3d.js?v=22';
-import { buatBenda } from './benda3d.js?v=22';
-import { lokasi3d, hidupkan, pangkasLokasi, LOKASI } from './set3d.js?v=22';
-import { susunShot, panggung } from './adegan3d.js?v=22';
-import { tataTelepon, ruangTelepon } from './layar3d.js?v=22';
+import { tahanBaris, geserRencana, waktuHenti } from './jeda3d.js?v=24';
+import { GENRE } from './ramu.js?v=24';
+import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, tex, at, HURUF, buangObjek, buangBahan } from './bentuk.js?v=24';
+import { perender, tembak, saatPutus, batasSimpan, kecilkan } from './gpu3d.js?v=24';
+import { buatTokoh } from './tokoh3d.js?v=24';
+import { buatBenda } from './benda3d.js?v=24';
+import { lokasi3d, hidupkan, pangkasLokasi, LOKASI } from './set3d.js?v=24';
+import { susunShot, panggung } from './adegan3d.js?v=24';
+import { tataTelepon, ruangTelepon } from './layar3d.js?v=24';
 import { rencanaWaktu, UKURAN, MEREK_BAWAAN } from '../kos/produksi.js?v=16';
-export { bisa3D, aturPenyalin } from './gpu3d.js?v=22';
+export { bisa3D, aturPenyalin } from './gpu3d.js?v=24';
 export const DUR_TUTUP = 4;
 /* ---------- panggung bersama ---------- */
 const cam = new T.PerspectiveCamera(34, 1, .1, 90); const dg = new T.Group(), lampuHp = new T.PointLight('#a8dcff', 0, 5, 1.6); lampuHp.position.set(0, 2.1, 1.4); dg.add(lampuHp);

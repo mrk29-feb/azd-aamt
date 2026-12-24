@@ -127,9 +127,17 @@ Komik episodik ala Detective Conan untuk **carousel foto** (IG, FB, TikTok mode 
 - **v1.1.** *Riset viral*: prompt menyuruh Gemini/ChatGPT mencari 10 topik ramai 7 hari terakhir (dengan tautan sumber dan tanggal); topik tanpa sumber atau lebih dari 14 hari ditolak, disimpan per seri (`seri.viral`). *Kombinasi wajib*: tiap ide diundi dari topik viral × latar × jenis kejutan × tokoh fokus, tidak sama dengan 5 episode terakhir (`ep.kombo`, `ep.komboDipilih`; `src/episode/riset.js`). *Kalender momen* 14 hari ke depan. *Alur wajib* di naskah (`alur`: tujuan, rintangan, tenggat, pembalikan hal 6, solusi palsu hal 9, kilas depan dari hal 7–9) dan langkah *Editor kejam* (`penilaian`: 8 kriteria + nilai per halaman, semua ≥ 8). Semua jawaban AI diminta dalam satu blok kode ```json. *Balon otomatis* membaca gambar (`bacaPeta`: kerapatan garis + warna kulit, `deteksiPanel`: garis panel hitam), memilih area paling kosong, huruf sebesar mungkin, urutan baca, ekor ke sisi pembicara, tanpa tumpang tindih; slide yang digeser manual ditandai `ep.manual` dan tidak ditimpa saat gambar diganti.
 - **v1.3.** *Versi bersih*: item khusus media sosial (banner ajakan komentar, ditandai `sosmed`; banner lama dianggap sosmed) dan nomor slide tidak ikut di versi bersih. Flipbook dan PDF volume selalu bersih; Ekspor punya ZIP carousel dan ZIP bersih; Rakit bisa melihat kedua versi; slide 12 bawaan tidak ikut flipbook. *Balon fleksibel*: peta kepala (kulit diperlebar ke atas untuk rambut/kerudung) dijauhi tata otomatis; mode 🛡️ *Tandai area penting* per slide (`ep.lindung[no]`) dihindari tata otomatis; tombol 🔀 *Cari tempat lain*, A−/A＋, pegangan sentuh lebih besar di HP; prompt gambar meminta wajah dan benda penting hanya di 70% bawah panel.
 
-## Studio Kos (`kos.html`) · v2.2
+## Studio Kos (`kos.html`) · v2.3
 
 Studio video 3D membulat untuk niche "Drama sehari-hari, diceritakan kucing paling judes se-kos", empat langkah: **Cerita**, **Suara** (Gemini), **Video** (adegan 3D dipilih otomatis, pratinjau, MP4), **Kirim**. Shorts 9:16 dan video panjang 16:9 memakai tata kamera masing-masing dari data adegan yang sama.
+
+**v2.3 (24 Des 2026), patokan cerita "Kapan?"**
+
+- **Patokan:** naskah "Kapan?" ada di `patokan.js`. Bab 1 dan 5 ikut utuh di prompt video panjang, ringkasannya di prompt Shorts. Tiap cerita: satu hal yang semua orang alami, satu hal kecil yang terulang (`ulangan`: apa, akhir) dan berubah arti di akhir, akhir boleh menyentuh, lalu satu lelucon pendek. Contoh di `teladan.js` diganti semuanya; "Tahun Baru Menolak Datang" menjadi contoh yang ditolak.
+- **Baru di `ramu.js`:** bentuk `ulang`, jenis akhir `arti`, genre `hangat`, `nilaiRumit` (kejadian mustahil, aturan yang harus dihafal, terlalu banyak menerangkan) dan `hitungUlang`.
+- **Video panjang 4 sampai 8 menit:** naskahnya ditulis utuh di langkah cerita (450 sampai 920 kata, 4 sampai 5 bab), akhirnya boleh satu adegan beberapa kalimat. Paket adegan datang satu blok JSON per bab dan digabung `gabungBagian`. Jawaban yang terpotong disimpan di `EP.bagianPaket` dan bisa dilanjutkan. Paket satu blok cara lama tetap diterima.
+- **Pemeriksa:** "lalu" sesekali tidak ditegur, kemiripan hanya dibandingkan dengan naskah yang sepadan panjangnya. Cerita panjang gaya lama (kerangka) tetap dipanjangkan di paket.
+- Contoh baru: "Kapan?" (naskah) dan "Mulai Senin" (Shorts). Gambar paket lama sama persis. Kembali ke v2.2: ambil `src/kos3d` dari commit `14be11c`, lalu naikkan `?v=` app3d.js di `kos.html`.
 
 **v2.2 (24 Des 2026), cerita sehari-hari**
 

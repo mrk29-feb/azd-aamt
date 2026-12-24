@@ -3,7 +3,7 @@
    pekerjaan mundur ke potongan 2 detik terakhir yang utuh lalu diteruskan. File yang tidak utuh tidak pernah diberikan. */
 import { campurAudio, cariCodec, KUALITAS } from '../kos/produksi.js?v=16';
 import { SR } from '../kos/audio.js?v=14';
-import { pulihkan3d, terputus, bisa3D, GPU, tungguTampak } from './gpu3d.js?v=22';
+import { pulihkan3d, terputus, bisa3D, GPU, tungguTampak } from './gpu3d.js?v=24';
 const tidur = ms => new Promise(r => setTimeout(r, ms));
 const samaIsi = (a, b) => { const u = x => x ? new Uint8Array(x.buffer || x, x.byteOffset || 0, x.byteLength) : new Uint8Array(0), p = u(a), q = u(b); return p.length === q.length && p.every((v, i) => v === q[i]); };
 const batalkan = () => Object.assign(new Error('dibatalkan'), { batal: true });
@@ -47,6 +47,6 @@ export async function buatMp4(P, { fps = 30, setelan, kualitas = 'hemat', sampul
   let lalu = -1, urut = true; for (const x of pot) { if (x.timestamp <= lalu) urut = false; lalu = x.timestamp; }
   if (!ket || !urut || pot[0]?.type !== 'key' || pot[0].timestamp > us(.5) || pot.length < total * .99 || lalu < us(total - 1) - 1e5) throw Object.assign(new Error(`video tidak lengkap (${pot.length} dari ${total} gambar)`), { macet: true });
   const mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: fps }, ...(acfg ? { audio: { codec: 'aac', numberOfChannels: 2, sampleRate: SR } } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
-  potSuara.forEach(([ch, m]) => mux.addAudioChunk(ch, m)); pot.forEach((ch, i) => { const d = new Uint8Array(ch.byteLength); ch.copyTo(d); mux.addVideoChunkRaw(d, ch.type, ch.timestamp, ch.duration ?? us(1), i ? undefined : ket); }); mux.finalize();
-  return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), tanpaSuara: !acfg, W, H, bingkai: pot.length, total };
+  const nPot = pot.length; /* potongan dilepas begitu tersalin, supaya video 8 menit tidak tersimpan dua kali di memori */ potSuara.forEach(([ch, m]) => mux.addAudioChunk(ch, m)); pot.forEach((ch, i) => { const d = new Uint8Array(ch.byteLength); ch.copyTo(d); mux.addVideoChunkRaw(d, ch.type, ch.timestamp, ch.duration ?? us(1), i ? undefined : ket); pot[i] = null; }); mux.finalize();
+  return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), tanpaSuara: !acfg, W, H, bingkai: nPot, total };
 }

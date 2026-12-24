@@ -1,8 +1,8 @@
 /* Studio Kos 3D · lokasi. Tiap lokasi punya dua tata letak: tegak (9:16) dan lebar (16:9).
    Lantai y=0, tokoh berdiri di sekitar z=0, dinding belakang di z=-2.6. Kamera selalu di sisi +z. */
-import { T, PI, sin, cos, G, at, B, P, C, S, M, TM, tex, papan, ubin, kayu, nyala, HURUF, acak, rapatkan, buangObjek, E, L, mesh, cincin } from './bentuk.js?v=22';
-import { buatBenda } from './benda3d.js?v=22';
-import { tempatBaru } from './tempat3d.js?v=22';
+import { T, PI, sin, cos, G, at, B, P, C, S, M, TM, tex, papan, ubin, kayu, nyala, HURUF, acak, rapatkan, buangObjek, E, L, mesh, cincin } from './bentuk.js?v=24';
+import { buatBenda } from './benda3d.js?v=24';
+import { tempatBaru } from './tempat3d.js?v=24';
 export const LOKASI = {
   kamar: 'Kamar kos', teras: 'Teras kos', lorong: 'Lorong kos', gerbang: 'Gerbang kos', gang: 'Gang kampung', dapur: 'Dapur bersama', kamarmandi: 'Kamar mandi', jemuran: 'Jemuran atap', warung: 'Warung Bu Tagih',
   minimarket: 'Minimarket', kafe: 'Kafe', pos_ronda: 'Pos ronda', laundry: 'Laundry', konter: 'Konter pulsa', musala: 'Musala', rumah_bu_tagih: 'Rumah Bu Tagih',

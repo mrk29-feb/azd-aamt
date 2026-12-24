@@ -6,6 +6,7 @@ export const TARUHAN = { uang: ['Uang', 'uang, barang, atau pekerjaan'], muka: [
 export const namaTaruhan = id => TARUHAN[id]?.[0] || '';
 export function kenaliTaruhan(b) { const t = s(b).toLowerCase(); if (TARUHAN[t]) return t; return /muka|malu|gengsi|nama baik|harga diri|reputasi/.test(t) ? 'muka' : /hati|cinta|sahabat|teman|keluarga|hubungan|kangen|mantan/.test(t) ? 'hati' : /uang|duit|rupiah|barang|kerja|gaji/.test(t) ? 'uang' : ''; }
 export const BENTUK = {
+  ulang: 'HAL YANG TERUS TERULANG: satu ucapan, pertanyaan, atau kebiasaan kecil muncul lagi dan lagi dalam keadaan yang berbeda. Di akhir, hal yang sama persis itu terasa lain artinya.',
   tantangan: 'TANTANGAN: tokoh utama menantang diri atau ditantang orang lain melakukan satu hal kecil, lalu keadaan terus menggodanya. Penonton menunggu: berhasil atau tidak?',
   runyam: 'MASALAH KECIL YANG MAKIN RUNYAM: ada satu masalah sepele. Tiap usaha membereskannya masuk akal, tetapi justru melahirkan masalah baru.',
   misteri: 'MISTERI KECIL: ada satu hal sepele yang tidak beres (barang hilang, orang bertingkah aneh, pesan salah kirim). Tokoh mencari tahu, dan jawabannya sudah ada di depan mata penonton sejak awal.',
@@ -13,10 +14,11 @@ export const BENTUK = {
   gengsi: 'ADU GENGSI: dua orang sama-sama tidak mau kalah soal hal sepele. Tiap balasan lebih nekat dari sebelumnya, dan tidak ada yang mau berhenti duluan.',
   bohong: 'BOHONG BERANAK: satu kebohongan kecil untuk menjaga muka. Supaya tidak ketahuan, ia butuh kebohongan berikutnya, dan tiap kebohongan menagih harganya sendiri.'
 };
-export const NAMA_BENTUK = { tantangan: 'Tantangan', runyam: 'Masalah kecil yang makin runyam', misteri: 'Misteri kecil', rencana: 'Rencana licik', gengsi: 'Adu gengsi', bohong: 'Bohong beranak' };
-export function kenaliBentuk(b) { const t = s(b).toLowerCase(); if (BENTUK[t]) return t; return /tantang/.test(t) ? 'tantangan' : /licik|rencana|akal/.test(t) ? 'rencana' : /gengsi|adu/.test(t) ? 'gengsi' : /bohong/.test(t) ? 'bohong' : /mister/.test(t) ? 'misteri' : /runyam|akibat|masalah/.test(t) ? 'runyam' : ''; }
+export const NAMA_BENTUK = { ulang: 'Hal yang terus terulang', tantangan: 'Tantangan', runyam: 'Masalah kecil yang makin runyam', misteri: 'Misteri kecil', rencana: 'Rencana licik', gengsi: 'Adu gengsi', bohong: 'Bohong beranak' };
+export function kenaliBentuk(b) { const t = s(b).toLowerCase(); if (BENTUK[t]) return t; return /ulang/.test(t) ? 'ulang' : /tantang/.test(t) ? 'tantangan' : /licik|rencana|akal/.test(t) ? 'rencana' : /gengsi|adu/.test(t) ? 'gengsi' : /bohong/.test(t) ? 'bohong' : /mister/.test(t) ? 'misteri' : /runyam|akibat|masalah/.test(t) ? 'runyam' : ''; }
 
 export const AKHIR = {
+  arti: ['Artinya ternyata lain', 'hal yang terus diulang muncul sekali lagi, dan kali ini artinya berbeda. Boleh kena di hati'],
   senjata: ['Senjata makan tuan', 'akal si tokoh berbalik mengenai dirinya sendiri'],
   sia: ['Usaha sia-sia', 'semua usahanya ternyata tidak perlu sejak awal'],
   rugi: ['Menang tapi rugi', 'keinginannya tercapai, tetapi ongkosnya lebih besar dari hasilnya'],
@@ -25,11 +27,12 @@ export const AKHIR = {
   menang: ['Benar-benar menang', 'dia betul-betul berhasil, dengan cara yang tidak disangka']
 };
 export const namaAkhir = id => AKHIR[id]?.[0] || '';
-export function kenaliAkhir(b) { const t = s(b).toLowerCase(); if (AKHIR[t]) return t; return /senjata|makan tuan/.test(t) ? 'senjata' : /sia/.test(t) ? 'sia' : /rugi/.test(t) ? 'rugi' : /orang lain|untung/.test(t) ? 'orang_lain' : /polos|jujur/.test(t) ? 'polos' : /menang|berhasil/.test(t) ? 'menang' : ''; }
+export function kenaliAkhir(b) { const t = s(b).toLowerCase(); if (AKHIR[t]) return t; return /\bartinya/.test(t) ? 'arti' : /senjata|makan tuan/.test(t) ? 'senjata' : /sia/.test(t) ? 'sia' : /rugi/.test(t) ? 'rugi' : /orang lain|untung/.test(t) ? 'orang_lain' : /polos|jujur/.test(t) ? 'polos' : /menang|berhasil/.test(t) ? 'menang' : ''; }
 
 /* genre dimainkan SERIUS di atas urusan sepele. "layar" = petunjuk gambar untuk AI, "kam"/"terang" = rasa kamera dan cahaya di mesin */
 export const GENRE = {
-  komedi: { nama: 'Komedi', cerita: 'kekacauan sehari-hari yang makin ngawur', layar: 'siang atau pagi, musik lucu, jenis adegan bervariasi', terang: 1 },
+  hangat: { nama: 'Komedi hangat', cerita: 'kejadian sehari-hari yang lucu karena benar, lalu akhirnya kena di hati tanpa satu pun kata bijak', layar: 'siang atau sore, musik santai dan lucu, haru hanya menjelang akhir, berdua, lirik, hp, duduk, benda', terang: 1.03 },
+  komedi: { nama: 'Komedi', cerita: 'kejadian sehari-hari yang makin merepotkan, dan semua orang pernah di posisi itu', layar: 'siang atau pagi, musik lucu, jenis adegan bervariasi', terang: 1 },
   misteri: { nama: 'Misteri dan detektif', cerita: 'penyelidikan serius atas perkara sepele: petunjuk, tersangka, pengakuan', layar: 'sore atau malam, musik misteri, banyak benda, intip, mikir, lirik', terang: .93 },
   horor: { nama: 'Horor receh', cerita: 'suasana mencekam untuk hal yang sama sekali tidak berbahaya. Tanpa hantu sungguhan, darah, atau kematian', layar: 'malam, musik misteri atau tegang, efek jangkrik, pintu, dum, kamera dekat, intip, ketuk, kaget', terang: .86 },
   romansa: { nama: 'Romansa', cerita: 'dua orang yang sama-sama suka atau sama-sama gengsi, dan tidak ada yang mau bicara duluan. Sopan', layar: 'sore, musik santai atau haru, berdua, lirik, malu, serah', terang: 1.04 },
@@ -39,7 +42,7 @@ export const GENRE = {
   bencana: { nama: 'Film bencana', cerita: 'keadaan darurat besar-besaran untuk masalah sekecil galon habis', layar: 'sore atau malam, musik tegang, panik, ramai, benda, kaget', terang: .96 }
 };
 export const namaGenre = g => GENRE[g]?.nama || s(g);
-export function kenaliGenre(b) { const t = s(b).toLowerCase(); if (GENRE[t]) return t; return /horor|horror|seram/.test(t) ? 'horor' : /roman|cinta/.test(t) ? 'romansa' : /sidang|pengadilan|hukum/.test(t) ? 'sidang' : /laga|aksi|action|perampokan|heist/.test(t) ? 'laga' : /lomba|balap|olahraga|kompetisi/.test(t) ? 'lomba' : /bencana|darurat/.test(t) ? 'bencana' : /mister|detektif|selidik|thriller/.test(t) ? 'misteri' : /komedi|lucu/.test(t) ? 'komedi' : ''; }
+export function kenaliGenre(b) { const t = s(b).toLowerCase(); if (GENRE[t]) return t; return /hangat|haru/.test(t) ? 'hangat' : /horor|horror|seram/.test(t) ? 'horor' : /roman|cinta/.test(t) ? 'romansa' : /sidang|pengadilan|hukum/.test(t) ? 'sidang' : /laga|aksi|action|perampokan|heist/.test(t) ? 'laga' : /lomba|balap|olahraga|kompetisi/.test(t) ? 'lomba' : /bencana|darurat/.test(t) ? 'bencana' : /mister|detektif|selidik|thriller/.test(t) ? 'misteri' : /komedi|lucu/.test(t) ? 'komedi' : ''; }
 
 /* ---------- kalimat pertama ---------- */
 export const MAKS_HOOK = 8;
@@ -65,3 +68,18 @@ export const BARANG = {
 const BENDA_BARANG = { kipas: 'kipas', sandal: 'sandal', charger: 'charger', payung: 'payung', koper: 'koper', dompet: 'dompet', senter: 'senter', helm: 'helm', rantang: 'rantang', galon: 'galon', mi_instan: 'mi', gelas_kopi: 'kopi', es_teh: 'teh', kerupuk: 'kerupuk', keranjang: 'keranjang', keranjang_baju: 'keranjang', sapu: 'sapu', ember: 'ember', gayung: 'ember', bantal: 'bantal', jam: 'jam', kalender: 'kalender', buku_tata: 'buku', kalkulator: 'kalkulator', hp: 'hp', baju: 'kaos', telur: 'telur', kado: 'kado' };
 export function cariBarang(paket, cerita) { const h = new Set(), teks = [...(paket?.adegan || []).flatMap(a => a.baris.map(b => b.teks)), ...(cerita?.bab?.length ? cerita.bab.flatMap(b => b.kalimat) : cerita?.kalimat || [])].join(' '); (paket?.adegan || []).forEach(a => a.baris.forEach(b => { if (BENDA_BARANG[b.benda]) h.add(BENDA_BARANG[b.benda]); })); for (const k in BARANG) if (BARANG[k][1].test(teks)) h.add(k); return [...h]; }
 export const namaBarang = k => BARANG[k]?.[0] || s(k);
+
+/* ---------- sederhana atau rumit? ---------- */
+/* tanda cerita yang harus diterangkan dulu baru dimengerti. Patokan ditolak: "Tahun Baru Menolak Datang" (jam macet, janji menjadi aturan) */
+const AJAIB = /\b(ajaib|keajaiban|sihir|kutukan|dikutuk|mantra|portal|mesin waktu|waktu (berhenti|berputar|mundur|membeku)|jam(nya)? (kembali|mundur|macet|berhenti|menolak)|kembali ke \d{1,2}[.:]\d{2}|berhenti di udara|hidup kembali|tubuhnya tertukar|berubah menjadi (kucing|kodok|anak|orang)|menolak datang|tidak bisa datang|dunia (paralel|lain))\b/i;
+const ATURAN = /\b(aturan(nya)?|syarat(nya)?|selama [a-z ]{3,30} belum [a-z]+|setiap kali [^,.]{3,50}, [^.]{0,40}(bergerak|bertambah|berkurang|mundur|maju)|satu [a-z]+, satu [a-z]+|kalau tidak, (maka )?(jam|waktu|semua)|hanya bisa .{3,30} (bila|jika|kalau))\b/i;
+const TERANG = /\b(sebenarnya|ternyata selama ini|rahasianya|diam-diam sudah|rencananya|maksudnya|artinya|dengan kata lain|jadi begini)\b/i;
+export function nilaiRumit(kalimat) {
+  const L = kalimat.map(s).filter(Boolean), out = [], cari = r => L.map((x, i) => r.test(x) ? i + 1 : 0).filter(Boolean), a = cari(AJAIB), b = cari(ATURAN), c = cari(TERANG), batas = Math.max(1, Math.round(L.length / 25));
+  if (a.length) out.push({ no: a[0], berat: 2, pesan: `Kalimat ${a.slice(0, 3).join(', ')} memakai kejadian yang mustahil. Cukup kejadian yang benar-benar pernah dialami orang.` });
+  if (b.length > batas) out.push({ no: b[0], berat: 2, pesan: `Ada aturan atau syarat yang harus dihafal penonton (kalimat ${b.slice(0, 4).join(', ')}). Pakai kejadian biasa saja.` });
+  if (c.length > batas) out.push({ no: c[0], berat: 1, pesan: `Ceritanya sering berhenti untuk menerangkan (kalimat ${c.slice(0, 4).join(', ')}). Kalau perlu diterangkan, ganti kejadiannya.` }); return out;
+}
+/* berapa kalimat memuat hal yang diulang itu, dengan kata yang hampir sama */
+const katanya = t => s(t).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+export function hitungUlang(apa, kalimat) { const A = [...new Set(katanya(apa))]; if (!A.length) return 0; const inti = A.filter(w => w.length > 2), Q = inti.length ? inti : A, perlu = Q.length <= 2 ? Q.length : Math.ceil(Q.length * .6); return kalimat.filter(x => { const K = new Set(katanya(x)); return Q.filter(w => K.has(w)).length >= perlu; }).length; }

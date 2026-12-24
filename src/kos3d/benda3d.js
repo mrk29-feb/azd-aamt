@@ -1,7 +1,7 @@
 /* Studio Kos 3D · benda cerita. Ukuran sudah pas untuk dipegang tokoh; pusat benda di titik (0,0,0).
    Tiap benda: buat() -> Group. pegang: 1 = satu tangan, 2 = dua tangan, 0 = ditaruh di lantai. besar = skala saat disorot dekat. */
-import { T, PI, sin, cos, G, at, B, P, C, S, M, TM, tex, papan, mesh, latG, L, E, K, kapsul, cincin, kayu, nyala, HURUF, acak } from './bentuk.js?v=22';
-import { Helm, Senter, Keranjang } from './tokoh3d.js?v=22';
+import { T, PI, sin, cos, G, at, B, P, C, S, M, TM, tex, papan, mesh, latG, L, E, K, kapsul, cincin, kayu, nyala, HURUF, acak } from './bentuk.js?v=24';
+import { Helm, Senter, Keranjang } from './tokoh3d.js?v=24';
 const kb = (w, h, d, c, x = 0, y = 0, z = 0, n = 7, t = .014) => E(w / 2, h / 2, d / 2, c, x, y, z, n, t); // kotak bergaris tepi
 const tbg = (r1, r2, h, c, x = 0, y = 0, z = 0, w = .014) => { const m = mesh(new T.CylinderGeometry(r1, r2, h, 22), c, w); m.position.set(x, y, z); return m; };
 const cetak = (w, h, pw, ph, f, z = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshToonMaterial({ map: tex(pw, ph, f), gradientMap: K('#ffffff').gradientMap, transparent: true, emissive: '#ffffff', emissiveIntensity: .12 })); m.material.emissiveMap = m.material.map; m.receiveShadow = true; m.position.z = z; return m; };

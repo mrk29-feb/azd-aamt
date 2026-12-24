@@ -1,8 +1,8 @@
 /* Studio Kos 3D · pustaka adegan. Satu jenis adegan = gerak tokoh + pilihan kamera. Shorts (tegak) dan video panjang (lebar)
    memakai data cerita yang sama tetapi penempatan tokoh dan kameranya dihitung sendiri-sendiri, bukan hasil potong. */
-import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, G, at, B, S, mesh, E, tex } from './bentuk.js?v=22';
-import { buatBenda, kenaliBenda } from './benda3d.js?v=22';
-import { pintu, kursi, mejaLayan, PENJAGA } from './set3d.js?v=22';
+import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, G, at, B, S, mesh, E, tex } from './bentuk.js?v=24';
+import { buatBenda, kenaliBenda } from './benda3d.js?v=24';
+import { pintu, kursi, mejaLayan, PENJAGA } from './set3d.js?v=24';
 
 /* daftar jenis adegan (dipakai juga di prompt dan di pilihan per adegan) */
 export const JENIS = {
