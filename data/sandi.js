@@ -1,1 +1,1 @@
-window.KTT_SANDI = { garam: '4736e68a12ec5f0ca01aae354c3a0935', hash: '61d4a4791540c26bf22d043d9a7c2b50a51619313a0fc99d0ebd6a51320ea3a4' };
+window.KTT_SANDI = { garam: '36d628c4a8eab2d0a057a116518e63fa', hash: '9570d3cdcde7747f34af7ce432739b7c07bcde4bd65430f036730f4c8627812f' };
