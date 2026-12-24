@@ -69,6 +69,7 @@
   .edisi canvas { width:96px; height:96px; border-radius:8px; display:block; }
   .edisi b { font-size:15.5px; } .edisi .alat { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
   @media (max-width: 700px) { .edisi { grid-template-columns: 72px 1fr; } .edisi canvas { width:72px; height:72px; } .edisi .alat { grid-column:1 / -1; justify-content:flex-start; } }
+  .file-kit { display:flex; gap:10px; justify-content:space-between; align-items:center; border-top:1.5px solid var(--batas); padding:8px 0; font-size:13.5px; } .file-kit > div { min-width:0; } .file-kit .ringkas { overflow-wrap:anywhere; } .file-kit > button, .file-kit > span { flex:none; }
   .kanal { margin-bottom:12px; } .kanal h3 { font-size:14px; margin:0 0 6px; display:flex; justify-content:space-between; align-items:center; }
 </style>
 </head>
@@ -144,6 +145,7 @@
       </div>
       <div class="tombol-tombol" style="margin-top:10px">
         <button id="btnKit" class="kedua">Buat kit lengkap<small id="ketKit"></small></button>
+        <div id="kotakKit" hidden><div class="bilah" style="margin-top:0"><div id="bilahKit"></div></div><p class="ringkas" id="progresKit" role="status" style="margin:6px 0"></p><div id="daftarKit"></div></div>
         <button id="btnKitContoh">Kit contoh gratis<small>Satu kegiatan 10 halaman, netral, boleh dijual ulang</small></button>
       </div>
     </section>
@@ -195,7 +197,7 @@
     <section class="kartu">
       <h2>Teks jualan <span class="baris-alat" style="margin:0"><select id="pilihTeks">
         <option value="perintis">Lynk: Nama Toko, harga perintis</option><option value="toko">Lynk: Nama Toko</option><option value="standar">Lynk: Reseller Standar</option><option value="musimJual">Lynk: reseller musiman</option>
-        <option value="form">Pertanyaan Google Form</option><option value="lynk">Lynk: produk ini, dijual sendiri</option><option value="etsy">Etsy dan Gumroad (English)</option>
+        <option value="form">Pertanyaan Google Form</option><option value="afUndang">Afiliasi: undangan dan langkah</option><option value="afSyarat">Afiliasi: syarat</option><option value="lynk">Lynk: produk ini, dijual sendiri</option><option value="etsy">Etsy dan Gumroad (English)</option>
         <option value="reseller">Deskripsi untuk reseller</option><option value="promosi">Teks promosi untuk reseller</option><option value="lisensi">Isi lisensi</option></select><button id="btnSalin" type="button">Salin</button></span></h2>
       <textarea class="teks" id="teks" readonly style="min-height:320px"></textarea>
     </section>
@@ -310,10 +312,10 @@
 <script src="src/reseller/format_b.js?v=1"></script>
 <script src="src/reseller/format_c.js?v=3"></script>
 <script src="src/reseller/musiman.js?v=1"></script>
-<script src="src/reseller/produk.js?v=3"></script>
-<script src="src/reseller/edisi.js?v=1"></script>
-<script src="src/reseller/promosi.js?v=1"></script>
-<script src="src/reseller/app.js?v=3"></script>
+<script src="src/reseller/produk.js?v=4"></script>
+<script src="src/reseller/edisi.js?v=2"></script>
+<script src="src/reseller/promosi.js?v=2"></script>
+<script src="src/reseller/app.js?v=4"></script>
 <script src="src/cadangan_semua.js?v=4"></script>
 </body>
 </html>

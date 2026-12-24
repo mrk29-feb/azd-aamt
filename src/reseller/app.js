@@ -33,11 +33,11 @@
   }
   function isiMusim() { ['musim', 'pMusim'].forEach(id => { const s = $(id); s.innerHTML = ''; R.daftarMusim().forEach(p => s.add(new Option(`${D(p.nama, 'id')} ${P.formatPaket(p.id).length} in 1`, p.id))); }); $('musim').value = R.paket[atur.musim] ? atur.musim : 'musim-ramadan'; $('pMusim').value = R.paket[Q.atur.musim] ? Q.atur.musim : 'musim-ramadan'; }
   function isiPalet() { const m = atur.jenis === 'musim' ? R.paket[resep().paket].palet : null, s = $('palet'); s.innerHTML = ''; (m || R.palet).forEach((p, i) => s.add(new Option(m ? `Warna ${i + 1}` : p.nama, i))); if (+atur.palet >= s.options.length) atur.palet = 0; s.value = atur.palet; }
-  const HARGA = [['perintis', 'Nama Toko, harga perintis'], ['toko', 'Reseller Nama Toko'], ['standar', 'Reseller Standar'], ['musimJual', 'Musiman, hak jual ulang'], ['musimToko', 'Musiman untuk pemilik Nama Toko'], ['musim', 'Musiman, pakai sendiri'], ['satuan', 'Satuan'], ['paket', 'Paket 8 atau 10 in 1'], ['kombo', '26 in 1, pakai sendiri'], ['usdSatuan', 'Satuan (USD)'], ['usdPaket', 'Paket (USD)'], ['usdKombo', '26 in 1 (USD)'], ['usdMusim', 'Musiman (USD)']];
+  const HARGA = [['perintis', 'Nama Toko, harga perintis'], ['toko', 'Reseller Nama Toko'], ['standar', 'Reseller Standar'], ['musimJual', 'Musiman, hak jual ulang'], ['musimToko', 'Musiman untuk pemilik Nama Toko'], ['musim', 'Musiman, pakai sendiri'], ['satuan', 'Satuan'], ['paket', 'Paket 8 atau 10 in 1'], ['kombo', '26 in 1, pakai sendiri'], ['usdSatuan', 'Satuan (USD)'], ['usdPaket', 'Paket (USD)'], ['usdKombo', '26 in 1 (USD)'], ['usdMusim', 'Musiman (USD)'], ['komisi', 'Komisi afiliasi Nama Toko (%)']];
   function tulisKeForm() {
     ['jenis', 'format', 'paket', 'bhs', 'kertas', 'hal', 'dpi', 'seed', 'edisi', 'sampul', 'bingkai', 'toko', 'ig'].forEach(k => { if ($(k)) $(k).value = atur[k]; }); $('musim').value = resep().jenis === 'paket' && atur.jenis === 'musim' ? resep().paket : $('musim').value;
     $('kunci').checked = !!atur.kunci;
-    const g = $('gridHarga'); g.innerHTML = ''; HARGA.forEach(([k, n]) => { const l = document.createElement('label'), i = document.createElement('input'), usd = /^usd/.test(k); l.textContent = n + (usd ? '' : ' (Rp)'); i.type = 'number'; i.step = usd ? 0.5 : 1000; i.value = P.harga[k]; i.onchange = () => { P.simpanHarga({ [k]: +i.value || 0 }); renderTeks(); $('pDM').value = Q.skripDM(); }; l.appendChild(i); g.appendChild(l); });
+    const g = $('gridHarga'); g.innerHTML = ''; HARGA.forEach(([k, n]) => { const l = document.createElement('label'), i = document.createElement('input'), usd = /^usd/.test(k); const ps = k === 'komisi'; l.textContent = n + (usd || ps ? '' : ' (Rp)'); i.type = 'number'; i.step = usd ? 0.5 : ps ? 1 : 1000; if (ps) { i.min = 0; i.max = 100; } i.value = P.harga[k]; i.onchange = () => { P.simpanHarga({ [k]: +i.value || 0 }); renderTeks(); $('pDM').value = Q.skripDM(); }; l.appendChild(i); g.appendChild(l); });
   }
   function tampilkanBagian() {
     const j = atur.jenis;
@@ -45,7 +45,7 @@
     $('lblFormat').hidden = j !== 'satuan'; $('lblPaket').hidden = j !== 'paket'; $('lblMusim').hidden = j !== 'musim'; isiPalet();
     $('lblToko').hidden = $('lblIg').hidden = ed !== 'toko'; $('lblAnak').hidden = ed !== 'pribadi'; if (ed !== 'pribadi' && P.namaAnak) { P.namaAnak = ''; $('namaAnak').value = ''; }
     $('kartuKit').hidden = ed === 'pribadi' || sm; ['lblPerintis', 'lblIzin', 'lblKitDwi'].forEach(k => { $(k).hidden = ed !== 'toko'; }); $('lblBonus').hidden = ed !== 'toko' || j === 'musim';
-    $('ketKit').textContent = ed === 'toko' ? `Edisi${edisiAktif ? ' lama yang sama persis' : ' baru bernomor'}, dibagi menjadi beberapa ZIP: panduan dan bahan jualan, lalu file produk tiap bahasa` : 'File netral untuk diunggah ke lynk. Satu file dipakai semua pembeli bulan ini';
+    $('ketKit').textContent = ed === 'toko' ? `Edisi${edisiAktif ? ' lama yang sama persis' : ' baru bernomor'}, dibagi menjadi beberapa ZIP: file produk tiap bahasa, lalu panduan dan bahan jualan` : 'File netral untuk diunggah ke lynk. Satu file dipakai semua pembeli bulan ini';
     const rr = resep(), dp = H.dipakai(rr), sisa = H.sisa(rr);
     $('infoTampilan').textContent = sm ? '' : dp ? `Tampilan ini sudah dipakai ${H.kode(dp)}${dp.toko ? ` (${dp.toko})` : ''}.${edisiAktif ? '' : ' Tekan tombol di atas untuk tampilan baru.'}` : `Tampilan ini belum pernah dipakai. Tersisa ${sisa} dari ${H.jumlahTampilan(rr)} tampilan.`;
     $('infoEdisiLama').hidden = !edisiAktif; if (edisiAktif) $('infoEdisiLama').innerHTML = `Membuka ${H.kode(edisiAktif)}. Hasilnya sama dengan yang dulu dikirim${edisiAktif.kata !== H.sidikKata() ? ', kecuali beberapa soal, karena bank kata sudah diubah sejak itu' : ''}. Pilih "Buat tampilan dan isi baru" untuk pesanan berikutnya.`;
@@ -125,7 +125,7 @@
   function renderTeks() {
     const r = resep(), k = $('pilihTeks').value;
     let t = '';
-    const umum = { perintis: () => P.teksLynkToko(true), toko: () => P.teksLynkToko(false), standar: P.teksLynkStandar, musimJual: () => P.teksLynkMusim(r), form: P.teksFormulir };
+    const umum = { perintis: () => P.teksLynkToko(true), toko: () => P.teksLynkToko(false), standar: P.teksLynkStandar, musimJual: () => P.teksLynkMusim(r), form: P.teksFormulir, afUndang: P.teksUndanganAfiliasi, afSyarat: P.teksSyaratAfiliasi };
     if (umum[k]) t = umum[k](); else if (r.jenis === 'sampler') t = teksSampler(r);
     else t = { reseller: () => P.teksReseller(r), promosi: () => P.captionReseller(r), lynk: () => P.teksLynkPemilik(r), etsy: () => P.teksEtsy(r), lisensi: () => P.lisensiReseller(r, edisiAktif) }[k]();
     $('teks').value = t;
@@ -142,7 +142,8 @@
   async function jalankan(nama, fn) {
     if (sibuk) return; sibuk = true;
     const tombol = ['btnProduk', 'btnKit', 'btnKitContoh', 'btnBahan', 'btnSampul', 'btnSampler', 'btnCarousel', 'btnReel', 'btnProfil', 'btnKilatGambar', 'btnKilatVideo'].map($), pr = !$('mPromosi').hidden; tombol.forEach(b => { b.disabled = true; });
-    const lapor = (t, p) => { $(pr ? 'progresP' : 'progres').textContent = t; $(pr ? 'bilahP' : 'bilah').style.width = Math.round(Math.max(0, Math.min(1, p || 0)) * 100) + '%'; };
+    const kit = nama === 'Membuat kit', akhir = pr ? 'P' : kit ? 'Kit' : ''; if (kit) $('kotakKit').hidden = false;
+    const lapor = (t, p) => { $('progres' + akhir).textContent = t; $('bilah' + akhir).style.width = Math.round(Math.max(0, Math.min(1, p || 0)) * 100) + '%'; };
     lapor(nama + '...', 0); tokenRender++;
     try { await fn(lapor); lapor(nama + ' selesai.', 1); }
     catch (e) { console.error(e); lapor('Gagal: ' + e.message, 0); alert('Gagal membuat file: ' + e.message); }
@@ -166,14 +167,21 @@
   /* ---------- kit ---------- */
   function lepasEdisi() { if (!edisiAktif) return; edisiAktif = null; R.lembarDipakai = null; R.susunItem(); P.lupakanContoh(); }
   function acakBaru() { lepasEdisi(); const a = H.acak(resep()); Object.assign(atur, { palet: a.palet, sampul: a.sampul, bingkai: a.bingkai, seed: a.seed }); tulisKeForm(); segarkan(true); if (a.semuaTerpakai) status('Semua tampilan sudah pernah dipakai. Isi soalnya tetap baru.'); }
+  // daftar file kit: menunggu, dibuat, atau siap diunduh ulang selama halaman ini terbuka
+  function daftarFileKit(daftar, siap) {
+    const w = $('daftarKit'); w.innerHTML = '';
+    daftar.forEach((f, i) => { const d = document.createElement('div'), t = document.createElement('div'), b = document.createElement('b'), k = document.createElement('div'); d.className = 'file-kit'; b.textContent = `${i + 1}. ${f.isi}`; k.className = 'ringkas'; k.textContent = f.nama; t.append(b, k); d.appendChild(t);
+      if (f.blob) { const u = document.createElement('button'); u.type = 'button'; u.textContent = `Unduh lagi (${Math.max(1, Math.round(f.blob.size / 1048576))} MB)`; u.onclick = () => KTT.unduh(f.blob, f.nama); d.appendChild(u); } else { const s = document.createElement('span'); s.className = 'ringkas'; s.textContent = i === siap ? 'Sedang dibuat' : 'Menunggu'; d.appendChild(s); }
+      w.appendChild(d); });
+  }
   async function buatKit() {
     const r = resep();
     if (r.edisi === 'toko' && !r.toko) { $('toko').focus(); alert('Isi nama toko pembeli dulu.'); return; }
     const dp = H.dipakai(r); if (dp && !edisiAktif && H.sisa(r) > 0 && !(dp.toko === r.toko && +dp.seed === r.seed)) { alert(`Tampilan ini sudah dipakai ${H.kode(dp)}. Tekan "Buat tampilan dan isi baru" dulu.`); return; }
     const toko = r.edisi === 'toko', bahasa = [$('kitId').checked && 'id', toko && $('kitDwi').checked && 'dwi'].filter(Boolean);
     if (!bahasa.length) { alert('Pilih paling sedikit satu bahasa.'); return; }
-    await jalankan('Membuat kit', async l => { const h = await P.unduhKit(Object.assign({}, r, { bhs: 'id' }), { bahasa, bonus: toko && atur.jenis !== 'musim' && $('kitBonus').checked, catatan: toko ? { perintis: $('kitPerintis').checked, izin: $('kitIzin').checked } : {} }, l);
-      edisiAktif = h.e; tampilkanBagian(); setTimeout(() => { $('progres').textContent = `${H.kode(h.e)} tercatat di Riwayat. ${h.file.length} file: ${h.file.map(([n, b]) => `${n} (${Math.round(b / 1048576)} MB)`).join(', ')}.`; }, 50); });
+    await jalankan('Membuat kit', async l => { $('daftarKit').innerHTML = ''; const h = await P.unduhKit(Object.assign({}, r, { bhs: 'id' }), { kabar: daftarFileKit, bahasa, bonus: toko && atur.jenis !== 'musim' && $('kitBonus').checked, catatan: toko ? { perintis: $('kitPerintis').checked, izin: $('kitIzin').checked } : {} }, l);
+      edisiAktif = h.e; tampilkanBagian(); setTimeout(() => { $('progresKit').textContent = `Selesai. ${H.kode(h.e)} tercatat di Riwayat. Kirim ${h.file.length} file di bawah ini. Kalau ada yang belum terunduh, izinkan unduhan di Chrome atau tekan Unduh lagi.`; }, 50); });
   }
 
   /* ---------- riwayat ---------- */

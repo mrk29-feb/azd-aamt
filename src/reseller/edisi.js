@@ -46,6 +46,10 @@ window.KTT = window.KTT || {};
 
   /* ---------- lisensi ---------- */
   const tglHariIni = () => { const d = new Date(); return `${d.getDate()} ${R.namaBulan.id[d.getMonth()]} ${d.getFullYear()}`; };
+  P.kalimatJujur = () => `File ini memuat nama toko kami dan boleh dijual lagi apa adanya. Kalau ingin nama tokomu sendiri yang tercetak, pesan edisimu di ${P.akun()}.`;
+  P.komisiRp = () => Math.round(P.harga.toko * P.harga.komisi / 100);
+  // program komisi baru dibuka setelah masa perintis selesai
+  P.afiliasiBuka = () => !(R.promosi && R.promosi.atur.tahap === 'perintis');
   P.lisensiReseller = function (r, e) {
     const toko = r && P.edisi(r) === 'toko' ? r.toko : '';
     return `LISENSI JUAL ULANG
@@ -56,13 +60,18 @@ ${toko ? `Dibuat khusus untuk: ${toko}\n${e ? `${H.kode(e)}\n` : ''}` : ''}Tangg
 YANG BOLEH ANDA LAKUKAN
 1. Menjual ulang semua file di dalam kit ini di toko online dan media sosial mana saja.
 2. Menentukan harga jual sendiri.
-3. Memakai nama toko, sampul, foto, dan deskripsi buatan sendiri.
+3. Memakai ${toko ? 'gambar etalase' : 'nama toko, sampul'}, foto, dan deskripsi buatan sendiri di halaman jualan.
 4. Menggabungkan file ini dengan produk lain menjadi satu paket.
-5. Memberikan hak jual ulang yang sama kepada pembeli Anda.
+5. Memberikan hak jual ulang yang sama kepada pembeli Anda${toko ? ', dengan aturan nama toko di bawah' : ''}.
 6. Memakai dan mengubah semua sampul, mockup, deskripsi, dan teks promosi di dalam kit ini.
 
-TIDAK ADA KREDIT YANG HARUS DICANTUMKAN
-${toko ? `Yang tercetak di file adalah nama toko Anda. Bila Anda meneruskan hak jual ulang, pembeli Anda menerima file dengan nama toko Anda di dalamnya.` : 'File ini netral. Tidak ada nama toko atau tautan milik orang lain di dalamnya.'}
+${toko ? `ATURAN NAMA TOKO
+1. Nama "${toko}" tercetak di sampul, kaki halaman, dan halaman penutup setiap file. Nama itu tidak boleh dihapus, ditutupi, atau diganti, baik oleh Anda maupun oleh pembeli berikutnya.
+2. Bila Anda menjual beserta hak jual ulang, beri tahu pembeli sebelum ia membayar bahwa file memuat nama toko Anda. Kalimat yang bisa dipakai:
+   "${P.kalimatJujur()}"
+3. Pembeli yang ingin nama tokonya sendiri tercetak perlu memesan edisi baru di ${P.akun()}.
+Selain nama toko Anda, tidak ada kredit lain yang harus dicantumkan.` : `TIDAK ADA KREDIT YANG HARUS DICANTUMKAN
+File ini netral. Tidak ada nama toko atau tautan milik orang lain di dalamnya.`}
 
 YANG TIDAK BOLEH
 Mengaku sebagai pencipta tunggal untuk melarang pemilik lisensi lain menjual produk ini, atau memakai file ini untuk hal yang melanggar hukum.
@@ -120,10 +129,17 @@ Lisensi ini hanya berlaku untuk file di dalam kit contoh, tidak untuk paket ${P.
       hal('3. Rencana posting 7 hari', 'Satu posting sehari. Teksnya tinggal disalin dari sini atau dari berkas teks di dalam kit.', (ctx, box, oo) => { const h = box.h / 7; minggu.forEach(([a, b, c], i) => { const y = box.y + i * h; R.kotak(ctx, box.x, y, box.w, h - 2.6, 5, i % 2 ? '#FFFFFF' : oo.tema.lembut, oo.tema.muda, 0.5); R.tulis(ctx, a, box.x + 5, y + 3, { uk: 4.6, berat: 800, warna: oo.tema.tua }); par(ctx, b, box.x + 5, y + 9.4, box.w - 10, { uk: 4 }); R.tulis(ctx, `Gambar: ${c}`, box.x + 5, y + h - 8.2, { uk: 3.4, berat: 700, warna: R.abu }); }); }),
       hal('4. Jawaban siap pakai', 'Salin saat ada pembeli yang bertanya.', (ctx, box, oo) => { let y = box.y; tanya.forEach(([a, b], i) => { const hh = 9 + R.ukur(ctx, b, { uk: 4.2, berat: 600, lebar: box.w - 12, jarak: 1.38 }).h + 4; R.kotak(ctx, box.x, y, box.w, hh, 5, i % 2 ? '#FFFFFF' : oo.tema.lembut, oo.tema.muda, 0.5); R.tulis(ctx, a, box.x + 6, y + 3, { uk: 4.7, berat: 800, warna: oo.tema.tua }); par(ctx, b, box.x + 6, y + 9.6, box.w - 12, { uk: 4.2 }); y += hh + 3; }); }),
       hal('5. Hak dan batas Anda', 'Ringkasan dari berkas LISENSI.txt.', (ctx, box, oo) => { let y = box.y; const blok = (jd2, isi, w) => { R.tulis(ctx, jd2, box.x, y, { uk: 5.4, berat: 800, warna: w }); y += 9; isi.forEach(s => { R.bulat(ctx, box.x + 4, y + 3, 2.2, w); y += par(ctx, s, box.x + 11, y, box.w - 12) + 3; }); y += 5; };
-        blok('Boleh', ['Menjual semua file di mana saja, dengan harga berapa saja.', 'Mengganti sampul, foto, dan deskripsi.', 'Menggabungkan dengan produk lain.', 'Meneruskan hak jual ulang ke pembeli Anda.', 'Memakai semua bahan promosi di dalam kit.'], oo.tema.utama);
-        blok('Jangan', ['Melarang pemilik lisensi lain menjual produk ini.', 'Menjanjikan hasil belajar atau penghasilan tertentu. Selain tidak jujur, iklannya juga bisa ditolak.', 'Memakai testimoni palsu. Lebih baik satu testimoni asli.'], '#B4473A');
+        blok('Boleh', ['Menjual semua file di mana saja, dengan harga berapa saja.', toko ? 'Memakai gambar etalase, foto, dan deskripsi buatan sendiri.' : 'Mengganti sampul, foto, dan deskripsi.', 'Menggabungkan dengan produk lain.', 'Meneruskan hak jual ulang ke pembeli Anda.', 'Memakai semua bahan promosi di dalam kit.'], oo.tema.utama);
+        blok('Jangan', [...(toko ? ['Menghapus atau mengganti nama toko yang tercetak di dalam file.'] : []), 'Melarang pemilik lisensi lain menjual produk ini.', 'Menjanjikan hasil belajar atau penghasilan tertentu. Selain tidak jujur, iklannya juga bisa ditolak.', 'Memakai testimoni palsu. Lebih baik satu testimoni asli.'], '#B4473A');
         R.kotak(ctx, box.x, y, box.w, 34, 7, oo.tema.muda); R.tulis(ctx, toko ? 'Nama toko Anda sudah tercetak' : 'File Anda netral', box.x + 7, y + 5, { uk: 5, berat: 800, warna: oo.tema.tua }); par(ctx, toko ? `"${toko}" ada di sampul, kaki setiap halaman, dan halaman penutup. Simpan file asli dari kit ini sebagai cadangan.` : 'Tidak ada nama toko lain di dalam file. Simpan file asli dari kit ini sebagai cadangan.', box.x + 7, y + 13, box.w - 14); y += 42;
-        R.tengah(ctx, 'Selamat mulai. Pasang satu produk hari ini.', box.x + box.w / 2, Math.min(y + 4, box.y + box.h - 5), 5.6, 800, oo.tema.tua); })
+        R.tengah(ctx, 'Selamat mulai. Pasang satu produk hari ini.', box.x + box.w / 2, Math.min(y + 4, box.y + box.h - 5), 5.6, 800, oo.tema.tua); }),
+      ...(toko ? [hal('6. Kalau pembelimu juga reseller', 'Jujur dari awal, lalu dapatkan komisi dari ajakanmu.', (ctx, box, oo) => { let y = box.y; const buka = P.afiliasiBuka();
+        y += par(ctx, `Reseller yang membeli darimu menerima file bertuliskan "${toko}". Itu promosi untuk tokomu, tetapi pelanggan mereka juga akan membaca namamu. Karena itu, beri tahu sebelum mereka membayar.`, box.x, y, box.w) + 5;
+        const hk = R.ukur(ctx, `"${P.kalimatJujur()}"`, { uk: 4.5, berat: 700, lebar: box.w - 14, jarak: 1.4 }).h + 17; R.kotak(ctx, box.x, y, box.w, hk, 7, oo.tema.muda); R.tulis(ctx, 'Salin kalimat ini ke deskripsi atau chat', box.x + 7, y + 4.5, { uk: 4, berat: 800, warna: oo.tema.tua }); par(ctx, `"${P.kalimatJujur()}"`, box.x + 7, y + 12, box.w - 14, { uk: 4.5, berat: 700, jarak: 1.4 }); y += hk + 8;
+        R.tulis(ctx, `Komisi ${P.harga.komisi}% dari ajakanmu`, box.x, y, { uk: 6, berat: 900, warna: oo.tema.tua }); y += 9.5;
+        y += par(ctx, buka ? `Setiap reseller yang memesan edisi Nama Toko lewat linkmu memberimu komisi ${P.harga.komisi}% dari harga edisi. Komisinya masuk ke saldo lynk.id milikmu.` : `Program ini dibuka setelah masa perintis selesai. Toko perintis diundang lebih dulu lewat DM. Komisinya ${P.harga.komisi}% dari harga edisi Nama Toko dan masuk ke saldo lynk.id milikmu.`, box.x, y, box.w) + 4;
+        y = langkah(ctx, box, oo, [['Ambil link afiliasimu', `Di lynk.id, tambah blok Affiliate Products, lalu pilih produk edisi Nama Toko dari ${P.akun()}. ${buka ? 'Linknya juga ada di undangan yang kami kirim.' : 'Tunggu undangan dari kami, linknya ada di sana.'}`], ['Berikan ke yang membutuhkan', 'Kirim link itu saat ada reseller yang ingin nama tokonya sendiri tercetak.'], ['Komisi masuk', 'Setelah pembayaran lewat linkmu berhasil, komisi tercatat di saldo lynk.id.']], y) + 2;
+        R.tulis(ctx, 'Batasnya', box.x, y, { uk: 4.8, berat: 800, warna: '#B4473A' }); y += 7; ['Hanya dari pesanan langsung lewat linkmu, tidak bertingkat.', 'Tidak berlaku untuk pembelian sendiri.', 'Jangan menjanjikan penghasilan dan jangan mengaku sebagai kami.'].forEach(s => { R.bulat(ctx, box.x + 3, y + 2.7, 1.8, '#B4473A'); y += par(ctx, s, box.x + 9, y, box.w - 10, { uk: 4.1 }) + 1.6; }); })] : [])
     ];
   };
 
@@ -150,7 +166,7 @@ Lisensi ini hanya berlaku untuk file di dalam kit contoh, tidak untuk paket ${P.
     const ds = dir.folder(kombo ? '5-satuan' : 'satuan');
     for (let i = 0; i < daftar.length; i++) { const f = daftar[i], rs = Object.assign({}, r, { jenis: 'satuan', format: f.id }), nm = `${String(i + 1).padStart(2, '0')}-${P.namaFile(f.nama, 'id')}`; lapor(`Sampul satuan ${i + 1}/${daftar.length}`, 0.45 + 0.4 * i / daftar.length); PNG(ds, nm + '.png', P.sampul1024(rs, P.contohHal(rs, 3))); ds.file(nm + '.txt', P.teksReseller(rs)); await new Promise(ok => setTimeout(ok, 0)); }
   };
-  const kirim = async (zip, nama, lapor) => { lapor(`Mengemas ${nama}...`, 1); const b = await zip.generateAsync({ type: 'blob', compression: 'STORE' }); KTT.unduh(b, nama); await new Promise(ok => setTimeout(ok, 1200)); return b.size; };
+  const kirim = async (zip, nama, lapor) => { lapor(`Mengemas ${nama}...`, 1); const b = await zip.generateAsync({ type: 'blob', compression: 'STORE' }); KTT.unduh(b, nama); await new Promise(ok => setTimeout(ok, 1200)); return b; };
   /* kit lengkap siap kirim. Dipecah per file ZIP supaya memori tablet tidak penuh.
      opsi: { bahasa: ['id','dwi'], bonus: true|false } */
   P.unduhKit = async function (r0, opsi, lapor) {
@@ -159,20 +175,27 @@ Lisensi ini hanya berlaku untuk file di dalam kit contoh, tidak untuk paket ${P.
     const anak = P.namaAnak; P.namaAnak = '';
     try {
       const e = H.catat(r0, opsi.catatan), r = Object.assign({}, r0, { no: e.no }), dasar = ed === 'toko' ? `kit-${KTT.slug(r.toko)}-edisi-${tiga(e.no)}` : `kit-standar-${P.namaFile(P.judul(r), 'id')}-${e.tgl.slice(0, 7)}`, file = [];
+      // urutan: file produk dulu, lalu bonus, terakhir panduan dan bahan jualan
       const bhs = opsi.bahasa, tot = bhs.length + 1 + (opsi.bonus ? 1 : 0); let ke = 0;
-      const bagian = (s, p) => lapor(`Berkas ${ke} dari ${tot}. ${s}`, (ke - 1 + Math.max(0, Math.min(1, p || 0))) / tot);
-      ke = 1; { const z = new JSZip(); z.file('BACA-DULU.txt', P.teksBacaDulu(r, e, opsi)); z.file('LISENSI.txt', P.lisensiReseller(r, e)); bagian('Panduan jualan...', 0); z.file('PANDUAN-MULAI-JUALAN.pdf', await P.pdf(P.dokumenTutorial(r), R.kertas.a4, 150, null, 'Panduan Mulai Jualan', 'arraybuffer')); if (ed === 'toko') PNG(z, `sertifikat-edisi-${tiga(e.no)}.png`, P.sertifikat(r, e)); await P.isiBahanKit(z, Object.assign({}, r, { bhs: 'id' }), bagian); file.push([`${dasar}-1-panduan-dan-bahan-jualan.zip`, await kirim(z, `${dasar}-1-panduan-dan-bahan-jualan.zip`, bagian)]); }
-      for (const b of bhs) { ke++; const z = new JSZip(), nm = `${dasar}-${ke}-produk-${b === 'dwi' ? 'dwibahasa' : 'indonesia'}.zip`; await P.isiZipProduk(z, Object.assign({}, r, { bhs: b }), bagian); file.push([nm, await kirim(z, nm, bagian)]); }
-      if (opsi.bonus) { ke++; const rb = Object.assign({}, r, { jenis: 'paket', paket: 'musim-ramadan', palet: (+r.palet || 0) % 4, hal: 0 }), z = new JSZip(), nm = `${dasar}-${ke}-bonus-ramadan.zip`; for (const b of bhs) await P.isiZipProduk(z.folder(b === 'dwi' ? 'dwibahasa' : 'indonesia'), Object.assign({}, rb, { bhs: b }), bagian); await bahanSatu(z.folder('bahan-jualan'), Object.assign({}, rb, { bhs: 'id' })); file.push([nm, await kirim(z, nm, bagian)]); }
+      const bagian = (s, p) => lapor(`File ${ke} dari ${tot}. ${s}`, (ke - 1 + Math.max(0, Math.min(1, p || 0))) / tot);
+      const rencana = bhs.map((b, i) => [`${dasar}-${i + 1}-produk-${b === 'dwi' ? 'dwibahasa' : 'indonesia'}.zip`, `File produk ${b === 'dwi' ? 'dwibahasa' : 'Indonesia'} (PDF)`]);
+      if (opsi.bonus) rencana.push([`${dasar}-${bhs.length + 1}-bonus-ramadan.zip`, 'Bonus Ramadan dan Lebaran (PDF)']);
+      rencana.push([`${dasar}-${tot}-panduan-dan-bahan-jualan.zip`, 'Panduan jualan, lisensi, sampul, dan teks jualan']);
+      const kabar = opsi.kabar || (() => {}); kabar(rencana.map(([nama, isi]) => ({ nama, isi })), 0);
+      const selesai = async z => { const [nama] = rencana[ke - 1], blob = await kirim(z, nama, bagian); file.push([nama, blob.size, blob]); kabar(rencana.map(([n, isi], i) => ({ nama: n, isi, blob: file[i] && file[i][2] })), ke); };
+      for (const b of bhs) { ke++; const z = new JSZip(); await P.isiZipProduk(z, Object.assign({}, r, { bhs: b }), bagian); await selesai(z); }
+      if (opsi.bonus) { ke++; const rb = Object.assign({}, r, { jenis: 'paket', paket: 'musim-ramadan', palet: (+r.palet || 0) % 4, hal: 0 }), z = new JSZip(); for (const b of bhs) await P.isiZipProduk(z.folder(b === 'dwi' ? 'dwibahasa' : 'indonesia'), Object.assign({}, rb, { bhs: b }), bagian); await bahanSatu(z.folder('bahan-jualan'), Object.assign({}, rb, { bhs: 'id' })); await selesai(z); }
+      { ke++; const z = new JSZip(); z.file('BACA-DULU.txt', P.teksBacaDulu(r, e, opsi, rencana)); z.file('LISENSI.txt', P.lisensiReseller(r, e)); bagian('Panduan jualan...', 0); z.file('PANDUAN-MULAI-JUALAN.pdf', await P.pdf(P.dokumenTutorial(r), R.kertas.a4, 150, null, 'Panduan Mulai Jualan', 'arraybuffer')); if (ed === 'toko') PNG(z, `sertifikat-edisi-${tiga(e.no)}.png`, P.sertifikat(r, e)); await P.isiBahanKit(z, Object.assign({}, r, { bhs: 'id' }), bagian); await selesai(z); }
       return { e, file };
     } finally { P.namaAnak = anak; }
   };
-  P.teksBacaDulu = (r, e, opsi) => `${P.edisi(r) === 'toko' ? `${r.toko}\n${H.kode(e)}\n` : 'KIT RESELLER STANDAR\n'}
+  P.teksBacaDulu = (r, e, opsi, rencana) => `${P.edisi(r) === 'toko' ? `${r.toko}\n${H.kode(e)}\n` : 'KIT RESELLER STANDAR\n'}
 MULAI DARI SINI
 1. Unduh semua file ZIP yang Anda terima dan simpan cadangannya di Google Drive.
 2. Buka PANDUAN-MULAI-JUALAN.pdf. Isinya cara pasang produk, saran harga, rencana posting 7 hari, dan jawaban untuk pembeli.
 3. Folder bahan-jualan berisi sampul, foto produk, deskripsi, dan teks promosi yang tinggal dipakai.
-4. File produk ada di ZIP terpisah: ${opsi.bahasa.map(b => (b === 'dwi' ? 'dwibahasa (Indonesia dan Inggris)' : 'Indonesia')).join(' dan ')}${opsi.bonus ? ', ditambah bonus Ramadan dan Lebaran' : ''}.
+4. Kit ini terdiri dari ${rencana.length} file ZIP:
+${rencana.map(([n, isi]) => `   - ${n}\n     ${isi}`).join('\n')}
 5. LISENSI.txt berisi hak jual ulang Anda.
 
 Di HP Android, file ZIP dibuka lewat aplikasi File: ketuk filenya, lalu pilih Ekstrak.
@@ -238,8 +261,9 @@ ${isiProduk()}
 HAK ANDA
 • Jual di mana saja dengan harga berapa saja
 • Gabungkan dengan produk lain
-• Teruskan hak jual ulang ke pembeli Anda
-• Tidak ada kredit yang harus dicantumkan
+• Teruskan hak jual ulang ke pembeli Anda. File yang mereka terima tetap memuat nama toko Anda.
+• Tidak ada kredit lain yang harus dicantumkan
+• ${perintis ? `Diundang lebih dulu ke program komisi ${P.harga.komisi}% yang dibuka setelah masa perintis` : `Komisi ${P.harga.komisi}% untuk setiap toko yang memesan edisi Nama Toko lewat link Anda`}
 ${perintis ? `
 HARGA PERINTIS
 Harga ini berlaku untuk ${P.BATAS_PERINTIS} toko pertama. Setelah itu harganya ${P.rupiah(P.harga.toko)}. Dengan membeli di harga perintis, Anda setuju untuk:
@@ -299,11 +323,53 @@ PERTANYAAN
 PESAN SETELAH DIKIRIM
 Data tokomu sudah masuk. Cek email dalam 1 x 24 jam, ya. Kalau belum ada, periksa folder spam lalu DM kami.
 `;
+  P.teksUndanganAfiliasi = () => `UNDANGAN UNTUK TOKO PERINTIS (kirim lewat DM setelah masa perintis selesai)
+Halo Kak, terima kasih sudah menjadi toko perintis. Mulai hari ini ada program komisi, dan toko perintis kami undang lebih dulu.
+
+Kalau ada reseller yang ingin nama tokonya sendiri tercetak, kirimkan link afiliasi Kakak: [LINK AFILIASI]. Setiap pesanan edisi Nama Toko lewat link itu memberi Kakak komisi ${P.harga.komisi}%, yaitu ${P.rupiah(P.komisiRp())} dari harga ${P.rupiah(P.harga.toko)}. Komisinya masuk ke saldo lynk.id Kakak.
+
+Syaratnya singkat, saya kirim di pesan berikutnya. Kakak bersedia ikut?
+
+------------------------------------------------------------
+
+UNDANGAN UNTUK TOKO SETELAH PERINTIS (kirim bersama kit)
+Kitnya sudah saya kirim, Kak. Satu hal lagi: kalau nanti ada reseller lain yang ingin nama tokonya sendiri tercetak, pakai link afiliasi Kakak: [LINK AFILIASI]. Komisinya ${P.harga.komisi}% per pesanan. Caranya ada di panduan jualan bagian 6.
+
+------------------------------------------------------------
+
+KALIMAT SIAP PAKAI UNTUK AFILIATOR
+"${P.kalimatJujur()}"
+
+"Edisi dengan nama tokomu sendiri bisa dipesan di sini: [LINK AFILIASI]. Isinya ${P.jumlahKombo()} jenis lembar kerja anak, bahan jualan, dan panduan memulainya. Saya mendapat komisi dari link ini."
+
+------------------------------------------------------------
+
+LANGKAH BAPAK DI LYNK.ID
+1. Tunggu sampai masa perintis selesai dan harga produk sudah ${P.rupiah(P.harga.toko)}.
+2. Buka pengaturan produk edisi Nama Toko, aktifkan afiliasi, lalu isi komisi ${P.harga.komisi}%. Jangan aktifkan untuk produk lain.
+3. Kalau ada pilihan persetujuan afiliator, pilih yang harus disetujui dulu.
+4. Beli satu kali lewat link afiliasi dari akun lain untuk memastikan komisinya tercatat.
+5. Kirim undangan ke toko perintis.
+`;
+  P.teksSyaratAfiliasi = () => `SYARAT PROGRAM KOMISI
+
+1. Komisi ${P.harga.komisi}% dari harga edisi Nama Toko yang dibayar, saat ini ${P.rupiah(P.komisiRp())} per pesanan. Produk lain tidak termasuk.
+2. Komisi dihitung dari pesanan yang dibayar lewat link afiliasi Anda dan masuk ke saldo lynk.id Anda. Pencairan mengikuti aturan lynk.id.
+3. Komisi hanya satu tingkat. Tidak ada komisi dari orang yang diajak oleh pembeli Anda.
+4. Pembelian sendiri, atau memakai akun lain milik sendiri, tidak mendapat komisi.
+5. Dilarang menjanjikan penghasilan, membuat testimoni palsu, mengirim pesan massal, atau mengaku sebagai ${P.akun()}.
+6. Katakan dengan jujur bahwa Anda mendapat komisi dari link tersebut.
+7. Komisi untuk pesanan yang dibatalkan atau dikembalikan dananya tidak dibayarkan.
+8. Besar komisi dan syarat ini bisa berubah. Perubahan diberitahukan 14 hari sebelumnya dan tidak mengurangi komisi yang sudah tercatat.
+9. Keikutsertaan dihentikan bila syarat ini dilanggar.
+
+Dengan membagikan link afiliasi, Anda menyetujui syarat di atas.
+`;
   P.unduhBahanPemilik = async function (r, lapor) {
     const z = new JSZip(); lapor('Membuat sampul dan mockup...', 0.4); const ct = P.contohHal(r, 6);
     PNG(z, 'sampul-1024x1024.png', P.sampul1024(r, ct)); PNG(z, 'mockup-1-meja.png', P.mockup(r, ct, 'tumpukan')); PNG(z, 'mockup-2-isi.png', P.mockup(r, ct, 'grid')); PNG(z, 'mockup-3-kunci-jawaban.png', P.mockup(r, ct, 'kunci'));
     z.file('lynk-produk-ini.txt', P.teksLynkPemilik(r)); z.file('etsy-gumroad.txt', P.teksEtsy(r)); z.file('teks-promosi.txt', P.captionReseller(r));
-    z.file('lynk-reseller-nama-toko-PERINTIS.txt', P.teksLynkToko(true)); z.file('lynk-reseller-nama-toko.txt', P.teksLynkToko(false)); z.file('lynk-reseller-standar.txt', P.teksLynkStandar()); z.file('lynk-reseller-musiman.txt', P.teksLynkMusim(r)); z.file('pertanyaan-google-form.txt', P.teksFormulir());
+    z.file('lynk-reseller-nama-toko-PERINTIS.txt', P.teksLynkToko(true)); z.file('lynk-reseller-nama-toko.txt', P.teksLynkToko(false)); z.file('lynk-reseller-standar.txt', P.teksLynkStandar()); z.file('lynk-reseller-musiman.txt', P.teksLynkMusim(r)); z.file('pertanyaan-google-form.txt', P.teksFormulir()); z.file('afiliasi-undangan.txt', P.teksUndanganAfiliasi()); z.file('afiliasi-syarat.txt', P.teksSyaratAfiliasi());
     KTT.unduh(await z.generateAsync({ type: 'blob' }), `bahan-jualan-${P.namaFile(P.judul(r), r.bhs)}-${r.bhs}.zip`);
   };
   P.unduhSampul = async r => KTT.unduh(await P.kePng(P.sampul1024(r, P.contohHal(r, 3))), `sampul-${P.namaFile(P.judul(r), r.bhs)}-${r.bhs}-1024.png`);

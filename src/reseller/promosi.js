@@ -211,7 +211,16 @@ KALAU TIDAK DIBALAS (satu kali saja, setelah 2 hari)
 Halo Kak, contoh sampul [NAMA TOKO] masih saya simpan. Kalau ada yang ingin diubah atau ditanyakan, kabari saja, ya.
 
 SETELAH KIT DIKIRIM
-Kitnya sudah saya kirim ke email, Kak. Mulai dari file nomor 1, di dalamnya ada panduannya. Boleh saya pajang sampulnya di Rak Edisi akun kami?`;
+Kitnya sudah saya kirim ke email, Kak. Buka dulu file panduan dan bahan jualan, di dalamnya ada BACA-DULU. Boleh saya pajang sampulnya di Rak Edisi akun kami?
+
+KALAU BERTANYA: BOLEH DIJUAL KE RESELLER LAIN?
+Boleh, Kak. File yang mereka terima tetap memuat nama toko Kakak, jadi beri tahu dari awal, ya. Nama di dalam file tidak boleh dihapus atau diganti. Kalau mereka ingin nama sendiri, arahkan ke sini.
+
+KALAU YANG CHAT MEMBELI FILE DARI TOKO LAIN DAN INGIN GANTI NAMA
+Untuk mengganti nama, edisinya perlu dibuat baru, Kak, supaya tampilannya juga khusus untuk toko Kakak. Boleh tahu nama tokonya? Saya buatkan contoh sampulnya dulu.
+
+KALAU BERTANYA SOAL KOMISI
+${Q.atur.tahap === 'perintis' ? 'Ada, Kak. Programnya dibuka setelah masa perintis selesai, dan toko perintis kami undang lebih dulu.' : `Ada, Kak. Setiap toko yang memesan edisi Nama Toko lewat link afiliasi Kakak memberi komisi ${P.harga.komisi}%, yaitu ${P.rupiah(P.komisiRp())}. Komisinya masuk ke saldo lynk.id Kakak.`}`;
   Q.unduhSemua = async function (id, lapor) { const z = new JSZip(), sl = await Q.carousel(id, 1080, 1350, (c, i, n) => { lapor(`Slide ${i + 1}/${n}`, i / n); }); sl.forEach((c, i) => { P.pngKeZip(z, `slide-${i + 1}.png`, c); }); z.file('teks-instagram.txt', Q.teks(id, 'ig')); z.file('teks-facebook.txt', Q.teks(id, 'fb')); z.file('teks-threads.txt', Q.teks(id, 'threads')); z.file('teks-tiktok.txt', Q.teks(id, 'tiktok')); KTT.unduh(await z.generateAsync({ type: 'blob' }), `carousel-${id}.zip`); };
   Q.unduhProfil = async function (lapor) { const z = new JSZip(); lapor('Membuat pin dan sorotan...', 0.3); Q.pin().forEach((p, i) => { P.pngKeZip(z, `pin-${i + 1}-${p.id}.png`, Q.gambarPin(p)); z.file(`pin-${i + 1}-${p.id}.txt`, p.teks); }); Q.sorotan().forEach((s, i) => P.pngKeZip(z, `sorotan-${i + 1}-${KTT.slug(s.nama)}.png`, s.c)); z.file('bio-instagram.txt', Q.bio()); z.file('skrip-dm.txt', Q.skripDM()); KTT.unduh(await z.generateAsync({ type: 'blob' }), 'profil-instagram.zip'); };
 })();

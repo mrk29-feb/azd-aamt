@@ -11,7 +11,7 @@ window.KTT = window.KTT || {};
   P.toko = () => (KTT.merek && KTT.merek.toko) || 'little finds by Lia';
 
   /* ---------- harga (disimpan di browser, hanya untuk teks jualan) ---------- */
-  P.hargaBawaan = { v: 2, satuan: 12000, paket: 25000, kombo: 39000, standar: 49000, toko: 79000, perintis: 49000, musim: 15000, musimJual: 29000, musimToko: 19000, usdSatuan: 3, usdPaket: 7, usdKombo: 15, usdMusim: 4 };
+  P.hargaBawaan = { v: 2, satuan: 12000, paket: 25000, kombo: 39000, standar: 49000, toko: 79000, perintis: 49000, musim: 15000, musimJual: 29000, musimToko: 19000, usdSatuan: 3, usdPaket: 7, usdKombo: 15, usdMusim: 4, komisi: 20 };
   P.harga = Object.assign({}, P.hargaBawaan);
   try { // daftar harga lama (sebelum versi 2) diganti; harga dolar yang sudah diatur tetap dipakai
     const s = JSON.parse(localStorage.getItem('ktt-reseller-harga') || '{}');
