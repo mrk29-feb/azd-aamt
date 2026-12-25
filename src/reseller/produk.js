@@ -378,7 +378,7 @@ HOW TO USE
 2. Print at actual size (100%).
 3. Print again whenever you need more.
 
-This is a digital product. Nothing will be shipped.`;
+This is a digital product. Nothing will be shipped.${P.edisi(r) === 'netral' && !r.contoh ? ' For use at home or in your own classroom.' : ''}`;
     return `${jd} | Lembar Kerja Siap Cetak Usia ${P.usia(r)} Tahun
 
 Belajar tanpa layar yang bisa langsung dicetak di rumah. Isi ${nHal}${P.musim(r) ? '' : '+'} halaman siap cetak${d.length > 1 ? ` dalam ${d.length} jenis kegiatan` : ''}, lengkap dengan kunci jawaban.
@@ -397,7 +397,7 @@ CARA PAKAI
 2. Cetak dengan ukuran asli (100%).
 3. Cetak ulang kapan saja saat dibutuhkan.
 
-Ini produk digital. Tidak ada barang fisik yang dikirim.`;
+Ini produk digital. Tidak ada barang fisik yang dikirim.${P.edisi(r) === 'netral' && !r.contoh ? ' Untuk dipakai di rumah atau di kelas sendiri.' : ''}`;
   };
   P.captionReseller = function (r) {
     const en = r.bhs === 'en', jd = D(P.judul(r), en ? 'en' : 'id');

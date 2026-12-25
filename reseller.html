@@ -75,7 +75,7 @@
 </head>
 <body>
 <header>
-  <h1>Pabrik <span>Reseller</span></h1>
+  <h1>Pabrik <span>Reseller</span></h1><span class="ringkas" style="color:#E8EFE3">v2.2</span>
   <a href="index.html">← Studio Komik</a>
   <a href="lembar.html">Pabrik Lembar →</a>
   <a href="main.html">Pabrik Main →</a>
@@ -109,6 +109,7 @@
       </div>
       <p class="ringkas" id="ringkasResep" style="margin:10px 0 0"></p>
       <p class="awas" id="awasPeriksa" hidden></p>
+      <div class="isian" style="margin-top:8px"><label class="penuh centang" id="lblPeriksa" hidden><input id="sudahPeriksa" type="checkbox"> Sudah diperiksa orang yang paham, boleh dijual</label></div>
     </section>
 
     <section class="kartu">
@@ -139,7 +140,7 @@
       <div class="isian">
         <label class="penuh centang"><input id="kitId" type="checkbox" checked> Versi Indonesia</label>
         <label class="penuh centang" id="lblKitDwi"><input id="kitDwi" type="checkbox" checked> Versi dwibahasa</label>
-        <label class="penuh centang" id="lblBonus"><input id="kitBonus" type="checkbox"> Bonus Ramadan dan Lebaran 8 in 1</label>
+        <label class="penuh centang" id="lblBonus"><input id="kitBonus" type="checkbox"> Bonus Ramadan dan Lebaran 8 in 1<span id="ketBonus"></span></label>
         <label class="penuh centang" id="lblPerintis"><input id="kitPerintis" type="checkbox"> Pembeli harga perintis (menghitung sisa tempat)</label>
         <label class="penuh centang" id="lblIzin"><input id="kitIzin" type="checkbox"> Pemilik toko mengizinkan sampulnya dipajang di Rak Edisi</label>
       </div>
@@ -215,9 +216,22 @@
 <main id="mPromosi" hidden>
   <div>
     <section class="kartu">
+      <h2>Paket contoh</h2>
+      <p class="ringkas" style="margin:0 0 8px">Dua pilihan sampul dan halaman dalamnya untuk satu calon pembeli. Cek dulu nama itu belum dipakai merek atau toko lain di Instagram.</p>
+      <div class="isian"><label class="penuh">Nama toko dari komentar atau DM (paling panjang 30 huruf)<input id="pToko" maxlength="30" autocomplete="off" list="namaLama" placeholder="Contoh: Rumah Belajar Naya"></label></div>
+      <datalist id="namaLama"></datalist>
+      <button id="btnContoh" class="utama lebar">Unduh paket contoh (4 gambar)</button>
+      <div id="hasilContoh" hidden>
+        <p class="ringkas" id="infoContoh" style="margin:10px 0 8px"></p>
+        <div class="grid-slide" id="gridContoh" style="grid-template-columns:1fr 1fr"></div>
+        <div class="baris" style="margin-top:10px"><button id="btnDMSampul" type="button">Salin DM sampul</button><button id="btnDMHalaman" type="button">Salin DM halaman</button></div>
+        <p class="ringkas" style="margin:12px 0 6px">Sudah bayar? Buat kitnya persis seperti yang ia pilih:</p>
+        <div class="baris"><button id="btnPakai1" type="button" class="kedua">Kit pilihan 1</button><button id="btnPakai2" type="button" class="kedua">Kit pilihan 2</button></div>
+      </div>
+    </section>
+    <section class="kartu">
       <h2>Sampul Kilat</h2>
-      <p class="ringkas" style="margin:0 0 8px">Ketik nama toko dari komentar atau DM, lalu kirim balik gambar atau videonya.</p>
-      <div class="isian"><label class="penuh">Nama toko<input id="pToko" maxlength="30" autocomplete="off"></label></div>
+      <p class="ringkas" style="margin:0 0 8px">Untuk Story dan balasan video TikTok, setelah pemilik nama mengizinkan. Memakai nama toko di atas.</p>
       <canvas id="kvKilat" class="kv" width="540" height="675" style="margin:10px 0"></canvas>
       <div class="tombol-tombol">
         <button id="btnKilatGaya">Ganti tampilan</button>
@@ -229,17 +243,17 @@
       <h2>Tahap dan bahan</h2>
       <div class="isian">
         <label class="penuh">Tahap penjualan<select id="pTahap"><option value="perintis">Masa perintis (10 toko pertama)</option><option value="umum">Setelah perintis</option></select></label>
-        <label class="penuh" id="lblPMusim">Musim untuk tema Produk musiman<select id="pMusim"></select></label>
+        <label class="penuh">Musim untuk tema Produk musiman<select id="pMusim"></select></label>
+        <label class="penuh">Jam balas, ikut tertulis di caption dan DM<input id="pJam" maxlength="60" autocomplete="off"></label>
+        <label class="penuh centang"><input id="pKembali" type="checkbox"> Tulis "uang kembali penuh sebelum kit dibuat" di teks lynk.id perintis</label>
         <label class="penuh">Testimoni asli, satu baris satu: Nama toko | isi testimoni<textarea id="pTesti" rows="4"></textarea></label>
       </div>
       <p class="ringkas" id="infoSisa" style="margin:8px 0 0"></p>
     </section>
     <section class="kartu">
       <h2>Profil Instagram</h2>
-      <p class="ringkas" style="margin:0 0 8px">Tiga postingan pin, lima gambar sorotan, teks bio, dan skrip DM dalam satu ZIP.</p>
+      <p class="ringkas" style="margin:0 0 8px">Tiga postingan pin, lima gambar sorotan, teks bio, dan naskah DM dalam satu ZIP.</p>
       <button id="btnProfil" class="utama">Unduh bahan profil</button>
-      <h2 style="margin-top:14px">Skrip DM <button id="btnSalinDM" type="button" style="padding:3px 10px;font-size:13px">Salin</button></h2>
-      <textarea class="teks" id="pDM" readonly></textarea>
     </section>
   </div>
   <div>
@@ -261,6 +275,11 @@
       <h2>Teks tiap platform</h2>
       <p class="ringkas" style="margin:0 0 8px">Boleh diubah sebelum disalin. Kata yang rawan ditolak iklan langsung ditandai.</p>
       <div id="teksKanal"></div>
+    </section>
+    <section class="kartu">
+      <h2>Naskah komentar dan DM <button id="btnSalinDM" type="button" style="padding:3px 10px;font-size:13px">Salin semua</button></h2>
+      <p class="ringkas" style="margin:0 0 8px">Harga baru disebut setelah ia memilih sampul. Kalau ia bertanya harga lebih dulu, langsung jawab. Kalau ditanya apakah dibuat memakai AI, jawab jujur.</p>
+      <div id="daftarDM"></div>
     </section>
   </div>
 </main>
@@ -312,10 +331,10 @@
 <script src="src/reseller/format_b.js?v=1"></script>
 <script src="src/reseller/format_c.js?v=3"></script>
 <script src="src/reseller/musiman.js?v=1"></script>
-<script src="src/reseller/produk.js?v=4"></script>
-<script src="src/reseller/edisi.js?v=2"></script>
-<script src="src/reseller/promosi.js?v=2"></script>
-<script src="src/reseller/app.js?v=4"></script>
+<script src="src/reseller/produk.js?v=5"></script>
+<script src="src/reseller/edisi.js?v=3"></script>
+<script src="src/reseller/promosi.js?v=3"></script>
+<script src="src/reseller/app.js?v=5"></script>
 <script src="src/cadangan_semua.js?v=4"></script>
 </body>
 </html>

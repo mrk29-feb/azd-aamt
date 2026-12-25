@@ -169,6 +169,19 @@ Studio video 3D membulat untuk niche "Drama sehari-hari, diceritakan kucing pali
 - `kos.html?tanpa3d` menjalankan seluruh alur dengan gambar polos di browser tanpa WebGL, hanya untuk uji.
 - Pustaka: three.js r188 (`vendor/three-kos.min.js`, lisensi MIT di `vendor/three.LICENSE`).
 
+## Pabrik Reseller (`reseller.html`) · v2.2
+
+**v2.2 (25 Des 2026), siap peluncuran 28 Desember**
+- **Ajakan komentar:** semua slide, reels, pin, bio, dan teks mengajak "tulis nama tokomu di komentar"; DM kata TOKO menjadi cadangan. Jam balas diatur di menu Promosi → Tahap dan bahan.
+- **Paket contoh** (`Q.contoh`, `Q.contohSampul`, `Q.contohHalaman` di `promosi.js`): satu nama toko menjadi empat JPG, yaitu dua sampul dan dua lembar halaman dalam. Pilihannya dicatat di localStorage `ktt-reseller-contoh`, jadi nama yang sama selalu mendapat tampilan yang sama, dan tombol Kit pilihan 1 atau 2 mengisi menu Produksi dengan tampilan itu.
+- **Nama calon pembeli tidak pernah masuk ke slide.** Slide dan reels memakai nama karangan (`Q.atur.toko`), Paket contoh dan Sampul Kilat memakai `Q.atur.calon`.
+- **Sisa tempat perintis** baru tampil di materi setelah ada edisi perintis pertama di Riwayat (`Q.sisaTampil`).
+- **Standar dibuka.** Paket musiman bawaan (Ramadan, Imlek, Iduladha) ditahan sampai kotak "Sudah diperiksa" dicentang di menu Produksi (`P.ditahan`, localStorage `ktt-reseller-diperiksa`). Selama ditahan: tidak bisa dibuat kit, tidak menjadi bonus, dan teks jualannya tertutup.
+- **MULAI-30-MENIT.pdf** (`P.dokumenMulai`) ikut di ZIP panduan setiap kit.
+- Jaminan uang kembali sebelum kit dibuat hanya muncul di teks lynk.id bila dicentang (bawaan: mati). 
+- **Lisensi Standar dan musiman tanpa nama toko:** boleh dijual ke pemakai dengan harga bebas, hak jual ulangnya tidak lagi diteruskan ke pembeli (`P.kalimatPemakai`). Lisensi Nama Toko dan kit contoh gratis tidak berubah.
+- Kembali ke v2.1: ambil `reseller.html` dan `src/reseller` dari commit `b3aeb40`.
+
 ## Studio Kos lama, arsip 2D (`kos-arsip.html`) · v1.3.2
 
 **v1.3.0 (21 Des 2026):** watermark atas lebih tembus pandang dan lebih tinggi (atur di 🏷️ Watermark), judul detik pertama selalu di bawah watermark; kartu penutup 3 detik (IKUTI/SUBSCRIBE + kode game episode, teks + efek, tanpa suara baru; kode per episode di 🎬 Produksi, daftar `KODE_GAME` di src/kos/data.js sama dengan js/kode.js di repo game-kos); kata subtitle mengikuti suara asli (jeda diam di dalam baris dilewati, `waktuKataSuara` di audio.js); efek pembuka di detik 0 (efek bawaan sintetis bila file efek belum diunggah); caption semua platform memuat pertanyaan A/B penutup dan kode game; uji tiga penonton lolos bila ≥2 penonton menangkap inti + "oh iya" (baris bingung jadi saran); prompt naskah memuat aturan kejelasan + cek mandiri dan satu revisi; 🔁 Penyesuaian suara hanya meminta ucapan (bisa dari file jawaban) dan tidak terhalang masalah lama naskah.
