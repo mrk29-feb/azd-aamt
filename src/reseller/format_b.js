@@ -279,9 +279,26 @@ window.KTT = window.KTT || {};
     let xx = x + (w - tot * sk) / 2; urut.forEach((v, i) => { gambarUang(ctx, v, xx + lebar[i] * sk / 2, y + h / 2, s * sk, mt, o); xx += lebar[i] * sk; });
   }
   function acakUang(rng, mt, t, n) { const semua = t < 0.5 ? mt.koin.concat(mt.kertas.slice(0, 2)) : mt.koin.concat(mt.kertas); const pakai = mt === MATA.en && t < 0.5 ? mt.koin : semua; return Array.from({ length: n }, () => rng.pilih(pakai)); }
+  /* barang yang wajar dibeli anak: [rupiah termurah, termahal, sen dolar termurah, termahal]. Barang di luar daftar ini tidak dipakai di lembar belanja. */
+  const HARGA_WAJAR = {
+    apel: [2000, 7000, 25, 100], jeruk: [2000, 6000, 25, 100], pisang: [1000, 4000, 15, 60], ceri: [3000, 12000, 50, 250], stroberi: [3000, 15000, 50, 300], mangga: [3000, 10000, 75, 250], salak: [1000, 4000, 25, 100], pepaya: [8000, 20000, 150, 500], nanas: [8000, 20000, 150, 500], anggur: [5000, 25000, 100, 500], semangka: [15000, 40000, 300, 800],
+    'es krim': [3000, 15000, 75, 400], telur: [2000, 3000, 20, 75], 'es teh': [3000, 6000, 75, 250], kerupuk: [1000, 3000, 25, 100], tempe: [2000, 6000, 75, 250], 'onde-onde': [1500, 5000, 30, 150], klepon: [2000, 6000, 50, 200], bakso: [10000, 20000, 200, 600], soto: [10000, 20000, 200, 600], sate: [10000, 25000, 200, 700], 'nasi goreng': [10000, 20000, 200, 700],
+    balon: [1000, 5000, 20, 100], 'layang-layang': [3000, 15000, 100, 500], layangan: [3000, 15000, 100, 500], bola: [10000, 35000, 200, 900], kelereng: [1000, 5000, 20, 100], gasing: [5000, 15000, 75, 400], yoyo: [5000, 20000, 100, 500], 'karet gelang': [1000, 4000, 20, 100], puzzle: [10000, 35000, 250, 900],
+    pensil: [2000, 5000, 20, 75], penghapus: [1000, 4000, 20, 75], penggaris: [2000, 6000, 30, 150], buku: [3000, 12000, 75, 400], lem: [3000, 10000, 60, 250], krayon: [10000, 30000, 100, 500], gunting: [5000, 15000, 100, 400], 'botol minum': [15000, 40000, 250, 900],
+    'topi pesta': [2000, 8000, 50, 200], gelas: [5000, 15000, 100, 400], cangkir: [5000, 20000, 100, 500], payung: [20000, 45000, 500, 1500], pita: [1000, 5000, 20, 100]
+  };
+  const jumlah = arr => arr.reduce((a, b) => a + b, 0);
   function uang(n, rng, bhs) {
-    const mt = mataDari(bhs);
-    const barang = R.itemKode().filter(it => ['buah', 'mainan', 'benda', 'makanan', 'sekolah'].includes(it.kat));
+    const mt = mataDari(bhs), en = mt === MATA.en, wajar = it => { const h = HARGA_WAJAR[it.id]; return en ? [h[2], h[3]] : [h[0], h[1]]; };
+    const barang = R.item.filter(it => HARGA_WAJAR[it.id]);
+    // semua cara membayar pas dengan 2 atau 3 lembar atau keping, dikelompokkan per harga (rupiah: kelipatan 500)
+    const caraBayar = semua => { const m = new Map(), v = semua.slice().sort((a, b) => a - b), catat = c => { const t = jumlah(c); if (!en && t % 500) return; if (!m.has(t)) m.set(t, []); m.get(t).push(c); }; v.forEach((a, i) => v.slice(i).forEach((b, k) => { catat([a, b]); v.slice(i + k).forEach(c => catat([a, b, c])); })); return m; };
+    // apakah ada pilihan uang lain (nilai berbeda) yang jumlahnya juga pas: soal seperti itu tidak dipakai
+    const jawabanGanda = (uangnya, pakai) => { const kunci = a => a.slice().sort((x, y) => x - y).join(), asli = kunci(pakai), t = jumlah(pakai); for (let b = 1; b < 1 << uangnya.length; b++) { const s = uangnya.filter((_, i) => b & (1 << i)); if (jumlah(s) === t && kunci(s) !== asli) return true; } return false; };
+    const soalBelanja = t => { const pilihan = t < 0.5 ? (en ? mt.koin : mt.koin.concat(mt.kertas.slice(0, 2))) : mt.koin.concat(mt.kertas), cara = caraBayar(pilihan), cocok = it => { const [a, b] = wajar(it); return [...cara.keys()].filter(h => h >= a && h <= b); };
+      return R.ambilItem(rng, 4, it => barang.includes(it) && cocok(it).length > 0).map(it => { const harga = rng.pilih(cocok(it)), pakai = rng.pilih(cara.get(harga)); let lain, k = 0; do lain = acakUang(rng, mt, t, 3); while (jawabanGanda(pakai.concat(lain), pakai) && ++k < 80); if (k >= 80) lain = []; return { it, harga, pakai, pil: rng.kocok(pakai.map(v => ({ v, ok: true })).concat(lain.map(v => ({ v, ok: false })))) }; }); };
+    const soalKembali = () => { const langkah = en ? 25 : 500, bulat = it => { const [a, b] = wajar(it); return [Math.ceil(a / langkah) * langkah, Math.floor(b / langkah) * langkah]; }, kertas = mt.kertas.slice(1), terbesar = Math.max(...kertas);
+      return R.ambilItem(rng, 4, x => barang.includes(x) && bulat(x)[0] < terbesar).map(it => { const [a, b] = bulat(it), bayar = rng.pilih(kertas.filter(v => v > a)), harga = rng.int(a / langkah, Math.min(b, bayar - langkah) / langkah) * langkah; return { it, bayar, harga }; }); };
     const jenis = [
       { b: 3, f: (j, tot) => { const t = tot > 1 ? j / (tot - 1) : 0, soal = [0, 1, 2, 3, 4].map(() => acakUang(rng, mt, t, rng.int(2, t < 0.5 ? 4 : 5)));
         return { judul: T('Berapa jumlah uangnya?', 'How much money?'), label: `${j + 1}`, adaKunci: true, petunjuk: T('Jumlahkan semua uang, lalu tulis totalnya.', 'Add up all the money and write the total.'),
@@ -292,12 +309,12 @@ window.KTT = window.KTT || {};
           isi(ctx, box, o) { const rh = box.h / 4, cw = box.w / 2; soal.forEach((p, i) => { const y = box.y + i * rh, jml = p.map(s => s.reduce((a, b) => a + b, 0)), besar = jml[0] > jml[1] ? 0 : 1;
             p.forEach((s, k) => { const x = box.x + k * cw; R.kotak(ctx, x + 2, y + 3, cw - 4, rh - 8, 8, o.tema.lembut); barisUang(ctx, s, x + 6, y + 6, cw - 12, rh - 22, mt, o); R.garis(ctx, x + cw / 2 - 18, y + rh - 9, x + cw / 2 + 18, y + rh - 9, '#9AA0A6', 0.4); R.jawab(ctx, o, mt.fmt(jml[k]), x + cw / 2, y + rh - 12, 4.5);
               if (k === besar && o.kunci) R.kotak(ctx, x + 1, y + 2, cw - 2, rh - 6, 9, null, R.merahKunci, 0.7); }); }); } }; } },
-      { b: 3, f: (j, tot) => { const t = tot > 1 ? j / (tot - 1) : 0, soal = R.ambilItem(rng, 4, it => barang.includes(it)).map(it => { const pakai = acakUang(rng, mt, t, rng.int(2, 3)), harga = pakai.reduce((a, b) => a + b, 0); const lain = acakUang(rng, mt, t, 3); return { it, harga, pakai, pil: rng.kocok(pakai.map(v => ({ v, ok: true })).concat(lain.map(v => ({ v, ok: false })))) }; });
+      { b: 3, f: (j, tot) => { const t = tot > 1 ? j / (tot - 1) : 0, soal = soalBelanja(t);
         return { judul: T('Ayo belanja', "Let's go shopping"), label: `${j + 1}`, adaKunci: true, petunjuk: T('Lihat harganya. Lingkari uang yang pas untuk membayar.', 'Look at the price. Circle the money that pays exactly.'),
           isi(ctx, box, o) { const rh = box.h / 4; soal.forEach((s, i) => { const y = box.y + i * rh; R.kotak(ctx, box.x, y + 2, box.w, rh - 5, 5, null, GARIS, 0.35);
             R.gambarItem(ctx, s.it, box.x + 5, y + 6, 26, 26, mItem(o)); R.kotak(ctx, box.x + 4, y + rh - 19, 30, 10, 5, o.tema.utama); R.tengah(ctx, mt.fmt(s.harga), box.x + 19, y + rh - 14, R.pas(ctx, mt.fmt(s.harga), 26, 4.6, 900), 900, '#FFFFFF');
             const xs = box.x + 40, ws = box.w - 44, d = ws / s.pil.length, sz = Math.min(15, d * 0.48, (rh - 12) * 0.6); s.pil.forEach((p, q) => { const cx = xs + d * (q + 0.5), cy = y + rh / 2; gambarUang(ctx, p.v, cx, cy, sz, mt, o); if (p.ok) R.lingkariJawab(ctx, o, cx, cy, Math.min(d * 0.49, sz * 1.05)); }); }); } }; } },
-      { b: 2, f: (j, tot) => { const soal = [0, 1, 2, 3].map(() => { const it = R.ambilItem(rng, 1, x => barang.includes(x))[0], bayar = rng.pilih(mt.kertas.slice(1)), harga = bhs === 'en' ? rng.int(1, Math.max(2, bayar / 5 - 1)) * 5 : rng.int(1, bayar / 500 - 1) * 500; return { it, bayar, harga }; });
+      { b: 2, f: j => { const soal = soalKembali();
         return { judul: T('Berapa kembaliannya?', 'How much change?'), label: `${j + 1}`, adaKunci: true, petunjuk: T('Kurangi uang yang dibayar dengan harga barangnya.', 'Take the price away from the money you pay.'),
           isi(ctx, box, o) { const rh = box.h / 4; soal.forEach((s, i) => { const y = box.y + i * rh; R.kotak(ctx, box.x, y + 2, box.w, rh - 5, 5, null, GARIS, 0.35);
             R.gambarItem(ctx, s.it, box.x + 5, y + 6, 24, 24, mItem(o)); R.tulis(ctx, R.tb(T(`Harga: ${mt.fmt(s.harga)}`, `Price: ${mt.fmt(s.harga)}`), o.bhs), box.x + 34, y + 7, { uk: 5, berat: 800, ukEn: 3.6 });

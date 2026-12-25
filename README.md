@@ -169,7 +169,11 @@ Studio video 3D membulat untuk niche "Drama sehari-hari, diceritakan kucing pali
 - `kos.html?tanpa3d` menjalankan seluruh alur dengan gambar polos di browser tanpa WebGL, hanya untuk uji.
 - Pustaka: three.js r188 (`vendor/three-kos.min.js`, lisensi MIT di `vendor/three.LICENSE`).
 
-## Pabrik Reseller (`reseller.html`) · v2.2
+## Pabrik Reseller (`reseller.html`) · v2.2.1
+
+**v2.2.1 (25 Des 2026)**
+- **Sisa coretan di pinggir ikon pustaka** dibersihkan saat menggambar (`R.bersihkanIkon`, `R.ikonPustaka` di `dasar.js`). Pustaka yang sudah diunggah tidak diubah dan tidak perlu diunggah ulang. Berlaku hanya di Pabrik Reseller.
+- **Lembar Mengenal uang:** Ayo belanja, kembalian, dan label harga hanya memakai barang di `HARGA_WAJAR` (`format_b.js`) dengan rentang harga rupiah dan dolar masing-masing. Pilihan uang di Ayo belanja selalu punya satu jawaban pas.
 
 **v2.2 (25 Des 2026), siap peluncuran 28 Desember**
 - **Ajakan komentar:** semua slide, reels, pin, bio, dan teks mengajak "tulis nama tokomu di komentar"; DM kata TOKO menjadi cadangan. Jam balas diatur di menu Promosi → Tahap dan bahan.

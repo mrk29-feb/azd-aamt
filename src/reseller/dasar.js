@@ -364,6 +364,34 @@ window.KTT = window.KTT || {};
     ctx.restore();
   };
 
+  /* ---------- sisa potongan di pinggir ikon pustaka ----------
+     Ikon dipotong dari satu lembar berisi 12 gambar, sehingga tepi gambar tetangga atau garis pembatas kadang ikut terbawa sebagai coretan kecil.
+     Yang dibuang hanya bagian yang kecil, menempel di tepi, dan terpisah penuh dari gambar utamanya. Gambar di pustaka tidak diubah; yang bersih dipakai saat menggambar. */
+  R.bersihkanIkon = function (img) {
+    const W = img.width, H = img.height, c = R.kanvas(W, H), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, W, H), a = d.data, no = new Int32Array(W * H), bagian = [], tumpuk = [];
+    for (let i = 0; i < W * H; i++) { if (no[i] || a[i * 4 + 3] <= 24) continue; const b = { n: bagian.length + 1, luas: 0, x0: W, y0: H, x1: -1, y1: -1 }; bagian.push(b); no[i] = b.n; tumpuk.push(i);
+      while (tumpuk.length) { const k = tumpuk.pop(), x = k % W, y = (k - x) / W; b.luas++; if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const q = Y * W + X; if (!no[q] && a[q * 4 + 3] > 24) { no[q] = b.n; tumpuk.push(q); } } } }
+    if (bagian.length < 2) return img;
+    const total = bagian.reduce((x, b) => x + b.luas, 0), dekat = Math.max(2, 0.03 * Math.max(W, H)), sela = Math.max(2, 0.012 * Math.max(W, H));
+    const tepi = b => b.luas < total * 0.05 && (b.x0 <= dekat || b.y0 <= dekat || b.x1 >= W - 1 - dekat || b.y1 >= H - 1 - dekat);
+    const utama = bagian.filter(b => !tepi(b)); if (!utama.length) return img;
+    const kotak = arr => arr.reduce((k, b) => ({ x0: Math.min(k.x0, b.x0), y0: Math.min(k.y0, b.y0), x1: Math.max(k.x1, b.x1), y1: Math.max(k.y1, b.y1) }), { x0: W, y0: H, x1: -1, y1: -1 }), u = kotak(utama);
+    // sisi tempat bagian itu berada di luar gambar utama: 0 kiri, 1 kanan, 2 atas, 3 bawah
+    const sisi = b => (b.x0 <= dekat && b.x1 < u.x0 - sela ? 0 : b.x1 >= W - 1 - dekat && b.x0 > u.x1 + sela ? 1 : b.y0 <= dekat && b.y1 < u.y0 - sela ? 2 : b.y1 >= H - 1 - dekat && b.y0 > u.y1 + sela ? 3 : -1);
+    // sisa gambar tetangga ujungnya rata karena terpotong; tetes hujan, uap, atau nyala api ujungnya membulat atau meruncing
+    const rata = (b, s) => { const baris = k => { let n = 0; const tegak = s < 2, x = s === 0 ? b.x0 + k : b.x1 - k, y = s === 2 ? b.y0 + k : b.y1 - k; for (let q = tegak ? b.y0 : b.x0; q <= (tegak ? b.y1 : b.x1); q++) { const i = tegak ? q * W + x : y * W + q; if (no[i] === b.n && a[i * 4 + 3] > 160) n++; } return n; }, tebal = Math.min(4, (s < 2 ? b.x1 - b.x0 : b.y1 - b.y0) + 1), isi = []; for (let k = 0; k < tebal; k++) isi.push(baris(k)); return isi[0] >= 0.7 * Math.max(...isi, 1); };
+    const calon = bagian.filter(tepi).map(b => ({ b, s: sisi(b) })).filter(q => q.s >= 0);
+    // satu goresan kecil yang sendirian di kiri atau kanan juga sisa; kalau berpasangan biasanya memang bagian gambarnya
+    const luar = b => { const q = calon.find(z => z.b === b); return !!q && (rata(b, q.s) || (q.s < 2 && b.luas < total * 0.015 && calon.filter(z => z.s < 2).length === 1)); };
+    const buang = new Set(bagian.filter(b => tepi(b) && luar(b)).map(b => b.n)); if (!buang.size) return img;
+    for (let i = 0; i < W * H; i++) if (buang.has(no[i])) a[i * 4 + 3] = 0;
+    g.putImageData(d, 0, 0); const k = kotak(bagian.filter(b => !buang.has(b.n))), t = R.kanvas(k.x1 - k.x0 + 1, k.y1 - k.y0 + 1); t.getContext('2d').drawImage(c, -k.x0, -k.y0); return t;
+  };
+  const bersih = new Map(); // ref -> { img, hasil }; dihitung sekali untuk setiap gambar
+  R.ikonPustaka = function (ref) { const img = L.pustaka.ambil(ref); if (!img) return null; const s = bersih.get(ref); if (s && s.img === img) return s.hasil; const hasil = R.bersihkanIkon(img); bersih.set(ref, { img, hasil }); return hasil; };
+
   /* ---------- gambar pustaka (dari Pabrik Lembar) jadi garis / siluet ---------- */
   const cacheOlah = {};
   R.olahGambar = function (img, kunci, mode) {
@@ -416,7 +444,7 @@ window.KTT = window.KTT || {};
   R.gambarItem = function (ctx, it, x, y, w, h, mode, ganti) {
     if (!it) return false;
     if (it.sumber === 'kode') return R.gambarIkonKode(ctx, it.ref, x, y, w, h, { mode: mode || 'warna', ganti });
-    let img = L.pustaka.ambil(it.ref); if (!img) return false;
+    let img = R.ikonPustaka(it.ref); if (!img) return false;
     if (mode === 'garis' || mode === 'siluet') img = R.olahGambar(img, it.ref, mode);
     const s = Math.min(w / img.width, h / img.height), gw = img.width * s, gh = img.height * s;
     ctx.drawImage(img, x + (w - gw) / 2, y + (h - gh) / 2, gw, gh);
