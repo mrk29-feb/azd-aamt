@@ -1,8 +1,8 @@
 /* Studio Kos 3D · pustaka adegan. Satu jenis adegan = gerak tokoh + pilihan kamera. Shorts (tegak) dan video panjang (lebar)
    memakai data cerita yang sama tetapi penempatan tokoh dan kameranya dihitung sendiri-sendiri, bukan hasil potong. */
-import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, G, at, B, S, mesh, E, tex } from './bentuk.js?v=24';
-import { buatBenda, kenaliBenda } from './benda3d.js?v=24';
-import { pintu, kursi, mejaLayan, PENJAGA } from './set3d.js?v=24';
+import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, G, at, B, S, mesh, E, tex } from './bentuk.js?v=25';
+import { buatBenda, kenaliBenda } from './benda3d.js?v=25';
+import { pintu, kursi, mejaLayan, PENJAGA } from './set3d.js?v=25';
 
 /* daftar jenis adegan (dipakai juga di prompt dan di pilihan per adegan) */
 export const JENIS = {
@@ -59,7 +59,7 @@ export function susunShot(paket, rencana, { lebar = false, nar = 'pak_rt' } = {}
     const utama = hadir[0] || ''; if (!br.length) { tambah({ a: w.a, b: w.b, ai, bi: -1, jenis: 'lokasi', fokus: utama, kam: kamera('lokasi', 0, null, lebar, rnd) }); lokLalu = lok; return; }
     br.forEach((b, k) => {
       let t0 = k ? out[out.length - 1].b : w.a; const t1 = k < br.length - 1 ? max(b.t1 + .04, br[k + 1].t0 - .06) : w.b, d = b.d || {}; if (t1 - t0 < .2) return;
-      const oleh = b.oleh, tokohBicara = oleh !== nar && hadir.includes(oleh); let jenis = kenaliJenis(d.jenis), fokus = hadir.includes(d.fokus) || d.fokus === nar ? d.fokus : ''; const benda = d.benda ? (kenaliBenda(d.benda) || d.benda) : '';
+      const oleh = d.ucap && hadir.includes(d.ucap) ? d.ucap : b.oleh, tokohBicara = oleh !== nar && hadir.includes(oleh); let jenis = kenaliJenis(d.jenis), fokus = hadir.includes(d.fokus) || d.fokus === nar ? d.fokus : ''; const benda = d.benda ? (kenaliBenda(d.benda) || d.benda) : '';
       if (jenis === 'layar') { const f = fokus && fokus !== nar ? fokus : utama || nar; lokLalu = lok; tambah({ a: t0, b: t1, ai, bi: b.i, jenis, fokus: f, lawan: hadir.find(x => x !== f) || '', hadir, eks: kenaliEkspresi(d.ekspresi) || kenaliEkspresi((ad.tokoh || []).find(x => x.id === f)?.ekspresi) || 'biasa', benda: '', oleh, tl0: t0, bag: 0, rekam: d.rekam || 'r1', kam: { u: 'sedang', yaw: 0, ting: 0, gerak: 'diam', tata: 'solo', rol: 0, arah: 1 } }); return; }
       if (!jenis) jenis = tokohBicara ? (hadir.length > 1 ? 'berdua' : 'bicara') : benda ? 'pegang' : kenaliEkspresi(d.ekspresi) && JENIS[kenaliEkspresi(d.ekspresi)] ? kenaliEkspresi(d.ekspresi) : hadir.length ? 'dengar' : 'lokasi'; if (!fokus) fokus = tokohBicara ? oleh : jenis === 'pakrt' ? nar : utama; if (fokus === nar && jenis !== 'pakrt') jenis = 'pakrt'; if (!hadir.length && jenis !== 'pakrt') jenis = benda ? 'benda' : 'lokasi';
       const lawan = hadir.find(x => x !== fokus) || ''; if (DUA.has(jenis) && !lawan) jenis = jenis === 'berdua' ? 'bicara' : 'pegang'; if ((jenis === 'serah' || jenis === 'terima') && !benda) d.bendaOtomatis = 'uang_50000';

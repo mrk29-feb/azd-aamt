@@ -1,7 +1,7 @@
 /* Studio Kos 3D · tempat di luar kos (kampus, pasar, kantor, halte, perumahan, mal) dan perakit tempat bebas dari bagian dasar.
    Alat gambarnya diterima dari set3d.js supaya gayanya sama. Benda jauh memakai kotak biasa (P) supaya tetap ringan di tablet. */
-import { T, PI, sin, cos, G, at, B, P, C, S, M, TM, tex, ubin, kayu, nyala, acak } from './bentuk.js?v=24';
-import { warnaRakit } from './rakit3d.js?v=24';
+import { T, PI, sin, cos, G, at, B, P, C, S, M, TM, tex, ubin, kayu, nyala, acak } from './bentuk.js?v=25';
+import { warnaRakit } from './rakit3d.js?v=25';
 export function tempatBaru(A) {
   const { WARNA, tanaman, lidah, pintu, jendela, gambar, tulis, papanNama, lampu, neon, genteng, langit, kampung, kursi, rakBarang, teduh, lantaiDinding, garis, tanah, motor, letak } = A;
   const kaca = m => nyala(m ? '#ffd98a' : '#bfe6f7', m ? '#ffc45a' : '#a8d8ee', m ? .8 : .25);

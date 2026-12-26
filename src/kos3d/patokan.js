@@ -86,11 +86,33 @@ export const KAPAN = [
 ];
 
 /* potongan untuk prompt video panjang: bab 1 dan bab 5 utuh, tiga bab di tengah diringkas supaya prompt tidak terlalu panjang */
-/* kalimat ajakan di ujungnya tidak ikut ke prompt: studio memasang ajakannya sendiri */
+/* kalimat ajakan "Kapan?" tidak ikut ke prompt: naskah itu menyapa penonton tanpa pertanyaan, sedangkan penutup yang sekarang diminta tiga bagian */
 export const kapanUtuh = i => KAPAN[i].paragraf.filter(p => !/subscribe/.test(p)).join('\n');
 export const KAPAN_TENGAH = `Bab 2, "Kapan kerja?": lowongan lulusan baru meminta pengalaman dua tahun. Lamaran kedua puluh akhirnya dibalas, isinya "Pesan ini dikirim otomatis." Emak menelepon, "Do, kapan..." dan dipotong lagi, "Nanti, kalau sudah kerja." Klik.
 Bab 3, "Kapan diterima?": di wawancara kesebelas satpam gedungnya sudah hafal namanya. Setelah tujuh belas kali, dia diterima sebagai pewawancara. Emak menelepon, dipotong, "Dodo lagi rapat." Tidak ada rapat. Dia sedang makan gorengan.
 Bab 4, "Kapan nikah?": semua orang bertanya, sampai dokter gigi. Dodo menghindari semua acara. Emak menelepon, "Doakan saja, Mak." Klik. Besoknya Emak tidak menelepon lagi. Hari ketujuh, ponselnya dia taruh di sebelah piring.`;
+/* dua video panjang lain dengan pola yang sama. Bab 3 "Nggak Enak" ditulis utuh sebagai contoh bab tengah */
+export const SAUDARA = `DUA VIDEO PANJANG LAIN DENGAN POLA YANG SAMA
+"Nggak Enak" (kebiasaan: tidak bisa menolak). Yang terulang: "Nggak apa-apa, santai." Bab 1 titipan warung membuat Dodo mengembalikan minya sendiri. Bab 2 dia menagih utang lalu malah meminjami lagi. Bab 3 bakwan. Bab 4 tiga janji di jam yang sama, semuanya kecewa. Bab 5 Dodo sakit dan tidak berani minta tolong, lalu satu kos datang dan mengucapkan kalimat itu untuk dia.
+"Mumpung" (kebiasaan: membeli karena sedang diskon). Yang terulang: "Mumpung" dan "Nanti ya, Mbah." Bab 1 sampai 3 barangnya menumpuk sementara ajakan makan Mbah Kapan selalu ditunda. Bab 4 uangnya habis, barangnya tidak laku, dan Mbah Kapan pamit pindah. Bab 5 dia mengetuk pintu Mbah membawa panci. "Mumpung Mbah masih di sini."
+
+CONTOH BAB TENGAH, bab 3 "Nggak Enak" (utuh)
+Sekarang soal bakwan.
+Malam itu ada rapat warga. Dodo tidak diundang untuk bicara. Dodo datang karena ada gorengan.
+"Kita butuh ketua panitia," kata Pak Hansip. "Siapa yang bersedia?"
+Semua orang mendadak tertarik pada lantai. Ada yang mengikat tali sandal. Sandalnya jepit.
+Bakwan tinggal satu, di ujung meja. Dodo mengulurkan tangannya.
+"Nah! Dodo angkat tangan!"
+Semua bertepuk tangan. Dodo mau menjelaskan, tapi mulutnya sudah penuh. Yang keluar cuma satu kalimat. Kalian sudah tahu kalimatnya.
+"Nggak apa-apa, santai."
+Besoknya dia membuat grup. Anggotanya empat belas orang. Semuanya menulis, "Siap bantu, Ketua!" Aku sudah lama tinggal di sini. Siap bantu itu artinya siap menonton.
+Dodo bertanya di grup. "Siapa yang bisa angkat kursi?"
+Dibaca empat belas orang. Dibalas empat belas jempol.
+Jadi Dodo mengangkat delapan puluh kursi, sendirian. Jempolnya tidak ada yang ikut mengangkat.
+Pukul sebelas malam, dia duduk di kursi yang kedelapan puluh. Tata lewat. "Capek, Do?"
+Itu kesempatan. Tinggal bilang iya. Satu kata saja.
+"Nggak. Santai."
+"Oh, bagus. Minggu bantu angkat lemariku, ya."`;
 /* satu isi = satu gambar: satu kalimat, atau beberapa kalimat sangat pendek yang diucapkan satu napas */
 const potong = p => p.match(/(?:[^.!?"]|"[^"]*")+(?:[.!?]+|$)/g).map(x => x.trim()).filter(Boolean), nk = t => t.split(/\s+/).length;
 export const kalimatKapan = () => KAPAN.map(b => ({ judul: b.judul, kalimat: b.paragraf.flatMap(p => potong(p).reduce((h, x) => { const z = h[h.length - 1]; if (z && !(b === KAPAN[0] && p === b.paragraf[0] && h.length === 1) && !/["”]$/.test(z) && !/^["“]/.test(x) && (nk(x) <= 3 || nk(z) <= 3) && nk(z) + nk(x) <= 12) h[h.length - 1] = z + ' ' + x; else h.push(x); return h; }, [])) }));

@@ -1,16 +1,16 @@
 /* Studio Kos 3D · mesin gambar. Satu bingkai = panggung 3D (adegan3d.js) + teks dan tanda 2D di atasnya.
    gambar3d(c, P, t) murni dari waktu: pratinjau dan hasil render selalu sama. */
-import { tahanBaris, geserRencana, waktuHenti } from './jeda3d.js?v=24';
-import { GENRE } from './ramu.js?v=24';
-import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, tex, at, HURUF, buangObjek, buangBahan } from './bentuk.js?v=24';
-import { perender, tembak, saatPutus, batasSimpan, kecilkan } from './gpu3d.js?v=24';
-import { buatTokoh } from './tokoh3d.js?v=24';
-import { buatBenda } from './benda3d.js?v=24';
-import { lokasi3d, hidupkan, pangkasLokasi, LOKASI } from './set3d.js?v=24';
-import { susunShot, panggung } from './adegan3d.js?v=24';
-import { tataTelepon, ruangTelepon } from './layar3d.js?v=24';
+import { tahanBaris, geserRencana, waktuHenti } from './jeda3d.js?v=25';
+import { GENRE } from './ramu.js?v=25';
+import { T, PI, sin, cos, abs, max, min, exp, jepit, halus, mental, campur, acak, tex, at, HURUF, buangObjek, buangBahan } from './bentuk.js?v=25';
+import { perender, tembak, saatPutus, batasSimpan, kecilkan } from './gpu3d.js?v=25';
+import { buatTokoh } from './tokoh3d.js?v=25';
+import { buatBenda } from './benda3d.js?v=25';
+import { lokasi3d, hidupkan, pangkasLokasi, LOKASI } from './set3d.js?v=25';
+import { susunShot, panggung } from './adegan3d.js?v=25';
+import { tataTelepon, ruangTelepon } from './layar3d.js?v=25';
 import { rencanaWaktu, UKURAN, MEREK_BAWAAN } from '../kos/produksi.js?v=16';
-export { bisa3D, aturPenyalin } from './gpu3d.js?v=24';
+export { bisa3D, aturPenyalin } from './gpu3d.js?v=25';
 export const DUR_TUTUP = 4;
 /* ---------- panggung bersama ---------- */
 const cam = new T.PerspectiveCamera(34, 1, .1, 90); const dg = new T.Group(), lampuHp = new T.PointLight('#a8dcff', 0, 5, 1.6); lampuHp.position.set(0, 2.1, 1.4); dg.add(lampuHp);
@@ -100,7 +100,8 @@ function telepon(c, P, t, sh) {
   c.restore(); c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 3 * s1; c.beginPath(); c.roundRect(-tb + 6 * s1, -tb + 6 * s1, q.w + 2 * tb - 12 * s1, q.h + 2 * tb - 12 * s1, r + tb - 6 * s1); c.stroke(); c.restore();
 }
 /* ---------- ajakan suka dan ikuti: satu tulisan di atas kalimat terakhir, tanpa menambah detik ---------- */
-export const mulaiAjakan = P => { const b = P.rencana.baris[P.rencana.baris.length - 1], z = P.rencana.durCerita; return b ? max(min(b.t0 + .35, z - 2.4), z - 5.5, 0) : z; };
+/* penutup yang diucapkan (v2.4): tulisannya muncul tepat saat Pak RT mengatakan "Like dan subscribe" */
+export const mulaiAjakan = P => { const L = P.rencana.baris, z = P.rencana.durCerita, u = +P.paket?.versi >= 24 ? L.slice(-6).find(x => /subscribe/i.test(x.teks || '')) : null, b = L[L.length - 1]; if (u) { const w = u.teks.toLowerCase(), k = w.search(/like|subscribe/); return max(0, min(u.t0 + (u.t1 - u.t0) * k / w.length, z - 1.6)); } return b ? max(min(b.t0 + .35, z - 2.4), z - 5.5, 0) : z; };
 function ajakan(c, P, t, s1) {
   if (!P.ajakan) return; const a = mulaiAjakan(P), u = t - a; if (u < 0 || t >= P.rencana.durCerita) return; const { W, H, lebar } = P, tx = P.ajakan.toUpperCase(), m = mental(jepit(u / .3)); let uk = (lebar ? 56 : 74) * s1; c.save(); c.font = `${uk}px ${HURUF}`; const maks = W * (lebar ? .4 : .84) - uk * 2.6; let w = c.measureText(tx).width; if (w > maks) { uk *= maks / w; c.font = `${uk}px ${HURUF}`; w = c.measureText(tx).width; } const L = w + uk * 2.5, hh = uk * 1.75, d = u > .5 ? 1 + .035 * max(0, sin(u * 5.2)) : 1;
   c.translate(lebar ? W * .97 - L / 2 : W / 2, H * (lebar ? (P.kodeAkhir ? .32 : .2) : P.kodeAkhir ? .275 : .2)); c.scale(m * d, m * d); bulat(c, -L / 2, -hh / 2, L, hh, hh / 2, '#e8463c', '#2a1622', 9 * s1); const g = uk * .62, gx = -L / 2 + uk * 1.12; c.save(); c.translate(gx, 0); c.rotate(-.18 * max(0, sin(u * 5.2))); c.fillStyle = '#fff'; c.strokeStyle = '#2a1622'; c.lineWidth = 4 * s1; c.lineJoin = 'round'; // jempol

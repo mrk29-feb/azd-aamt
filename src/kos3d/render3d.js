@@ -3,7 +3,7 @@
    pekerjaan mundur ke potongan 2 detik terakhir yang utuh lalu diteruskan. File yang tidak utuh tidak pernah diberikan. */
 import { campurAudio, cariCodec, KUALITAS } from '../kos/produksi.js?v=16';
 import { SR } from '../kos/audio.js?v=14';
-import { pulihkan3d, terputus, bisa3D, GPU, tungguTampak } from './gpu3d.js?v=24';
+import { pulihkan3d, terputus, bisa3D, GPU, tungguTampak } from './gpu3d.js?v=25';
 const tidur = ms => new Promise(r => setTimeout(r, ms));
 const samaIsi = (a, b) => { const u = x => x ? new Uint8Array(x.buffer || x, x.byteOffset || 0, x.byteLength) : new Uint8Array(0), p = u(a), q = u(b); return p.length === q.length && p.every((v, i) => v === q[i]); };
 const batalkan = () => Object.assign(new Error('dibatalkan'), { batal: true });

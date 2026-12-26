@@ -1,32 +1,142 @@
-/* Studio Kos 3D · cerita teladan untuk prompt. Patokannya "Kapan?" (disetujui Bapak): satu hal yang semua orang alami, satu pengulangan yang berubah arti,
-   lucu dari kejadian nyata, akhir yang kena, lalu satu lelucon pendek. Patokan selalu ikut, ditambah dua contoh acak dengan taruhan berbeda, supaya AI meniru caranya dan bukan plotnya. */
-import { kapanUtuh, KAPAN_TENGAH } from './patokan.js?v=24';
-export const PATOKAN = { judul: 'Kapan?', taruhan: 'hati', tempat: 'kos', orang: 'Dodo (warga kos), Emak (ibunya Dodo)', hook: 'Selama tiga tahun, Dodo salah menjawab satu pertanyaan.', ulang: '"Do, kapan..."', isi: ['Waktu dia skripsi, Emak menelepon, "Do, kapan...", tapi dia potong, "Nanti, Mak, kalau sudah lulus."', 'Begitu lulus, Emak menelepon lagi, "Do, kapan...", dan dia potong lagi, "Nanti, kalau sudah kerja."', 'Sudah kerja, dia potong lebih cepat, "Doakan saja, Mak."', 'Seminggu teleponnya tidak bunyi, jadi kali ini Dodo yang menelepon.'], akhir: 'Emak bertanya pelan, "Do, kapan pulang?"', sindiran: 'Bukan lulus. Bukan kerja. Bukan nikah.', kenapa: 'semua orang pernah ditanya "kapan". Pertanyaannya sama dari awal, artinya baru ketahuan di akhir, dan tidak ada satu kalimat pun yang menerangkan' };
+/* Studio Kos 3D · cerita teladan untuk prompt: NASKAH ASLI Short yang sudah jadi dan disukai Bapak (Desember 2026), kata per kata.
+   AI lebih patuh pada contoh daripada aturan, jadi yang ditiru harus bentuk jadinya: kebiasaan yang semua orang alami, satu hal kecil yang terulang,
+   artinya berbalik, lalu penutup tiga bagian. "balik" = kalimat tempat ceritanya mulai berbalik (sebelum detik 30). */
+import { kapanUtuh, KAPAN_TENGAH, SAUDARA } from './patokan.js?v=25';
 export const TELADAN = [
-  { judul: 'Otw', taruhan: 'muka', tempat: 'kamar kos dan warung', orang: 'Dodo (warga kos), Gilang (temannya)', hook: 'Dodo sudah di jalan, padahal masih di kasur.', ulang: '"Otw"', isi: ['Gilang menunggu di warung sejak jam tujuh, jadi Dodo membalas, "Otw."', 'Lima belas menit kemudian Gilang bertanya lagi, dan Dodo membalas, "Otw, macet." Yang macet antrean kamar mandi.', 'Jam sembilan dia sampai, tapi kursinya kosong, jadi dia menelepon Gilang.'], akhir: 'Kata Gilang, "Otw."', sindiran: 'Dodo tahu persis artinya.', kenapa: 'satu kata yang semua orang pernah kirim, dan di akhir kata itu dikembalikan kepadanya' },
-  { judul: 'Dompet Ketinggalan', taruhan: 'uang', tempat: 'warung makan dan restoran', orang: 'Dodo (warga kos), Gilang (temannya)', hook: 'Dompet Gilang selalu ketinggalan setiap makan.', ulang: '"Yah, dompetku ketinggalan"', isi: ['Setiap notanya datang dia menepuk saku, "Yah, dompetku ketinggalan," jadi Dodo yang bayar.', 'Dodo tidak enak menagih, jadi dia hanya mencatatnya di HP, sampai catatannya harus digulung.', 'Waktu Gilang ulang tahun, dia mengajak semua teman makan di tempat mahal.', 'Notanya datang, dan semua orang menoleh ke Dodo.'], akhir: 'Dodo menepuk sakunya, "Yah, dompetku ketinggalan."', sindiran: 'Dompetnya di kos. Aku yang menduduki.', kenapa: 'semua orang punya teman seperti ini. Kalimat yang sama pindah mulut, dan penonton puas tanpa ada yang bertengkar' },
-  { judul: 'Nggak Usah, Bu', taruhan: 'hati', tempat: 'rumah dan kamar kos', orang: 'Tata (warga kos), ibunya Tata', hook: 'Tata pulang sehari, bekalnya cukup setahun.', ulang: '"Nggak usah, Bu"', isi: ['Tiap dia mau berangkat, ibunya menjejalkan beras, sambal, dan sabun, padahal Tata sudah bilang, "Nggak usah, Bu."', 'Kardusnya berat, jadi dia geser ke bawah kasur dan lupa.', 'Tanggal dua puluh lima uangnya habis, jadi kardus itu dia buka dan dia makan isinya sampai gajian.', 'Bulan depannya dia pulang lagi, dan ibunya sudah berdiri di dapur.'], akhir: 'Kata Tata, "Nggak usah, Bu," sambil membuka tasnya lebar-lebar.', sindiran: 'Tasnya kosong dari kos. Aku melihatnya mengosongkan.', kenapa: 'tidak ada yang berterima kasih dan tidak ada yang menangis, tetapi semua anak rantau paham' },
-  { judul: 'Lima Menit', taruhan: 'muka', tempat: 'kantor dan kamar kos', orang: 'Dodo (warga kos), bos kantor, Bu Tagih (warga kos)', hook: 'Dodo ikut rapat lima menit, pulangnya malam.', ulang: '"Lima menit"', isi: ['Kata bosnya, "Sebentar, lima menit saja," jadi Dodo tidak membawa minum.', 'Jam lima semua orang sudah berdiri, tapi ada yang mengangkat tangan, "Satu lagi, lima menit."', 'Jam tujuh Dodo pulang, membuka sepatu sebelah, lalu pintunya diketuk Bu Tagih.'], akhir: 'Kata Bu Tagih, "Do, ada waktu lima menit?"', sindiran: 'Dodo keluar membawa bantal.', kenapa: 'dua kata yang semua pekerja takuti. Tidak ada kejadian aneh, hanya jamnya yang jalan terus' },
-  { judul: 'Mumpung Diskon', taruhan: 'uang', tempat: 'kamar kos', orang: 'Dodo dan Pak Irit (warga kos)', hook: 'Dodo hemat sebulan, kalah oleh satu diskon.', ulang: '"Mumpung diskon"', isi: ['Malam gajian dia membuka aplikasi cuma mau lihat-lihat, tapi rak sepatunya separuh harga, jadi dia beli, mumpung diskon.', 'Sepatunya cuma satu pasang, jadi supaya raknya tidak kosong dia beli sepatu lagi, mumpung diskon.', 'Tanggal dua puluh uangnya habis, jadi rak dan sepatunya dia jual ke Pak Irit, separuh harga.'], akhir: 'Pak Irit langsung bayar, "Mumpung diskon."', sindiran: 'Sepatunya kembali satu pasang. Uangnya tidak kembali.', kenapa: 'semua orang pernah "cuma lihat-lihat". Kalimat pembenarannya sama, yang untung orang lain' },
-  { judul: 'Sudah Makan', taruhan: 'hati', tempat: 'kamar kos dan gerbang', orang: 'Tata (warga kos), bapaknya Tata', hook: 'Bapak Tata cuma bisa bertanya satu hal.', ulang: '"Sudah makan?"', isi: ['Tiap malam pesannya sama, "Sudah makan?", dan Tata membalas, "Sudah," tanpa membaca.', 'Tata dapat nilai jelek dan ingin ditanya kenapa, tapi pesannya tetap, "Sudah makan?"', 'Malam itu dia kesal, jadi untuk pertama kali dia tidak membalas.', 'Jam sembilan gerbang kos diketuk, dan bapaknya berdiri di sana membawa nasi bungkus.'], akhir: 'Kata bapaknya, "Sudah makan?"', sindiran: 'Dua jam naik motor. Untuk bertanya hal yang sama.', kenapa: 'pesan yang selalu dianggap angin lalu ternyata cara satu-satunya untuk bilang sayang, dan tidak ada yang mengatakannya' },
-  { judul: 'Biar Nggak Ketinggalan', taruhan: 'muka', tempat: 'kafe', orang: 'Dodo (warga kos), Gilang (temannya)', hook: 'Dodo antre dua jam demi kopi biasa.', ulang: '"Biar nggak ketinggalan"', isi: ['Semua temannya memajang foto kopi itu, jadi Dodo ikut antre, biar nggak ketinggalan.', 'Kopinya dia foto dari sembilan arah, jadi esnya keburu habis.', 'Begitu fotonya diunggah, Gilang langsung membalas, "Masih di situ? Kita sudah pindah ke tempat baru."'], akhir: 'Dodo langsung berdiri dan bayar, biar nggak ketinggalan.', sindiran: 'Yang ketinggalan kopinya.', kenapa: 'takut ketinggalan itu topik, tetapi yang diceritakan hanya satu orang dan satu gelas' }
+  { id: "mulai_senin", judul: "Mulai Senin", taruhan: "muka", genre: "komedi", kebiasaan: "berjanji mulai olahraga hari Senin", ulangan: "\"Senin depan\" dan \"Mulai Senin\"", balik: "Jadi Pak Irit meminjamnya.", arti: "kalimat yang dulu alasan Dodo sekarang diucapkan orang lain kepadanya", kenapa: "alasannya ganti tiga kali, kalimatnya tidak. Yang berubah cuma siapa yang mengucapkannya", paragraf: [
+    "Dodo rajin olahraga.",
+    "Setiap hari Senin.",
+    "Senin depan.",
+    "Sepatu larinya baru. Labelnya masih menempel.",
+    "Senin pertama, hujan. \"Senin depan saja.\"",
+    "Senin kedua, cerah sekali. \"Terlalu panas. Senin depan saja.\"",
+    "Senin ketiga, tanggal merah. \"Masa hari libur disuruh lari?\"",
+    "Sepatunya melamun di rak. Jadi Pak Irit meminjamnya. \"Sebentar ya, Do. Sayang kalau menganggur.\"",
+    "Sebulan kemudian, Pak Irit naik tangga sambil bersiul.",
+    "Dodo naik tangga sambil istirahat.",
+    "Dodo malu. Kali ini dia sungguh-sungguh. \"Pak, aku mau mulai lari. Sepatunya boleh kembali?\"",
+    "Pak Irit lewat, tetap berlari. \"Boleh, Do.\"",
+    "\"Mulai Senin.\"",
+    "Sepatu itu sudah hafal jalan. Dodo belum.",
+    "Apa yang mau kamu mulai hari Senin? Like dan subscribe. Yang ini jangan tunggu Senin."] },
+  { id: "piring_tetangga", judul: "Piring Tetangga", taruhan: "muka", genre: "komedi", kebiasaan: "sungkan mengembalikan piring tetangga dalam keadaan kosong", ulangan: "piring yang datang lagi", balik: "Ini bukan bertetangga lagi. Ini pertandingan.", arti: "yang dibanggakan tetangga ternyata masakannya sendiri, dan dia ingin menirunya", kenapa: "semua orang tahu aturan yang tidak tertulis ini, dan tidak ada yang jahat. Dua-duanya cuma sungkan", paragraf: [
+    "Piring tetangga tidak boleh pulang kosong.",
+    "Tidak ada yang menulis aturannya. Tapi semua orang takut melanggarnya.",
+    "Senin, Bu Sebelah mengantar rengginang. \"Cuma sedikit, Do.\"",
+    "Rengginangnya Dodo simpan. Piringnya dia kembalikan, diisi bakwan.",
+    "Rabu, piring itu datang lagi. Isinya bolu. Dodo balas dengan donat.",
+    "Jumat, datang lagi. Isinya puding tiga warna.",
+    "Ini bukan bertetangga lagi. Ini pertandingan.",
+    "Minggu, uang Dodo habis. Piringnya masih di meja. Menatap dia.",
+    "Di dapur cuma tersisa satu stoples. Rengginang hari Senin.",
+    "Dodo menatanya di piring, lalu mengantarnya sambil menahan napas.",
+    "Bu Sebelah menggigit satu. Lama sekali.",
+    "\"Enak sekali, Do. Beli di mana?\"",
+    "\"Rahasia, Bu.\"",
+    "Besoknya, piring itu datang lagi. Penuh rengginang.",
+    "\"Ibu coba bikin sendiri, Do. Mirip punyamu, tidak?\"",
+    "Piring siapa yang masih ada di rumahmu? Like dan subscribe. Piringnya jangan lupa dikembalikan."] },
+  { id: "revisi_sedikit", judul: "Revisi Sedikit", taruhan: "hati", genre: "komedi", kebiasaan: "revisi yang katanya sedikit", ulangan: "\"Revisi sedikit\"", balik: "Sekarang yang belum dicoret tinggal satu baris. Nama Dodo.", arti: "yang pertama sebenarnya sudah bagus", kenapa: "tiap putaran satu kalimat dan satu bab hilang, jadi ceritanya cepat dan makin parah tanpa diterangkan", paragraf: [
+    "\"Revisi sedikit, ya.\"",
+    "Dodo pulang sambil bernyanyi.",
+    "Halaman satu, satu coretan. Memang sedikit.",
+    "Halaman sepuluh, lebih gampang menghitung yang tidak dicoret.",
+    "Dodo perbaiki semalaman. Dia simpan dengan nama, \"Skripsi final.\"",
+    "\"Bagus. Revisi sedikit lagi, ya.\" Bab tiga hilang.",
+    "\"Final banget.\" Bab dua hilang.",
+    "\"Final sumpah.\" Judulnya hilang.",
+    "Sekarang yang belum dicoret tinggal satu baris. Nama Dodo.",
+    "Dosennya memandangi baris itu. Lama. Pulpen merahnya naik.",
+    "\"Do, yang pertama kemarin sebenarnya sudah bagus.\"",
+    "Dodo berlari ke kos. Cetakan pertamanya masih ada.",
+    "Di tangan Pak Irit. Membungkus gorengan. \"Ini investasi, Do. Kertasnya tebal.\"",
+    "Bab satu, bakwan. Bab dua, tahu isi.",
+    "Apa nama file terakhir yang kamu simpan? Like dan subscribe. Yang ini tidak perlu revisi."] },
+  { id: "rekap_kos", judul: "Rekap Kos 2026", taruhan: "hati", genre: "hangat", kebiasaan: "selalu menjawab \"besok ya\" kalau ditagih", ulangan: "\"besok ya, Bu\"", balik: "Di balik kertasnya, ada satu baris lagi.", arti: "janji berubahnya pun diucapkan dengan kalimat yang sama", kenapa: "ada satu baris yang menyentuh di tengah, lalu langsung dijatuhkan lelucon", paragraf: [
+    "Dua ratus empat belas kali.",
+    "Itu rekap Dodo tahun ini.",
+    "Akhir tahun, Bu Tagih membagikan rekap satu kos.",
+    "Pak Irit. Minta kecap, sembilan puluh kali. Beli kecap, nol.",
+    "Tata. Bilang sudah move on, tiga puluh kali. Semuanya jam dua malam.",
+    "Lalu Dodo. \"Bilang 'besok ya, Bu', dua ratus empat belas kali. Selamat, kamu satu persen teratas.\"",
+    "Satu kos tertawa.",
+    "Di balik kertasnya, ada satu baris lagi.",
+    "\"Diusir Bu Tagih: nol kali.\"",
+    "Semua diam. Dodo menunduk. \"Bu, tahun depan aku berubah. Janji.\"",
+    "\"Mulai kapan, Do?\"",
+    "\"Besok ya, Bu.\"",
+    "Bu Tagih mengambil pulpen.",
+    "Dua ratus lima belas.",
+    "Kalimat apa yang paling sering kamu bilang tahun ini? Like dan subscribe, sebelum Bu Tagih ikut menghitung."] },
+  { id: "bu_tagih_hilang", judul: "Bu Tagih Hilang Dua Hari", taruhan: "uang", genre: "misteri", kebiasaan: "lega saat orang yang biasa menagih tiba-tiba diam", ulangan: "tidak menagih", balik: "Rolnya masih di rambut.", arti: "tanpa suara pun dia tetap menagih", kenapa: "pembukanya membuat orang bertanya, dan jawabannya terlihat lewat satu benda, rol rambut", paragraf: [
+    "Sudah dua hari, Bu Tagih tidak menagih.",
+    "Itu belum pernah terjadi.",
+    "Hari pertama, Dodo curiga. Hari kedua, Dodo pesta. Uang kosnya jadi ayam goreng satu ember.",
+    "Tata berbisik, \"Jangan-jangan... Bu Tagih sakit?\"",
+    "Pintunya diketuk. Kosong.",
+    "Dodo berhenti mengunyah. \"Harusnya aku bayar dari kemarin.\"",
+    "Lalu HP Tata menyala. Siaran langsung konser boyband.",
+    "Di layar, ada penonton paling depan. Paling kencang teriaknya.",
+    "Rolnya masih di rambut.",
+    "Bu Tagih.",
+    "Malamnya dia pulang. Suaranya habis.",
+    "Dodo langsung lega. \"Suaranya habis? Berarti tidak bisa nagih!\"",
+    "Bu Tagih tersenyum. Pelan-pelan, dia mengangkat papan lampu dari konser.",
+    "Tulisannya sudah diganti.",
+    "\"Uang kos, Do.\"",
+    "Siapa di rumahmu yang diam-diam jadi fans? Like dan subscribe, sebelum papannya menyala di depan kamarmu."] },
+  { id: "kamar_7", judul: "Kamar 7", taruhan: "uang", genre: "horor", kebiasaan: "menghilang waktu tanggal tua karena belum bayar kos", ulangan: "kamar tujuh yang selalu tepat waktu", balik: "Lalu, di belakangnya, ada yang berbisik.", arti: "yang ditakuti ternyata takut pada orang yang sama", kenapa: "hantunya punya masalah yang persis sama dengan anak kos. Seramnya cuma pembungkus", paragraf: [
+    "Kamar tujuh selalu bayar kos tepat waktu.",
+    "Dan itu yang bikin merinding.",
+    "Setiap tanggal satu, amplopnya sudah ada di depan pintu. Tidak pernah kurang. Tidak pernah berisik. Dan tidak ada yang pernah melihat orangnya.",
+    "\"Contoh kamar tujuh,\" kata Bu Tagih, setiap kali menagih Dodo.",
+    "Dodo penasaran. Tengah malam, dia mengetuk.",
+    "Pintunya terbuka sendiri.",
+    "Kosong. Kasurnya berdebu. Kalendernya masih tahun dua ribu tiga.",
+    "Lalu, di belakangnya, ada yang berbisik.",
+    "\"Mas...\"",
+    "Baju putih. Rambut panjang. Dodo tidak berani menengok.",
+    "\"Mas... pinjam dulu seratus. Besok tanggal satu.\"",
+    "Dodo menangis. Bukan karena takut. Dia juga belum bayar.",
+    "Aku sudah lama melihat perempuan itu. Tiap akhir bulan, mukanya pucat. Kukira karena dia hantu.",
+    "Ternyata karena Bu Tagih.",
+    "Siapa di kosmu yang menghilang tiap akhir bulan? Like dan subscribe, sebelum kamar tujuh mengetuk balik."] },
+  { id: "tuyul_magang", judul: "Tuyul Magang", taruhan: "uang", genre: "horor", kebiasaan: "dompet yang isinya tinggal struk di akhir bulan", ulangan: "\"Isinya...\"", balik: "Dodo terbangun. Mereka saling menatap.", arti: "pencurinya malah meninggalkan uang", kenapa: "tiap tempat yang dibuka lebih kosong dari sebelumnya, lalu arah kasihannya terbalik", paragraf: [
+    "Ada tuyul masuk kos. Tanggal dua puluh delapan.",
+    "Salah tanggal.",
+    "Maklum, masih magang. Ini malam pertamanya.",
+    "Dompet Dodo dibuka. Isinya struk.",
+    "Celengan Tata dikocok. Isinya kancing.",
+    "Kaleng biskuit Pak Irit. Isinya rengginang. Itu pun sudah dihitung.",
+    "Tuyul itu duduk di lantai. Lemas.",
+    "Dodo terbangun. Mereka saling menatap.",
+    "\"Mas... ini semuanya?\"",
+    "\"Iya, Dek. Maaf, ya.\"",
+    "Tuyul itu merogoh kantongnya. Pelan-pelan, dia menaruh dua ribu di bantal Dodo.",
+    "\"Buat beli gorengan, Mas.\"",
+    "Aku melihat semuanya dari jendela. Aku penjaga kos. Kenapa tidak kuusir?",
+    "Memangnya, apa yang mau dijaga?",
+    "Besoknya, laporan magangnya cuma satu baris. Malam pertama, rugi dua ribu.",
+    "Kalau tuyul masuk ke kosmu malam ini, dia dapat apa? Tulis di komentar. Like dan subscribe, sebelum dia balik minta kembalian."] }
 ];
+const HANTU = new Set(['kamar_7', 'tuyul_magang']); /* paling banyak satu cerita hantu tiap prompt */
 /* satu teladan ditulis utuh seperti yang diharapkan dari AI */
-export const tulisTeladan = (c, i) => `CONTOH ${i + 1}${c === PATOKAN ? ' (PATOKAN)' : ''}, "${c.judul}" (taruhan: ${c.taruhan}. Tempat: ${c.tempat}. Orang: ${c.orang})
-Kalimat pertama: ${c.hook}
-Yang terulang: ${c.ulang}
-Cerita: ${c.isi.join(' ')}
-Akhir: ${c.akhir}
-Lelucon penutup Pak RT: ${c.sindiran}
+export const tulisTeladan = (c, i) => `CONTOH ${i + 1}, "${c.judul}"
+Kebiasaannya: ${c.kebiasaan}.
+Yang terulang: ${c.ulangan}. Artinya di akhir: ${c.arti}.
+Mulai berbalik di: "${c.balik}"
+Naskah utuh:
+${c.paragraf.join('\n')}
 Kenapa kuat: ${c.kenapa}.`;
 export const LEMAH = `DUA CONTOH YANG DITOLAK
 "Malam tahun baru jam kembali ke 23.59 dan kembang api berhenti di udara. Bu Tagih menemukan sebabnya: semua warga punya janji yang belum lunas. Satu janji dilunasi, jam maju satu detik. Tapi janji baru membuat jam mundur lagi."
-Ditolak karena RUMIT dan KAKU: kejadiannya mustahil, ada aturan yang harus dihafal, dan penonton sibuk memahami, bukan merasa "ini aku".
+Ditolak karena RUMIT dan KAKU: ada aturan yang harus dihafal, dan penonton sibuk memahami, bukan merasa "ini aku".
 "Suatu hari Dodo pergi ke mal bersama Tata. Di sana banyak diskon. Dodo tergoda membeli ini dan itu. Akhirnya uangnya habis dan dia menyesal. Sejak itu Dodo belajar mengatur uangnya."
-Ditolak karena DATAR: dibuka dengan suasana, tidak ada yang terulang, akhirnya tertebak, dan ditutup nasihat.`;
-export function pilihTeladan(n = 3, acak = Math.random) { const s = TELADAN.map(x => [acak(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), h = [PATOKAN]; for (const k of ['uang', 'muka', 'hati']) { const x = s.find(c => c.taruhan === k && !h.includes(c)); if (x && h.length < n) h.push(x); } for (const x of s) if (h.length < n && !h.includes(x)) h.push(x); return h.slice(0, n); }
+Ditolak karena DATAR: dibuka dengan suasana, tidak ada yang terulang, tidak ada yang berbalik, dan ditutup nasihat.`;
+/* selalu satu dari dua yang paling dekat dengan hidup sehari-hari, sisanya acak */
+export function pilihTeladan(n = 3, acak = Math.random) { const s = TELADAN.map(x => [acak(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), h = [s.find(x => ['mulai_senin', 'piring_tetangga'].includes(x.id))]; for (const x of s) if (h.length < n && !h.includes(x) && !(HANTU.has(x.id) && h.some(y => HANTU.has(y.id)))) h.push(x); return h.slice(0, n); }
 export const contohKuat = (n = 3) => `${pilihTeladan(n).map(tulisTeladan).join('\n\n')}\n\n${LEMAH}`;
-/* untuk video panjang: naskah "Kapan?" sungguhan, supaya AI menangkap irama, panjang, dan cara Pak RT bercerita */
+/* untuk video panjang: naskah "Kapan?" sungguhan, supaya AI menangkap irama, panjang, dan cara Pak RT bercerita. Penutupnya dicontohkan dari Short, karena tiga bagiannya lengkap di sana */
 export const contohPanjang = () => `PATOKAN: naskah "Kapan?" (7 setengah menit, 5 bab, sekitar 870 kata). Yang terulang: telepon Emak, "Do, kapan...", yang selalu dipotong. Tirulah iramanya, bukan plotnya.
 
 BAB 1, "Kapan lulus?" (utuh, 168 kata)
@@ -34,9 +144,11 @@ ${kapanUtuh(0)}
 
 ${KAPAN_TENGAH}
 
-BAB 5 (utuh, 172 kata)
+BAB 5 (utuh sampai sebelum penutup, 172 kata)
 ${kapanUtuh(4)}
 
 Kenapa kuat: satu hal yang semua orang alami. Tiap bab satu babak hidup dengan kejadian lucunya sendiri. Teleponnya muncul di tiap bab dengan kata yang sama, berhenti di bab 4, lalu artinya berubah di bab 5. Sesudah bagian yang kena, langsung satu lelucon.
+
+${SAUDARA}
 
 ${LEMAH}`;
